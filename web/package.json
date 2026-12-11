@@ -25,7 +25,7 @@
     "path-browserify": "^1.0.1",
     "path-to-regexp": "^6.3.0",
     "qrcode": "^1.5.0",
-    "unzipper": "^0.10.11",
+    "unzipper": "^0.12.4",
     "vue": "^3.5.44",
     "vue-i18n": "^9.14.3",
     "vue-router": "^4.0.6",
