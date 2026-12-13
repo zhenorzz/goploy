@@ -56,21 +56,26 @@ func GetRepo(repoType string) (Repo, error) {
 	return nil, fmt.Errorf("wrong repo type passed")
 }
 
-func (commitInfo CommitInfo) ReplaceVars(script string) string {
+// DeployVars returns the commit fields shared by local and remote scripts.
+func (commitInfo CommitInfo) DeployVars() map[string]string {
 	scriptVars := map[string]string{
 		"${COMMIT_TAG}":       commitInfo.Tag,
 		"${COMMIT_BRANCH}":    commitInfo.Branch,
 		"${COMMIT_ID}":        commitInfo.Commit,
 		"${COMMIT_SHORT_ID}":  commitInfo.Commit,
-		"${COMMIT_AUTHOR}":    commitInfo.Author,
 		"${COMMIT_TIMESTAMP}": strconv.FormatInt(commitInfo.Timestamp, 10),
-		"${COMMIT_MESSAGE}":   commitInfo.Message,
 	}
 
 	if len(commitInfo.Commit) > 6 {
 		scriptVars["${COMMIT_SHORT_ID}"] = commitInfo.Commit[0:6]
 	}
+	return scriptVars
+}
 
+func (commitInfo CommitInfo) ReplaceVars(script string) string {
+	scriptVars := commitInfo.DeployVars()
+	scriptVars["${COMMIT_AUTHOR}"] = commitInfo.Author
+	scriptVars["${COMMIT_MESSAGE}"] = commitInfo.Message
 	for key, value := range scriptVars {
 		script = strings.Replace(script, key, value, -1)
 	}

@@ -847,6 +847,26 @@
                       <span>project.last_publish_token</span>
                     </el-row>
                     <el-row>
+                      <span>${COMMIT_ID}: </span>
+                      <span>Full commit ID</span>
+                    </el-row>
+                    <el-row>
+                      <span>${COMMIT_SHORT_ID}: </span>
+                      <span>Commit ID (first 6 chars)</span>
+                    </el-row>
+                    <el-row>
+                      <span>${COMMIT_BRANCH}: </span>
+                      <span>Deployed branch</span>
+                    </el-row>
+                    <el-row>
+                      <span>${COMMIT_TAG}: </span>
+                      <span>Commit tag</span>
+                    </el-row>
+                    <el-row>
+                      <span>${COMMIT_TIMESTAMP}: </span>
+                      <span>Unix timestamp (seconds)</span>
+                    </el-row>
+                    <el-row>
                       <span>${SERVER_TOTAL_NUMBER}: </span>
                       <span>{{
                         formData.serverIds.length > 0
