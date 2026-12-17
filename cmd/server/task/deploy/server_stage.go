@@ -11,12 +11,11 @@ import (
 	"github.com/zhenorzz/goploy/internal/pipeline/docker"
 	"github.com/zhenorzz/goploy/internal/pkg"
 	"github.com/zhenorzz/goploy/internal/pkg/cmd"
+	"github.com/zhenorzz/goploy/internal/repo"
 	"github.com/zhenorzz/goploy/internal/transmitter"
 	"gopkg.in/yaml.v3"
 	"os"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -38,17 +37,11 @@ func (gsync *Gsync) serverStage() error {
 		scriptName := fmt.Sprintf("goploy-after-deploy-p%d-s%d.%s", project.ID, projectServer.ServerID, pkg.GetScriptExt(project.Script.AfterDeploy.Mode))
 		scriptContent := ""
 		if project.Script.AfterDeploy.Content != "" {
-			var err error
-			scriptContent, dockerScript, err = gsync.afterDeployScript(projectServer, index)
-			if err != nil {
-				setAfterDeployErrorTrace(&publishTraceModel, projectServer, project.Script.AfterDeploy.Content, err)
-				if _, err := publishTraceModel.AddRow(); err != nil {
-					log.Errorf(projectLogFormat, project.ID, err)
-				}
-				ch <- syncMessage{serverName: projectServer.Server.Name, projectID: project.ID, detail: err.Error(), state: model.ProjectFail}
-				return
-			}
+			scriptContent = RenderAfterDeployScript(project, gsync.CommitInfo, projectServer, len(gsync.ProjectServers), index)
+
 			if project.Script.AfterDeploy.Mode == "yaml" {
+				_ = yaml.Unmarshal([]byte(scriptContent), &dockerScript)
+
 				for stepIndex, step := range dockerScript.Steps {
 					scriptName = fmt.Sprintf("goploy-after-deploy-p%d-s%d-y%d", project.ID, projectServer.ServerID, stepIndex)
 					// delete the script
@@ -286,338 +279,24 @@ func (gsync *Gsync) serverStage() error {
 	return nil
 }
 
-var simpleDeployValue = regexp.MustCompile(`^[\pL\pN_./+@-]*$`)
-
-func setAfterDeployErrorTrace(trace *model.PublishTrace, server model.ProjectServer, script string, err error) {
-	trace.Type = model.AfterDeploy
-	ext, _ := json.Marshal(struct {
-		ServerID   int64  `json:"serverId"`
-		ServerName string `json:"serverName"`
-		Script     string `json:"script"`
-	}{server.ServerID, server.Server.Name, script})
-	trace.Ext = string(ext)
-	trace.Detail = err.Error()
-	trace.State = model.Fail
-}
-
-func (gsync *Gsync) afterDeployScript(server model.ProjectServer, serial int) (string, docker.Script, error) {
-	var pipeline docker.Script
-	project := gsync.Project
-	script := project.Script.AfterDeploy
-	vars := gsync.CommitInfo.DeployVars()
-	// Only expand new placeholders in the original template. Existing custom names win.
+func RenderAfterDeployScript(project model.Project, commitInfo repo.CommitInfo, server model.ProjectServer, serverTotal, serverSerial int) string {
+	content := project.Script.AfterDeploy.Content
+	vars := commitInfo.Vars()
+	// Existing custom variable names take precedence over the new commit placeholders.
 	for _, custom := range project.Script.CustomVariables {
 		delete(vars, "${"+custom.Name+"}")
 	}
-	for key := range vars {
-		if !strings.Contains(script.Content, key) {
-			delete(vars, key)
+	if len(vars) > 0 {
+		pairs := make([]string, 0, len(vars)*2)
+		for key, value := range vars {
+			pairs = append(pairs, key, value)
 		}
-	}
-
-	mode := script.Mode
-	if mode == "" && server.Server.OS == model.ServerOSWindows {
-		mode = "cmd"
-	}
-	shell := mode == "" || mode == "sh" || mode == "bash" || mode == "zsh" || mode == "yaml"
-	if shell && len(vars) > 0 && strings.Contains(script.Content, "${PROJECT_BRANCH}") {
-		vars["${PROJECT_BRANCH}"] = project.Branch
-	}
-
-	keys := make([]string, 0, len(vars))
-	for key := range vars {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-
-	// Bind special characters as shell data after all template and YAML parsing.
-	content := script.Content
-	var prefix string
-	var quoted, ansiCQuoted, metadata []string
-	for _, key := range keys {
-		value := vars[key]
-		needsBinding := !simpleDeployValue.MatchString(value) || (mode == "yaml" && strings.HasPrefix(value, "@"))
-		if needsBinding {
-			if !shell {
-				return "", pipeline, fmt.Errorf("cannot safely substitute %s in %s mode", key, mode)
-			}
-			name := "_GOPLOY_" + key[2:len(key)-1]
-			ref := "${" + name + "}"
-			prefix += name + "=" + pkg.QuoteShellPath("linux", value) + "\n"
-			quoted = append(quoted, ref, "'\""+ref+"\"'")
-			ansiCQuoted = append(ansiCQuoted, ref, "'\""+ref+"\"$'")
-			metadata = append(metadata, ref, value)
-			value = ref
-		}
-		content = strings.ReplaceAll(content, key, value)
+		content = strings.NewReplacer(pairs...).Replace(content)
 	}
 	content = project.ReplaceVars(content)
 	content = project.ReplaceCustomVars(content)
 	content = server.ReplaceVars(content)
-	content = strings.ReplaceAll(content, "${SERVER_TOTAL_NUMBER}", strconv.Itoa(len(gsync.ProjectServers)))
-	content = strings.ReplaceAll(content, "${SERVER_SERIAL_NUMBER}", strconv.Itoa(serial))
-
-	if mode == "yaml" {
-		if err := yaml.Unmarshal([]byte(content), &pipeline); err != nil && len(vars) > 0 {
-			return "", pipeline, fmt.Errorf("parse after deploy script: %w", err)
-		}
-	}
-	if prefix == "" {
-		return content, pipeline, nil
-	}
-
-	quotedRefs := strings.NewReplacer(quoted...)
-	ansiCQuotedRefs := strings.NewReplacer(ansiCQuoted...)
-	withRefs := func(command string) string {
-		// Allow expansion inside single-quoted words like 'tag=${COMMIT_TAG}'.
-		return prependShellPrefix(prefix, expandSingleQuotedRefs(command, quotedRefs, ansiCQuotedRefs))
-	}
-	if mode != "yaml" {
-		return withRefs(content), pipeline, nil
-	}
-
-	// Restore literal values in YAML metadata outside the shell.
-	refs := strings.NewReplacer(metadata...)
-	for i := range pipeline.Steps {
-		step := &pipeline.Steps[i]
-		step.Commands = []string{withRefs(strings.Join(step.Commands, "\n"))}
-		step.Name = refs.Replace(step.Name)
-		step.Image = refs.Replace(step.Image)
-		options := &step.ImageOptions
-		options.Registry = refs.Replace(options.Registry)
-		options.Username = refs.Replace(options.Username)
-		options.Password = refs.Replace(options.Password)
-		options.Dockerfile = refs.Replace(options.Dockerfile)
-	}
-	return content, pipeline, nil
-}
-
-func prependShellPrefix(prefix, script string) string {
-	if strings.HasPrefix(script, "#!") {
-		if idx := strings.IndexByte(script, '\n'); idx >= 0 {
-			return script[:idx+1] + prefix + script[idx+1:]
-		}
-	}
-	return prefix + script
-}
-
-type shellHeredoc struct {
-	delim     string
-	stripTabs bool
-}
-
-func isShellWordBoundary(b byte) bool {
-	switch b {
-	case ' ', '\t', '\r', '\n', ';', '&', '|', '(', ')', '<', '>':
-		return true
-	}
-	return false
-}
-
-// expandSingleQuotedRefs rewrites internal _GOPLOY_ variable references inside
-// single-quoted and ANSI-C quoted strings while ignoring shell comments,
-// double-quoted strings, and heredoc bodies.
-func expandSingleQuotedRefs(command string, quotedRefs, ansiCQuotedRefs *strings.Replacer) string {
-	var out strings.Builder
-	out.Grow(len(command))
-
-	var pendingHeredocs []shellHeredoc
-	atWordStart := true
-
-	for i := 0; i < len(command); {
-		c := command[i]
-
-		if c == '\n' {
-			out.WriteByte(c)
-			i++
-			atWordStart = true
-			for len(pendingHeredocs) > 0 {
-				hd := pendingHeredocs[0]
-				pendingHeredocs = pendingHeredocs[1:]
-				for i < len(command) {
-					lineStart := i
-					if nl := strings.IndexByte(command[i:], '\n'); nl >= 0 {
-						i += nl + 1
-					} else {
-						i = len(command)
-					}
-					line := command[lineStart:i]
-					out.WriteString(line)
-
-					trimmed := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
-					if hd.stripTabs {
-						trimmed = strings.TrimLeft(trimmed, "\t")
-					}
-					if trimmed == hd.delim {
-						break
-					}
-				}
-			}
-			continue
-		}
-
-		// Shell comment starting at word boundary runs to end of line.
-		if c == '#' && atWordStart {
-			end := len(command)
-			if nl := strings.IndexByte(command[i:], '\n'); nl >= 0 {
-				end = i + nl
-			}
-			out.WriteString(command[i:end])
-			i = end
-			continue
-		}
-
-		// Backslash escape outside quotes.
-		if c == '\\' {
-			if i+1 < len(command) {
-				out.WriteString(command[i : i+2])
-				i += 2
-			} else {
-				out.WriteByte(c)
-				i++
-			}
-			atWordStart = false
-			continue
-		}
-
-		// Double-quoted string: keep verbatim so embedded apostrophes don't start single quotes.
-		if c == '"' {
-			start := i
-			i++
-			for i < len(command) {
-				if command[i] == '\\' && i+1 < len(command) {
-					i += 2
-					continue
-				}
-				if command[i] == '"' {
-					i++
-					break
-				}
-				i++
-			}
-			out.WriteString(command[start:i])
-			atWordStart = false
-			continue
-		}
-
-		// ANSI-C quoted string $'...': supports backslash escapes.
-		if c == '$' && i+1 < len(command) && command[i+1] == '\'' {
-			start := i
-			i += 2
-			closed := false
-			for i < len(command) {
-				if command[i] == '\\' && i+1 < len(command) {
-					i += 2
-					continue
-				}
-				if command[i] == '\'' {
-					closed = true
-					break
-				}
-				i++
-			}
-			if closed {
-				out.WriteString("$'")
-				out.WriteString(ansiCQuotedRefs.Replace(command[start+2 : i]))
-				out.WriteByte('\'')
-				i++
-			} else {
-				out.WriteString(command[start:])
-			}
-			atWordStart = false
-			continue
-		}
-
-		// Single-quoted string '...': expand internal _GOPLOY_ refs via quoted break-out.
-		if c == '\'' {
-			start := i
-			if rel := strings.IndexByte(command[i+1:], '\''); rel >= 0 {
-				closeIdx := i + 1 + rel
-				out.WriteByte('\'')
-				out.WriteString(quotedRefs.Replace(command[start+1 : closeIdx]))
-				out.WriteByte('\'')
-				i = closeIdx + 1
-			} else {
-				out.WriteString(command[start:])
-				i = len(command)
-			}
-			atWordStart = false
-			continue
-		}
-
-		// Here-string <<< is not a heredoc; consume all three '<' so the trailing "<<" isn't re-matched.
-		if c == '<' && i+2 < len(command) && command[i+1] == '<' && command[i+2] == '<' {
-			out.WriteString("<<<")
-			i += 3
-			atWordStart = true
-			continue
-		}
-
-		// Heredoc operator << or <<-.
-		if c == '<' && i+1 < len(command) && command[i+1] == '<' {
-			start := i
-			i += 2
-			stripTabs := false
-			if i < len(command) && command[i] == '-' {
-				stripTabs = true
-				i++
-			}
-			for i < len(command) && (command[i] == ' ' || command[i] == '\t') {
-				i++
-			}
-			var delim strings.Builder
-			for i < len(command) && !isShellWordBoundary(command[i]) {
-				switch command[i] {
-				case '\\':
-					if i+1 < len(command) {
-						delim.WriteByte(command[i+1])
-						i += 2
-					} else {
-						i++
-					}
-				case '\'':
-					i++
-					for i < len(command) && command[i] != '\'' {
-						delim.WriteByte(command[i])
-						i++
-					}
-					if i < len(command) {
-						i++
-					}
-				case '"':
-					i++
-					for i < len(command) && command[i] != '"' {
-						if command[i] == '\\' && i+1 < len(command) {
-							delim.WriteByte(command[i+1])
-							i += 2
-							continue
-						}
-						delim.WriteByte(command[i])
-						i++
-					}
-					if i < len(command) {
-						i++
-					}
-				default:
-					delim.WriteByte(command[i])
-					i++
-				}
-			}
-			out.WriteString(command[start:i])
-			if delim.Len() > 0 {
-				pendingHeredocs = append(pendingHeredocs, shellHeredoc{
-					delim:     delim.String(),
-					stripTabs: stripTabs,
-				})
-			}
-			atWordStart = true
-			continue
-		}
-
-		out.WriteByte(c)
-		atWordStart = isShellWordBoundary(c)
-		i++
-	}
-
-	return out.String()
+	content = strings.ReplaceAll(content, "${SERVER_TOTAL_NUMBER}", strconv.Itoa(serverTotal))
+	content = strings.ReplaceAll(content, "${SERVER_SERIAL_NUMBER}", strconv.Itoa(serverSerial))
+	return content
 }

@@ -848,23 +848,27 @@
                     </el-row>
                     <el-row>
                       <span>${COMMIT_ID}: </span>
-                      <span>Full commit ID</span>
+                      <span>Commit ID</span>
                     </el-row>
                     <el-row>
                       <span>${COMMIT_SHORT_ID}: </span>
-                      <span>Commit ID (first 6 chars)</span>
+                      <span>Commit ID (6 char)</span>
                     </el-row>
                     <el-row>
                       <span>${COMMIT_BRANCH}: </span>
-                      <span>Deployed branch</span>
+                      <span>Commit branch</span>
                     </el-row>
                     <el-row>
                       <span>${COMMIT_TAG}: </span>
                       <span>Commit tag</span>
                     </el-row>
                     <el-row>
+                      <span>${COMMIT_AUTHOR}: </span>
+                      <span>Commit author</span>
+                    </el-row>
+                    <el-row>
                       <span>${COMMIT_TIMESTAMP}: </span>
-                      <span>Unix timestamp (seconds)</span>
+                      <span>Commit timestamp(second)</span>
                     </el-row>
                     <el-row>
                       <span>${SERVER_TOTAL_NUMBER}: </span>
