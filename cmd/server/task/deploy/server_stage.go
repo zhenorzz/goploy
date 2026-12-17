@@ -11,6 +11,7 @@ import (
 	"github.com/zhenorzz/goploy/internal/pipeline/docker"
 	"github.com/zhenorzz/goploy/internal/pkg"
 	"github.com/zhenorzz/goploy/internal/pkg/cmd"
+	"github.com/zhenorzz/goploy/internal/repo"
 	"github.com/zhenorzz/goploy/internal/transmitter"
 	"gopkg.in/yaml.v3"
 	"os"
@@ -36,11 +37,7 @@ func (gsync *Gsync) serverStage() error {
 		scriptName := fmt.Sprintf("goploy-after-deploy-p%d-s%d.%s", project.ID, projectServer.ServerID, pkg.GetScriptExt(project.Script.AfterDeploy.Mode))
 		scriptContent := ""
 		if project.Script.AfterDeploy.Content != "" {
-			scriptContent = project.ReplaceVars(project.Script.AfterDeploy.Content)
-			scriptContent = project.ReplaceCustomVars(scriptContent)
-			scriptContent = projectServer.ReplaceVars(scriptContent)
-			scriptContent = strings.Replace(scriptContent, "${SERVER_TOTAL_NUMBER}", strconv.Itoa(len(gsync.ProjectServers)), -1)
-			scriptContent = strings.Replace(scriptContent, "${SERVER_SERIAL_NUMBER}", strconv.Itoa(index), -1)
+			scriptContent = RenderAfterDeployScript(project, gsync.CommitInfo, projectServer, len(gsync.ProjectServers), index)
 
 			if project.Script.AfterDeploy.Mode == "yaml" {
 				_ = yaml.Unmarshal([]byte(scriptContent), &dockerScript)
@@ -280,4 +277,26 @@ func (gsync *Gsync) serverStage() error {
 		return errors.New(message)
 	}
 	return nil
+}
+
+func RenderAfterDeployScript(project model.Project, commitInfo repo.CommitInfo, server model.ProjectServer, serverTotal, serverSerial int) string {
+	content := project.Script.AfterDeploy.Content
+	vars := commitInfo.Vars()
+	// Existing custom variable names take precedence over the new commit placeholders.
+	for _, custom := range project.Script.CustomVariables {
+		delete(vars, "${"+custom.Name+"}")
+	}
+	if len(vars) > 0 {
+		pairs := make([]string, 0, len(vars)*2)
+		for key, value := range vars {
+			pairs = append(pairs, key, value)
+		}
+		content = strings.NewReplacer(pairs...).Replace(content)
+	}
+	content = project.ReplaceVars(content)
+	content = project.ReplaceCustomVars(content)
+	content = server.ReplaceVars(content)
+	content = strings.ReplaceAll(content, "${SERVER_TOTAL_NUMBER}", strconv.Itoa(serverTotal))
+	content = strings.ReplaceAll(content, "${SERVER_SERIAL_NUMBER}", strconv.Itoa(serverSerial))
+	return content
 }

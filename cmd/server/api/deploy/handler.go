@@ -669,9 +669,7 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 				scriptName := fmt.Sprintf("goploy-after-deploy-p%d-s%d.%s", project.ID, projectServer.ServerID, pkg.GetScriptExt(project.Script.AfterDeploy.Mode))
 
 				if project.Script.AfterDeploy.Content != "" {
-					scriptContent := project.ReplaceVars(project.Script.AfterDeploy.Content)
-					scriptContent = project.ReplaceCustomVars(scriptContent)
-					scriptContent = projectServer.ReplaceVars(scriptContent)
+					scriptContent := deploy.RenderAfterDeployScript(project, commitInfo, projectServer, len(projectServers), 0)
 
 					if project.Script.AfterDeploy.Mode == "yaml" {
 						_ = yaml.Unmarshal([]byte(scriptContent), &dockerScript)

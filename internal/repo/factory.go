@@ -56,7 +56,7 @@ func GetRepo(repoType string) (Repo, error) {
 	return nil, fmt.Errorf("wrong repo type passed")
 }
 
-func (commitInfo CommitInfo) ReplaceVars(script string) string {
+func (commitInfo CommitInfo) Vars() map[string]string {
 	scriptVars := map[string]string{
 		"${COMMIT_TAG}":       commitInfo.Tag,
 		"${COMMIT_BRANCH}":    commitInfo.Branch,
@@ -70,9 +70,14 @@ func (commitInfo CommitInfo) ReplaceVars(script string) string {
 	if len(commitInfo.Commit) > 6 {
 		scriptVars["${COMMIT_SHORT_ID}"] = commitInfo.Commit[0:6]
 	}
+	return scriptVars
+}
 
+func (commitInfo CommitInfo) ReplaceVars(script string) string {
+	scriptVars := commitInfo.Vars()
+	pairs := make([]string, 0, len(scriptVars)*2)
 	for key, value := range scriptVars {
-		script = strings.Replace(script, key, value, -1)
+		pairs = append(pairs, key, value)
 	}
-	return script
+	return strings.NewReplacer(pairs...).Replace(script)
 }

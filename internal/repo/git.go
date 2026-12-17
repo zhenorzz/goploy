@@ -238,15 +238,15 @@ func parseGITLog(rawCommitLog string) []CommitInfo {
 }
 
 func extractTag(raw string) string {
-	if len(raw) < 3 {
+	raw = strings.TrimSpace(raw)
+	if !strings.HasPrefix(raw, "(") || !strings.HasSuffix(raw, ")") {
 		return ""
 	}
-	raw = raw[2 : len(raw)-1]
+	raw = raw[1 : len(raw)-1]
 	for _, row := range strings.Split(raw, ",") {
-		if strings.Contains(row, "tag: ") {
-			raw = row[5:]
-			break
+		if tag, ok := strings.CutPrefix(strings.TrimSpace(row), "tag: "); ok {
+			return tag
 		}
 	}
-	return raw
+	return ""
 }
