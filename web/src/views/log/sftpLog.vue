@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="searchParam.username"
@@ -43,7 +43,7 @@
         <el-table-column prop="insertTime" label="Time" width="160" />
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="pagination.total"
         :page-size="pagination.rows"
@@ -54,13 +54,11 @@
     </el-row>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'SftpLog' }
-</script>
 <script lang="ts" setup>
 import { Search } from '@element-plus/icons-vue'
 import { SftpLogList, SftpLogTotal } from '@/api/log'
 import { ref } from 'vue'
+defineOptions({ name: 'SftpLog' })
 const searchParam = ref({ username: '', serverName: '' })
 const tableLoading = ref(false)
 const tableData = ref<SftpLogList['datagram']['list']>([])

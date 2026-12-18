@@ -4,12 +4,11 @@
     :title="$t('manage')"
     class="file-dialog"
     :close-on-click-modal="false"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     @close="formProps.show = 'file-list'"
   >
     <el-row
       v-if="formProps.show === 'file-list'"
-      type="flex"
       justify="space-between"
       align="middle"
       style="margin: 10px 0"
@@ -25,7 +24,7 @@
           label-width="0"
           prop="directory"
         >
-          <el-row type="flex" align="middle" style="width: 100%">
+          <el-row align="middle" style="width: 100%">
             <el-input
               v-model.trim="file.filename"
               autocomplete="off"
@@ -61,7 +60,11 @@
             </el-input>
             <el-upload
               style="margin: 0 12px"
-              :action="`${formProps.action}&projectFileId=${file.id}&projectId=${file.projectId}&filename=${encodeURIComponent(file.filename)}`"
+              :action="`${formProps.action}&projectFileId=${
+                file.id
+              }&projectId=${file.projectId}&filename=${encodeURIComponent(
+                file.filename
+              )}`"
               :before-upload="(uploadFile) => beforeUpload(uploadFile, index)"
               :on-success="(response) => handleUploadSuccess(response, index)"
               :show-file-list="false"
@@ -139,11 +142,13 @@ import {
 } from '@/api/project'
 import { VAceEditor } from 'vue3-ace-editor'
 import * as ace from 'ace-builds/src-noconflict/ace'
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import { HttpResponse, ID } from '@/api/types'
 import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
 ace.config.set(
   'basePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
@@ -161,23 +166,15 @@ interface FormFileInfo {
 }
 const isDark = useDark()
 const { t } = useI18n()
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectId: {
-    type: Number,
-    default: 0,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = withDefaults(
+  defineProps<{
+    projectId?: number
+  }>(),
+  {
+    projectId: 0,
+  }
+)
 
 const formData = ref({
   files: [] as FormFileInfo[],
@@ -195,14 +192,11 @@ const formProps = ref({
   selectedIndex: -1,
 })
 
-watch(
-  () => props.modelValue,
-  (val) => {
-    if (val === true) {
-      getProjectFileList(props.projectId)
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    getProjectFileList(props.projectId)
   }
-)
+})
 
 watch(
   () => props.projectId,
@@ -271,7 +265,7 @@ function validateFilename(file: FormFileInfo, index: number) {
     return true
   } else if (filename === '') {
     return false
-  } else if (filename.substr(filename.length - 1, 1) === '/') {
+  } else if (filename.endsWith('/')) {
     return false
   }
   const filenames = formData.value.files.map((item) => item.filename)
@@ -346,7 +340,7 @@ function removeFile(index: number) {
 }
 </script>
 <style lang="scss">
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .file-dialog {
   .el-dialog__body {
     padding-top: 20px;

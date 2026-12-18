@@ -60,13 +60,11 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'ServerNginx' }
-</script>
 <script lang="ts" setup>
 import explorer from './explorer.vue'
 import { ServerOption, ServerData } from '@/api/server'
 import { ref } from 'vue'
+defineOptions({ name: 'ServerNginx' })
 interface nginx {
   uuid: number
   server: ServerData
@@ -120,7 +118,7 @@ function selectServer(value: number) {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .app-container {
   background-color: var(--el-bg-color);
   border: 1px solid var(--el-border-color);

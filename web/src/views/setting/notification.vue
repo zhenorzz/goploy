@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between"></el-row>
+    <el-row class="app-bar" justify="space-between"></el-row>
     <el-row class="app-table">
       <el-table
         :key="tableHeight"
@@ -36,7 +36,7 @@
           :label="$t('op')"
           width="100"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -52,15 +52,13 @@
     <el-dialog
       v-model="dialogVisible"
       :title="$t('setting')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-form
         ref="form"
         :model="formData"
         label-width="80px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('title')"
@@ -99,9 +97,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'NotificationSetting' }
-</script>
 <script lang="ts" setup>
 import permission from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -114,12 +109,14 @@ import {
 import getTableHeight from '@/composables/tableHeight'
 import type { ElForm } from 'element-plus'
 import { ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
 
+defineOptions({ name: 'NotificationSetting' })
+const appStore = useAppStore()
 const { tableHeight } = getTableHeight()
 const dialogVisible = ref(false)
 const tableLoading = ref(false)
 const tableData = ref<NotificationList['datagram']['list']>([])
-const selectedItem = ref<NotificationData>()
 const form = ref<InstanceType<typeof ElForm>>()
 const tempFormData = { id: 0, title: '', template: '' }
 const formData = ref(tempFormData)

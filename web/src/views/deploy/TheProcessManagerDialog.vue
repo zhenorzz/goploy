@@ -2,10 +2,10 @@
   <el-dialog
     v-model="dialogVisible"
     :title="$t('deployPage.processManager')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     :close-on-click-modal="false"
   >
-    <el-row type="flex">
+    <el-row>
       <el-select
         v-model="projectProcessId"
         v-loading="processLoading"
@@ -19,7 +19,7 @@
           :label="item.name"
           :value="item.id"
         >
-          <el-row type="flex" justify="space-between">
+          <el-row justify="space-between">
             <span style="">{{ item.name }}</span>
             <el-row>
               <el-button
@@ -52,17 +52,16 @@
       <el-radio-group
         v-model="pinProjectProcessId"
         size="small"
-        @change="(id) => handlePinProcessChange(id)"
+        @change="handlePinProcessChange"
       >
-        <el-radio 
+        <el-radio
           v-for="item in pinedProcessOption"
           :key="item.id"
           style="margin-right: 10px; margin-top: 10px"
           :value="item.id"
-          :label="item.id"
           border
         >
-          {{item.name}}
+          {{ item.name }}
         </el-radio>
       </el-radio-group>
     </el-row>
@@ -85,14 +84,23 @@
             <el-row>
               {{ $t('deployPage.execRes') }}:
               <span
-                :class="commandRes[scope.row.serverId]?.execRes ? 'exec-success' : 'exec-fail'"
+                :class="
+                  commandRes[scope.row.serverId]?.execRes
+                    ? 'exec-success'
+                    : 'exec-fail'
+                "
                 style="padding-left: 5px"
               >
-                {{ commandRes[scope.row.serverId]?.execRes ? $t('success') : $t('fail') }}
+                {{
+                  commandRes[scope.row.serverId]?.execRes
+                    ? $t('success')
+                    : $t('fail')
+                }}
               </span>
             </el-row>
             <el-row style="white-space: pre-wrap">
-              {{ $t('deployPage.execTime') }}: {{ commandRes[scope.row.serverId]?.startTime }} -
+              {{ $t('deployPage.execTime') }}:
+              {{ commandRes[scope.row.serverId]?.startTime }} -
               {{ commandRes[scope.row.serverId]?.endTime }}
             </el-row>
             <el-row style="white-space: pre-wrap">
@@ -113,7 +121,7 @@
         :label="$t('op')"
         width="400"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <el-button
@@ -153,10 +161,7 @@
       </el-button>
     </template>
   </el-dialog>
-  <el-dialog
-    v-model="processVisible"
-    :fullscreen="$store.state.app.device === 'mobile'"
-  >
+  <el-dialog v-model="processVisible" :fullscreen="appStore.isMobile">
     <template #header>
       {{ $t('deployPage.processManager') }}
       <el-popover
@@ -190,7 +195,7 @@
       ref="form"
       :model="formData"
       label-width="130px"
-      :label-position="$store.state.app.device === 'desktop' ? 'right' : 'top'"
+      :label-position="appStore.isMobile ? 'top' : 'right'"
     >
       <el-form-item :label="$t('name')" prop="name" required>
         <el-input v-model="formData.name" autocomplete="off" />
@@ -232,35 +237,21 @@ import {
   ProjectData,
 } from '@/api/project'
 import type { ElForm } from 'element-plus'
-import { computed, watch, ref, PropType, reactive } from 'vue'
+import { watch, ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object as PropType<ProjectData>,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
 const { t } = useI18n()
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
 
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      getList()
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    getList()
   }
-)
+})
 
 const processLoading = ref(false)
 const projectProcessId = ref<number>()
@@ -284,11 +275,17 @@ const getList = () => {
         `${props.projectRow.id}-pined-project-process`
       )
       if (_pinedProjectProcessIds) {
-        const pinedProjectProcessIds = JSON.parse(_pinedProjectProcessIds) as number[]
+        const pinedProjectProcessIds = JSON.parse(
+          _pinedProjectProcessIds
+        ) as number[]
         pinedProcessIds.value = pinedProjectProcessIds
-        pinedProcessOption.value = pinedProjectProcessIds.map(pinedProjectProcessId=> {
-            return processOption.value.find(e => e.id == pinedProjectProcessId)
-        }) as ProjectProcessList['datagram']['list']
+        pinedProcessOption.value = pinedProjectProcessIds.map(
+          (pinedProjectProcessId) => {
+            return processOption.value.find(
+              (e) => e.id == pinedProjectProcessId
+            )
+          }
+        ) as ProjectProcessList['datagram']['list']
       }
 
       const _processId = localStorage.getItem(
@@ -314,7 +311,7 @@ const handleProcessChange = (processId: number) => {
     processId.toString()
   )
 
-  const foundIdPos = pinedProcessIds.value.indexOf(processId) 
+  const foundIdPos = pinedProcessIds.value.indexOf(processId)
   pinProjectProcessId.value = foundIdPos > -1 ? processId : 0
 
   if (tableData.value.length > 0) {
@@ -331,12 +328,13 @@ const handleProcessChange = (processId: number) => {
     })
 }
 
-const handlePinProcessChange = (processId: number) => {
+const handlePinProcessChange = () => {
+  const processId = pinProjectProcessId.value
   projectProcessId.value = processId
   handleProcessChange(processId)
 }
 
-const commandRes = reactive<{[key: string]: ManageProcess['datagram']}>({})
+const commandRes = reactive<{ [key: string]: ManageProcess['datagram'] }>({})
 const commandLoading = ref(false)
 const handleProcessCmd = (data: ProjectServerData, command: string) => {
   ElMessageBox.confirm(t('deployPage.execTips', { command }), t('tips'), {
@@ -409,11 +407,14 @@ function handleDelete(id: number) {
     .then(() => {
       new ProjectProcessDelete({ id }).request().then(() => {
         ElMessage.success('Success')
-        const foundIdPos = pinedProcessIds.value.indexOf(id) 
+        const foundIdPos = pinedProcessIds.value.indexOf(id)
         console.log(foundIdPos)
         if (foundIdPos > -1) {
           pinedProcessIds.value.splice(foundIdPos, 1)
-          localStorage.setItem(`${props.projectRow.id}-pined-project-process`, JSON.stringify(pinedProcessIds.value))
+          localStorage.setItem(
+            `${props.projectRow.id}-pined-project-process`,
+            JSON.stringify(pinedProcessIds.value)
+          )
         }
         getList()
       })
@@ -423,9 +424,11 @@ function handleDelete(id: number) {
     })
 }
 function handlePin(data: ProjectProcessData) {
-  const foundIdPos = pinedProcessIds.value.indexOf(data.id) 
+  const foundIdPos = pinedProcessIds.value.indexOf(data.id)
   if (foundIdPos > -1) {
-    const foundPinedProcessPos = pinedProcessOption.value.findIndex((ele) => ele.id == data.id)
+    const foundPinedProcessPos = pinedProcessOption.value.findIndex(
+      (ele) => ele.id == data.id
+    )
     if (foundPinedProcessPos > -1) {
       pinedProcessOption.value.splice(foundPinedProcessPos, 1)
     }
@@ -435,7 +438,10 @@ function handlePin(data: ProjectProcessData) {
     pinedProcessIds.value.push(data.id)
   }
 
-  localStorage.setItem(`${props.projectRow.id}-pined-project-process`, JSON.stringify(pinedProcessIds.value))
+  localStorage.setItem(
+    `${props.projectRow.id}-pined-project-process`,
+    JSON.stringify(pinedProcessIds.value)
+  )
 }
 
 function submit() {

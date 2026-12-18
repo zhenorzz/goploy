@@ -2,16 +2,16 @@
   <el-dialog
     v-model="dialogVisible"
     :title="$t('detail')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     width="75%"
     @close="onClose"
   >
-    <el-row type="flex">
+    <el-row>
       <div
         v-if="showPreivew"
         v-loading="filterloading"
         class="publish-preview"
-        :style="$store.state.app.device === 'mobile' ? '' : 'width:330px'"
+        :style="appStore.isMobile ? '' : 'width:330px'"
       >
         <el-row>
           <el-popover
@@ -19,7 +19,7 @@
             placement="bottom-start"
             width="318"
           >
-            <el-row type="flex" justify="space-between" align="middle">
+            <el-row justify="space-between" align="middle">
               <span style="font-size: 16px">Filter</span>
               <el-button
                 type="primary"
@@ -29,7 +29,7 @@
                 @click="filterInpurtVisible = false"
               />
             </el-row>
-            <el-row type="flex" align="middle">
+            <el-row align="middle">
               <label class="publish-filter-label">{{ $t('user') }}</label>
               <el-select
                 v-model="filterParams.userId"
@@ -44,7 +44,7 @@
                 />
               </el-select>
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">Commit</label>
               <el-input
                 v-model.trim="filterParams.commit"
@@ -53,7 +53,7 @@
                 placeholder="Commit"
               />
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">{{ $t('branch') }}</label>
               <el-input
                 v-model.trim="filterParams.branch"
@@ -62,7 +62,7 @@
                 :placeholder="$t('branch')"
               />
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">{{ $t('filename') }}</label>
               <el-input
                 v-model.trim="filterParams.filename"
@@ -71,14 +71,14 @@
                 :placeholder="$t('filename')"
               />
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">{{ $t('state') }}</label>
               <el-select v-model="filterParams.state" style="flex: 1" clearable>
                 <el-option :label="$t('success')" :value="1" />
                 <el-option :label="$t('fail')" :value="0" />
               </el-select>
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">{{ $t('commitDate') }}</label>
               <el-date-picker
                 v-model="filterParams.commitDate"
@@ -95,7 +95,7 @@
                 style="flex: 1"
               />
             </el-row>
-            <el-row type="flex" align="middle" style="margin-top: 5px">
+            <el-row align="middle" style="margin-top: 5px">
               <label class="publish-filter-label">
                 {{ $t('deployDate') }}
               </label>
@@ -114,7 +114,7 @@
                 style="flex: 1"
               />
             </el-row>
-            <el-row type="flex" justify="end">
+            <el-row justify="end">
               <el-button
                 type="danger"
                 style="margin-top: 10px"
@@ -225,7 +225,7 @@
         v-loading="traceLoading"
         class="project-detail"
         :style="{
-          flex: $store.state.app.device === 'mobile' ? '' : 1,
+          flex: appStore.isMobile ? '' : 1,
         }"
       >
         <div v-if="localTraceList[PublishTraceType.Pull]" style="width: 100%">
@@ -619,33 +619,22 @@ import { empty, parseTime, getTimeDiff } from '@/utils'
 import type { ElRadioGroup, ElDatePicker } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { computed, watch, ref, reactive, PropType } from 'vue'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  showPreivew: {
-    type: Boolean,
-    default: true,
-  },
-  projectRow: {
-    type: Object as PropType<ProjectData>,
-    required: true,
-  },
-  onRebuilt: {
-    type: Function,
-    default: undefined,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
+import { computed, watch, ref, reactive } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = withDefaults(
+  defineProps<{
+    showPreivew?: boolean
+    projectRow: ProjectData
+    onRebuilt?: () => void
+  }>(),
+  {
+    showPreivew: true,
+    onRebuilt: undefined,
+  }
+)
 const { t } = useI18n()
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
 const shortcuts = [
   {
     text: t('lastWeek'),
@@ -676,18 +665,15 @@ const shortcuts = [
   },
 ]
 const userOption = ref<NamespaceUserOption['datagram']['list']>([])
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      clearFilterParams()
-      getPreviewList(props.projectRow.id)
-      new NamespaceUserOption().request().then((response) => {
-        userOption.value = response.data.list
-      })
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    clearFilterParams()
+    getPreviewList(props.projectRow.id)
+    new NamespaceUserOption().request().then((response) => {
+      userOption.value = response.data.list
+    })
   }
-)
+})
 
 const filterloading = ref(false)
 const filterInpurtVisible = ref(false)
@@ -794,7 +780,7 @@ const traceLoading = ref(false)
 const activeRomoteTracePane = ref('')
 let timeout: ReturnType<typeof setInterval>
 function getPublishTrace(publishToken: string) {
-  traceLoading.value = true && !timeout
+  traceLoading.value = !timeout
   new DeployTrace({ lastPublishToken: publishToken })
     .request()
     .then((response) => {
@@ -913,7 +899,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .publish {
   &-filter-label {
     width: 80px;

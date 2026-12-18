@@ -146,7 +146,7 @@
       v-model="editDialogVisible"
       :title="$t('edit')"
       :close-on-click-modal="false"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       @close="editDialogVisible = false"
     >
       <v-ace-editor
@@ -183,9 +183,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'NginxExplorer' }
-</script>
 <script lang="ts" setup>
 import { RefreshRight, Sort } from '@element-plus/icons-vue'
 import {
@@ -209,6 +206,9 @@ import { VAceEditor } from 'vue3-ace-editor'
 import * as ace from 'ace-builds/src-noconflict/ace'
 import 'ace-builds/src-noconflict/ext-language_tools'
 import path from 'path-browserify'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'NginxExplorer' })
+const appStore = useAppStore()
 ace.config.set(
   'basePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
@@ -251,12 +251,10 @@ const commandLoading = ref(false)
 const dirLoading = ref(false)
 
 function handleSort(command: string) {
-  let compareFunc = (
-    _fileA: ServerNginxData,
-    _fileB: ServerNginxData
-  ): number => {
-    return 0
-  }
+  let compareFunc: (
+    fileA: ServerNginxData,
+    fileB: ServerNginxData
+  ) => number = () => 0
   switch (command) {
     case 'nameAsc':
       compareFunc = (
@@ -514,7 +512,7 @@ function handleDelete(data: ServerNginxData) {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .nginx-container {
   flex-direction: column;
   width: 100%;

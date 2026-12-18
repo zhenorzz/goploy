@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container" style="flex-wrap: nowrap">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-date-picker
           v-model="datetimeRange"
@@ -51,7 +51,7 @@
     </el-scrollbar>
     <el-dialog
       v-model="monitorDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
       :close-on-click-modal="false"
     >
@@ -60,9 +60,7 @@
         v-loading="formProps.loading"
         :model="formData"
         label-width="100px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('serverPage.item')"
@@ -243,7 +241,7 @@
       v-model="monitorListDialogVisible"
       :title="$t('manage')"
       :close-on-click-modal="false"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-table
         v-loading="tableLoading"
@@ -340,9 +338,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'ServerAgent' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -366,16 +361,19 @@ import {
   ServerMonitorEdit,
   ServerMonitorDelete,
 } from '@/api/server'
-import dayjs, { Dayjs } from 'dayjs'
+import dayjs from 'dayjs'
 import { ref, onActivated, ComponentPublicInstance } from 'vue'
 import { deepClone, parseTime } from '@/utils'
 import { useI18n } from 'vue-i18n'
 import { useDark } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
+import { useTagsViewStore } from '@/store/modules/tagsView'
+defineOptions({ name: 'ServerAgent' })
 const isDark = useDark()
 const { t } = useI18n()
-const store = useStore()
+const appStore = useAppStore()
+const tagsViewStore = useTagsViewStore()
 const route = useRoute()
 const router = useRouter()
 let serverId = Number(route.query.serverId)
@@ -497,7 +495,7 @@ const shortcuts = [
     },
   },
 ]
-const datetimeRange = ref<Dayjs[]>([])
+const datetimeRange = ref<Date[]>([])
 const tableData = ref<ServerMonitorData[]>([])
 const tableLoading = ref(false)
 const form = ref<InstanceType<typeof ElForm>>()
@@ -522,7 +520,7 @@ const itemOptions = ref<string[]>([])
 onActivated(() => {
   formData.value.serverId = serverId = Number(route.query.serverId)
   if (!serverId) {
-    store.dispatch('tagsView/delView', route).then(() => {
+    tagsViewStore.delView(route).then(() => {
       router.push('/server/index')
     })
   } else {
@@ -612,8 +610,8 @@ function handleRefresh() {
   const end = new Date()
   const start = new Date()
   start.setTime(start.getTime() - 3600 * 1000)
-  datetimeRange.value = [dayjs(start), dayjs(end)]
-  datetimeChange(datetimeRange.value.map((datetime) => datetime.toDate()))
+  datetimeRange.value = [start, end]
+  datetimeChange(datetimeRange.value)
 }
 
 function getList() {
@@ -680,7 +678,7 @@ function restoreFormData() {
 </script>
 
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 
 .chart-container {
   width: 100%;

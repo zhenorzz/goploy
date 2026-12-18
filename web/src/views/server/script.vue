@@ -154,7 +154,7 @@
           :key="serverId"
           :type="
             _tag.isRun == false
-              ? ''
+              ? undefined
               : _tag.execRes == true
               ? 'success'
               : 'danger'
@@ -162,7 +162,7 @@
           closable
           style="padding: 14px 8px; margin-right: 5px"
           @click="showExecRes(_tag)"
-          @close="closeTag(serverId)"
+          @close="closeTag(Number(serverId))"
         >
           {{ _tag.server.label }}
         </el-tag>
@@ -179,7 +179,7 @@
     </el-row>
     <el-dialog
       v-model="execDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :close-on-click-modal="false"
     >
       <el-tabs v-model="serverTab" type="border-card">
@@ -215,7 +215,7 @@
     </el-dialog>
     <el-dialog
       v-model="templateDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('serverPage.saveTemplate')"
       :close-on-click-modal="false"
     >
@@ -223,9 +223,7 @@
         ref="form"
         :model="formData"
         label-width="105px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('name')"
@@ -268,9 +266,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'ServerScript' }
-</script>
 <script lang="ts" setup>
 import {
   InfoFilled,
@@ -293,6 +288,9 @@ import {
 import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'ServerScript' })
+const appStore = useAppStore()
 ace.config.set(
   'basePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'

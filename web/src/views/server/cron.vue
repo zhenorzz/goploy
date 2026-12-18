@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-col :span="16">
         <el-select
           v-model="serverId"
@@ -90,7 +90,7 @@
           :label="$t('op')"
           width="190"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <el-button :icon="Tickets" @click="handleShowLogs(scope.row)" />
@@ -110,7 +110,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -121,7 +121,7 @@
     </el-row>
     <el-dialog
       v-model="dialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
     >
       <el-form
@@ -129,9 +129,7 @@
         v-loading="formProps.loading"
         :model="formData"
         label-width="120px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('expression')"
@@ -192,7 +190,7 @@
     <el-dialog
       v-model="cronDialogVisible"
       :title="$t('detail')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-table
         v-loading="cronTableLoading"
@@ -218,9 +216,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'ServerCron' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -238,6 +233,9 @@ import {
 import type { ElForm } from 'element-plus'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'ServerCron' })
+const appStore = useAppStore()
 const { locale, t } = useI18n({ useScope: 'global' })
 const serverId = ref('')
 const dialogVisible = ref(false)
@@ -442,7 +440,7 @@ function restoreFormData() {
 </script>
 
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .template-dialog {
   padding-right: 10px;
   height: 400px;

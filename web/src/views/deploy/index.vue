@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" align="middle">
+    <el-row class="app-bar" align="middle">
       <el-select
         v-model="searchProject.sort"
         style="width: 130px"
@@ -287,10 +287,16 @@
       class="publish-dialog"
       align-center
       width="450px"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <template #header>
-        <el-row style="white-space: pre-wrap" v-html="publishFormProps.title" />
+        <el-row style="white-space: pre-wrap">
+          <span
+            :style="envTitleStyle[selectedItem.environment] ?? envTitleStyle[0]"
+            style="font-weight: 600; font-size: 15px"
+            >{{ publishFormProps.title }}</span
+          >
+        </el-row>
       </template>
       <el-row>
         <el-row v-if="selectedItem.deployState === DeployState.Uninitialized">
@@ -299,7 +305,6 @@
         <el-row
           v-for="(variable, index) in publishFormProps.customVariables"
           :key="index"
-          type="flex"
           align="middle"
           style="width: 100%; margin-bottom: 10px"
         >
@@ -312,7 +317,9 @@
             style="flex: 1"
           >
             <el-option
-              v-for="item in selectedItem.script.customVariables[index].value.split(',')"
+              v-for="item in selectedItem.script.customVariables[
+                index
+              ].value.split(',')"
               :key="item"
               :label="item"
               :value="item"
@@ -400,9 +407,6 @@
     />
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'DeployIndex' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import { Button, DropdownItem } from '@/components/Permission'
@@ -423,13 +427,16 @@ import TheReviewListDialog from './TheReviewListDialog.vue'
 import TheProcessManagerDialog from './TheProcessManagerDialog.vue'
 import TheFileCompareDialog from './TheFileCompareDialog.vue'
 import TheFileSyncDialog from './TheFileSyncDialog.vue'
-import { computed, watch, h, ref } from 'vue'
+import { computed, watch, ref } from 'vue'
 import type { ScrollbarDirection } from 'element-plus'
 import { CommitData } from '@/api/repository'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
+import { useWebsocketStore } from '@/store/modules/websocket'
 import { useI18n } from 'vue-i18n'
+defineOptions({ name: 'DeployIndex' })
 const { t } = useI18n()
-const store = useStore()
+const appStore = useAppStore()
+const websocketStore = useWebsocketStore()
 const commitDialogVisible = ref(false)
 const taskListDialogVisible = ref(false)
 const fileSyncDialogVisible = ref(false)
@@ -474,10 +481,10 @@ const pagination = ref({ page: 1, rows: 24 })
 const tempPublishFormProps = {
   disabled: false,
   title: '',
-  customVariables: [],
+  customVariables: [] as ProjectData['script']['customVariables'],
   commit: '',
   branch: '',
-  serverIds: [],
+  serverIds: [] as number[],
   selectCommit: false,
   selectServer: false,
   serverOption: [] as ProjectServerList['datagram']['list'],
@@ -517,7 +524,7 @@ const tablePage = computed(() => {
   }
 })
 watch(
-  () => store.state.websocket.message,
+  () => websocketStore.message,
   function (response) {
     if (response.type !== 1) {
       return
@@ -569,7 +576,7 @@ function getList() {
       }
       try {
         Object.assign(element, JSON.parse(element.publishExt))
-      } catch (error) {
+      } catch {
         console.log('Project not deploy')
       }
       return element
@@ -674,8 +681,8 @@ function handleRebuilt() {
   tableData.value[projectIndex].deployState = 1
 }
 
-function handleSelectCommit(state: boolean) {
-  if (state == false) {
+function handleSelectCommit() {
+  if (!publishFormProps.value.selectCommit) {
     publishFormProps.value.branch = ''
     publishFormProps.value.commit = ''
     return
@@ -758,28 +765,18 @@ function selectCommit(data: CommitData) {
 
 function publish(data: ProjectData) {
   restorePublishForm()
-  let color = ''
-  if (data.environment === 1) {
-    color = 'color: var(--el-color-danger)'
-  } else if (data.environment === 3) {
-    color = 'color: var(--el-color-warning)'
-  } else {
-    color = 'color: var(--el-color-info)'
-  }
   selectedItem.value = deepClone(data)
-  const customVariables = deepClone(data.script.customVariables)
+  const customVariables = data.script.customVariables
   publishFormProps.value.customVariables =
     customVariables &&
-    customVariables.map((item: any) => {
-      if (item.type == 'list') {
-        item.value = ''
-      }
-      return item
-    })
+    customVariables.map((item) => ({
+      ...item,
+      value: item.type === 'list' ? '' : item.value,
+    }))
   publishDialogVisible.value = true
 
-  let env = t(`envOption[${data.environment}]`)
-  publishFormProps.value.title = `<span style="${color}; font-weight: 600; font-size: 15px">${data.name} - ${env}</span>`
+  const env = t(`envOption[${data.environment}]`)
+  publishFormProps.value.title = `${data.name} - ${env}`
   publishFormProps.value.func = () => {
     publishFormProps.value.disabled = true
     new DeployPublish({

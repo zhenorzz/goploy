@@ -411,7 +411,7 @@ function getIcon(filename: string) {
 </script>
 
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .explorer-container {
   flex-direction: column;
   width: 100%;

@@ -61,7 +61,7 @@
     ></explorer>
     <el-dialog
       v-model="transferFileDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('serverPage.transferFile')"
       :close-on-click-modal="false"
     >
@@ -69,9 +69,7 @@
         ref="form"
         :model="formData"
         label-width="105px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item label="Source server">
           {{ selectedSFTP.server['name'] }}
@@ -133,7 +131,7 @@
     </el-dialog>
     <el-dialog
       v-model="fileEditorDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="selectedFile['name']"
       :close-on-click-modal="false"
     >
@@ -164,9 +162,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'ServerSFTP' }
-</script>
 <script lang="ts" setup>
 import explorer from './explorer.vue'
 import path from 'path-browserify'
@@ -184,6 +179,9 @@ import {
 } from '@/api/server'
 import { useDark } from '@vueuse/core'
 import { ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'ServerSFTP' })
+const appStore = useAppStore()
 interface sftp {
   uuid: number
   server: ServerData
@@ -339,7 +337,7 @@ function transferFile() {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .app-container {
   background-color: var(--el-bg-color);
   border: 1px solid var(--el-border-color);

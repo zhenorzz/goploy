@@ -223,9 +223,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'SFTPExplorer' }
-</script>
 <script lang="ts" setup>
 import permission from '@/permission'
 import { DropdownItem, Button, Link } from '@/components/Permission'
@@ -252,6 +249,7 @@ import {
 import { HttpResponse } from '@/api/types'
 import { ref, PropType, computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+defineOptions({ name: 'SFTPExplorer' })
 const { t } = useI18n()
 const emit = defineEmits(['dir-change', 'edit-file', 'transfer-file'])
 const props = defineProps({
@@ -640,7 +638,7 @@ function getIcon(filename: string) {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .sftp-container {
   flex-direction: column;
   width: 100%;

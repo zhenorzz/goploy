@@ -45,16 +45,9 @@
   </div>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
-export default defineComponent({
-  name: 'Page404',
-  computed: {
-    message() {
-      return 'The webmaster said that you can not enter this page...'
-    },
-  },
-})
+<script lang="ts" setup>
+defineOptions({ name: 'Page404' })
+const message = 'The webmaster said that you can not enter this page...'
 </script>
 
 <style lang="scss" scoped>

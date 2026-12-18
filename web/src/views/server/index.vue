@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="serverName"
@@ -100,10 +100,12 @@
             {{ $t(`stateOption[${scope.row.state || 0}]`) }}
             <Switch
               :model-value="scope.row.state === 1"
-              active-color="#13ce66"
-              inactive-color="#ff4949"
+              style="
+                --el-switch-on-color: #13ce66;
+                --el-switch-off-color: #ff4949;
+              "
               :permissions="[pms.SwitchServerState]"
-              @change="(value) => onSwitchState(value as boolean, scope.$index)"
+              @change="onSwitchState($event, scope.$index)"
             />
           </template>
         </el-table-column>
@@ -124,7 +126,7 @@
           :label="$t('op')"
           width="250"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -154,7 +156,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -165,7 +167,7 @@
     </el-row>
     <el-dialog
       v-model="dialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
       :close-on-click-modal="false"
     >
@@ -174,9 +176,7 @@
         v-loading="formProps.loading"
         :model="formData"
         label-width="130px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('namespace')"
@@ -268,7 +268,7 @@
             },
           ]"
         >
-          <el-row type="flex" style="width: 100%">
+          <el-row style="width: 100%">
             <el-input
               v-model="formData.path"
               style="flex: 1"
@@ -358,7 +358,7 @@
         </template>
       </el-form>
       <template #footer>
-        <el-row type="flex" justify="space-between">
+        <el-row justify="space-between">
           <el-button :loading="formProps.loading" type="success" @click="check">
             {{ $t('serverPage.testConnection') }}
           </el-button>
@@ -379,7 +379,7 @@
     </el-dialog>
     <el-dialog
       v-model="agentDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
       :close-on-click-modal="false"
     >
@@ -387,9 +387,7 @@
         ref="agentForm"
         :model="agentFormData"
         label-width="130px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           label="Install path"
@@ -446,7 +444,7 @@
       v-model="projectDialogVisible"
       :title="$t('manage')"
       :close-on-click-modal="false"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-table
         border
@@ -489,9 +487,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'ServerIndex' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import { Button, Switch } from '@/components/Permission'
@@ -525,6 +520,9 @@ import { useRouter } from 'vue-router'
 import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { ProjectServerData } from '@/api/project'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'ServerIndex' })
+const appStore = useAppStore()
 const { t } = useI18n()
 const isDark = useDark()
 const router = useRouter()
@@ -888,7 +886,7 @@ function getOSDetail(osInfo: string): string {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .template-dialog {
   padding-right: 10px;
   height: 400px;

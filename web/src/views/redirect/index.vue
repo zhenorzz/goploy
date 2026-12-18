@@ -1,16 +1,12 @@
-<script lang="ts">
-import { defineComponent, h } from 'vue'
+<template>
+  <div />
+</template>
+<script lang="ts" setup>
 import { useRoute, useRouter } from 'vue-router'
-export default defineComponent({
-  setup() {
-    const route = useRoute()
-    const router = useRouter()
-    const { params, query } = route
-    const { path } = params
-    router.push({ path: '/' + path, query })
-  },
-  render() {
-    return h('div')
-  },
-})
+
+const route = useRoute()
+const router = useRouter()
+const { params, query } = route
+const { path } = params
+router.push({ path: '/' + path, query })
 </script>

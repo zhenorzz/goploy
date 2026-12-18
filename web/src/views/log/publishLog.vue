@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="searchParam.username"
@@ -45,7 +45,7 @@
           :label="$t('op')"
           width="100"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -60,7 +60,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="pagination.total"
         :page-size="pagination.rows"
@@ -77,9 +77,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'PublishLog' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -88,7 +85,10 @@ import TheDetailDialog from '@/views/deploy/TheDetailDialog.vue'
 import { PublishLogData, PublishLogList, PublishLogTotal } from '@/api/log'
 import { ref } from 'vue'
 import { ProjectData } from '@/api/project'
+import { useAppStore } from '@/store/modules/app'
 
+defineOptions({ name: 'PublishLog' })
+const appStore = useAppStore()
 const dialogVisible = ref(false)
 const searchParam = ref({ username: '', projectName: '' })
 const tableLoading = ref(false)
@@ -136,7 +136,7 @@ function handleDetail(data: PublishLogData) {
 </script>
 
 <style scoped lang="scss">
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .icon-success {
   color: #67c23a;
   font-size: 15px;

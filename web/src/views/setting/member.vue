@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="userName"
@@ -64,18 +64,18 @@
           :label="$t('op')"
           width="130"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
-              v-if="scope.row.id !== 1 && scope.row.id !== $store.state.user.id"
+              v-if="scope.row.id !== 1 && scope.row.id !== userStore.id"
               type="primary"
               :icon="Edit"
               :permissions="[permission.EditMember]"
               @click="handleEdit(scope.row)"
             />
             <Button
-              v-if="scope.row.id !== 1 && scope.row.id !== $store.state.user.id"
+              v-if="scope.row.id !== 1 && scope.row.id !== userStore.id"
               type="danger"
               :icon="Delete"
               :permissions="[permission.DeleteMember]"
@@ -85,7 +85,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -96,7 +96,7 @@
     </el-row>
     <el-dialog
       v-model="dialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
     >
       <el-form
@@ -104,9 +104,7 @@
         :rules="formRules"
         :model="formData"
         label-width="80px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item :label="$t('account')" prop="account">
           <el-input
@@ -125,7 +123,7 @@
           <el-input v-model="formData.contact" autocomplete="off" />
         </el-form-item>
         <el-form-item
-          v-show="$store.state.user.superManager === 1"
+          v-show="userStore.superManager === 1"
           :label="$t('admin')"
           prop="superManager"
         >
@@ -164,9 +162,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'MemberSetting' }
-</script>
 <script lang="ts" setup>
 import permission from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -182,6 +177,11 @@ import { UserData, UserList, UserAdd, UserEdit, UserRemove } from '@/api/user'
 import type { ElForm } from 'element-plus'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
+import { useUserStore } from '@/store/modules/user'
+defineOptions({ name: 'MemberSetting' })
+const appStore = useAppStore()
+const userStore = useUserStore()
 const { t } = useI18n()
 const dialogVisible = ref(false)
 const userName = ref('')

@@ -12,8 +12,7 @@ export class xterm {
     this.serverId = serverId
   }
   public connect(): void {
-    const isWindows =
-      ['Windows', 'Win16', 'Win32', 'WinCE'].indexOf(navigator.platform) >= 0
+    const isWindows = /Win/i.test(navigator.userAgent)
     this.terminal = new Terminal({
       fontSize: 14,
       cursorBlink: true,

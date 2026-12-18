@@ -1,6 +1,6 @@
 <template>
   <div v-if="!query['state']" class="login-container">
-    <el-row class="login-mark" type="flex" align="middle" justify="center">
+    <el-row class="login-mark" align="middle" justify="center">
       <img src="@/assets/images/logo.png" width="120" height="120" />
     </el-row>
     <el-form
@@ -139,20 +139,18 @@
     </el-form>
   </div>
 </template>
-<script lang="ts">
-export default { name: 'Login' }
-</script>
 <script lang="ts" setup>
 import { param2Obj } from '@/utils'
 import { parseLoginCallbackParams } from '@/utils/loginCallback'
 import { validUsername, validPassword } from '@/utils/validate'
 import { useRoute, useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useUserStore } from '@/store/modules/user'
 import type { ElForm } from 'element-plus'
 import { ref, watch, reactive } from 'vue'
 import { GetCaptcha, CheckCaptcha, GetConfig } from '@/api/user'
 import GoCaptchaBtn from './components/GoCaptchaBtn.vue'
 import { useI18n } from 'vue-i18n'
+defineOptions({ name: 'Login' })
 const { locale } = useI18n({ useScope: 'global' })
 enum inputElem {
   password = 'password',
@@ -160,7 +158,7 @@ enum inputElem {
   confirmPassword = 'confirmPassword',
 }
 const version = import.meta.env.VITE_APP_VERSION
-const store = useStore()
+const userStore = useUserStore()
 const router = useRouter()
 const form = ref<InstanceType<typeof ElForm>>()
 const loginFormData = ref({
@@ -333,7 +331,7 @@ function handleConfirm(dots: { x: number; y: number; index: number }[]) {
 
   new CheckCaptcha({ dots: dotArr, key: captchaKey.value })
     .request()
-    .then((response) => {
+    .then(() => {
       ElMessage.success(`captcha passed`)
       captchaStatus.value = 'success'
       captchaAutoRefreshCount.value = 0
@@ -360,8 +358,8 @@ function showPwd(index: inputElem) {
 }
 
 function handleExtLogin(account: string, time: number, token: string) {
-  store
-    .dispatch('user/extLogin', { account, time, token })
+  userStore
+    .extLogin({ account, time, token })
     .then(() => {
       router.push({
         path: redirect.value || '/',
@@ -378,8 +376,8 @@ function handleLogin() {
   form.value?.validate((valid) => {
     if (valid) {
       loading.value = true
-      store
-        .dispatch('user/login', loginFormData.value)
+      userStore
+        .login(loginFormData.value)
         .then(() => {
           router.push({
             path: redirect.value || '/',
@@ -406,8 +404,8 @@ function handleLogin() {
 
 function handleMediaLogin(authCode: string, state: string) {
   loading.value = true
-  store
-    .dispatch('user/mediaLogin', { authCode, state, redirectUri })
+  userStore
+    .mediaLogin({ authCode, state, redirectUri })
     .then(() => {
       window.opener.location.reload()
       window.close()

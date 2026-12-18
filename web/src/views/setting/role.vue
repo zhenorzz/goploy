@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="roleName"
@@ -54,7 +54,7 @@
           :label="$t('op')"
           width="190"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -78,7 +78,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -90,15 +90,13 @@
     <el-dialog
       v-model="dialogVisible"
       :title="$t('setting')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-form
         ref="form"
         :model="formData"
         label-width="80px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('name')"
@@ -128,7 +126,7 @@
       v-model="permissionDialogVisible"
       :title="$t('permission')"
       :close-on-click-modal="false"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <div v-loading="rolePermissionLoading" class="permission-dialog">
         <div v-for="item in permissionList" :key="item.id">
@@ -168,9 +166,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'RoleSetting' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -189,7 +184,9 @@ import type { CheckboxValueType, ElForm } from 'element-plus'
 import { deepClone } from '@/utils'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
 
+defineOptions({ name: 'RoleSetting' })
 interface permission {
   id: number
   name: string
@@ -199,6 +196,7 @@ interface permission {
   children: Array<{ id: number; name: string }>
 }
 
+const appStore = useAppStore()
 const { t } = useI18n()
 const permissionDialogVisible = ref(false)
 const dialogVisible = ref(false)
@@ -296,7 +294,7 @@ function handlePermission(data: RoleData) {
   changePermissionDisabled.value = rolePermissionLoading.value = true
   new RolePermissionBindings({ roleId: data.id }).request().then((response) => {
     response.data.list.forEach((item) => {
-      for (const [_, p] of Object.entries(permissionList.value)) {
+      for (const p of Object.values(permissionList.value)) {
         if (p.children.findIndex((_) => _.id === item.permissionId) !== -1) {
           p.checkedGroup.push(item.permissionId)
         }
@@ -383,7 +381,7 @@ function edit() {
 
 function changePermission() {
   let permissionIds: Array<number> = []
-  for (const [_, p] of Object.entries(permissionList.value)) {
+  for (const p of Object.values(permissionList.value)) {
     permissionIds = permissionIds.concat(p.checkedGroup)
   }
 
@@ -415,7 +413,7 @@ function restorePermissionList() {
 }
 </script>
 <style lang="scss">
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .permission-dialog {
   height: 520px;
   overflow-y: auto;

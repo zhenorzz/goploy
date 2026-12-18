@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="Tag"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     :show-close="false"
     :close-on-press-escape="false"
     :close-on-click-modal="false"
@@ -66,13 +66,13 @@
         :label="$t('op')"
         width="160"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <slot
             name="tableOP"
             :row="scope.row"
-            :$index="scope.$index"
+            v-bind="{ $index: scope.$index }"
             :column="scope.column"
           ></slot>
         </template>
@@ -87,44 +87,32 @@
 </template>
 <script lang="ts" setup>
 import RepoURL from '@/components/RepoURL/index.vue'
+import { ProjectData } from '@/api/project'
 import { RepositoryTagList } from '@/api/repository'
 import { parseTime } from '@/utils'
-import { computed, watch, ref } from 'vue'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue', 'cancel'])
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
+import { watch, ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
+const emit = defineEmits<{ cancel: [] }>()
 const tableLoading = ref(false)
 const tableData = ref<RepositoryTagList['datagram']['list']>([])
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      tableLoading.value = true
-      new RepositoryTagList({ id: props.projectRow.id })
-        .request()
-        .then((response) => {
-          tableData.value = response.data.list
-        })
-        .finally(() => {
-          tableLoading.value = false
-        })
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    tableLoading.value = true
+    new RepositoryTagList({ id: props.projectRow.id })
+      .request()
+      .then((response) => {
+        tableData.value = response.data.list
+      })
+      .finally(() => {
+        tableLoading.value = false
+      })
   }
-)
+})
 
 function cancel() {
   emit('cancel')

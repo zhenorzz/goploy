@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="account"
@@ -37,7 +37,7 @@
         <el-table-column prop="loginTime" label="Login time" width="160" />
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="pagination.total"
         :page-size="pagination.rows"
@@ -49,13 +49,11 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'LoginLog' }
-</script>
 <script lang="ts" setup>
 import { Search } from '@element-plus/icons-vue'
 import { LoginLogList, LoginLogTotal } from '@/api/log'
 import { ref } from 'vue'
+defineOptions({ name: 'LoginLog' })
 const account = ref('')
 const tableLoading = ref(false)
 const tableData = ref<LoginLogList['datagram']['list']>([])

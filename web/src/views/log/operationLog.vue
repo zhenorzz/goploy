@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="searchParam.username"
@@ -77,7 +77,7 @@
         />
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="pagination.total"
         :page-size="pagination.rows"
@@ -87,12 +87,7 @@
       />
     </el-row>
     <el-dialog v-model="json.dialog" :width="'70%'">
-      <el-row
-        class="json-helper"
-        type="flex"
-        justify="space-between"
-        align="middle"
-      >
+      <el-row class="json-helper" justify="space-between" align="middle">
         <el-row>
           <el-button type="primary" text @click="expandAll">
             {{ $t('JSONPage.expandAll') }}
@@ -123,9 +118,6 @@
   </el-row>
 </template>
 
-<script lang="ts">
-export default { name: 'OperationLog' }
-</script>
 <script lang="ts" setup>
 import '@/components/JSONTree/index.css'
 import { jsonTree } from '@/components/JSONTree'
@@ -133,9 +125,10 @@ import { QuestionFilled, Search } from '@element-plus/icons-vue'
 import { copy } from '@/utils'
 import { OperationLogList, OperationLogTotal } from '@/api/log'
 import { ref, reactive, nextTick } from 'vue'
-import { useStore } from 'vuex'
+import { usePermissionStore } from '@/store/modules/permission'
 import { useI18n } from 'vue-i18n'
-const store = useStore()
+defineOptions({ name: 'OperationLog' })
+const permissionStore = usePermissionStore()
 const { t } = useI18n()
 const searchParam = ref({ username: '', router: '', api: '' })
 const tableLoading = ref(false)
@@ -163,8 +156,8 @@ function getList() {
   new OperationLogList(searchParam.value, pagination.value)
     .request()
     .then((response) => {
-      const routerObj: any = {}
-      for (const father of store.state.permission.routes) {
+      const routerObj: Record<string, string> = {}
+      for (const father of permissionStore.routes) {
         try {
           for (const children of father.children || []) {
             if (children.meta) {
@@ -207,7 +200,8 @@ function showJSON(jsonStr: string) {
       const data = JSON.parse(jsonStr)
       json.tree = jsonTree.create(data, jsonPrettyString.value)
     } catch (error) {
-      jsonPrettyString.value.innerText = error.message
+      jsonPrettyString.value.innerText =
+        error instanceof Error ? error.message : String(error)
     }
     json.loading = false
   })

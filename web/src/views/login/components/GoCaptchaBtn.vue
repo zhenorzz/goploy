@@ -163,7 +163,7 @@ watch(popoverVisible, (val: boolean) => {
 })
 watch(
   () => props.modelValue,
-  (val: (typeof props)['modelValue']) => {
+  (val: typeof props['modelValue']) => {
     if (captchaStatus.value !== 'check') {
       captchaStatus.value = val
     }

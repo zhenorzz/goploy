@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     :title="$t('review')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
   >
     <el-table
       v-loading="tableLoading"
@@ -73,7 +73,7 @@
         :label="$t('op')"
         width="180"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <el-button
@@ -114,37 +114,23 @@
 <script lang="ts" setup>
 import RepoURL from '@/components/RepoURL/index.vue'
 import { DeployReview } from '@/api/deploy'
-import { ProjectReviewList } from '@/api/project'
-import { computed, watch, ref, reactive } from 'vue'
+import { ProjectData, ProjectReviewList } from '@/api/project'
+import { watch, ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
 const { t } = useI18n()
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
 const pagination = reactive({ page: 1, rows: 11, total: 0 })
 const tableData = ref<ProjectReviewList['datagram']['list']>([])
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      handlePageChange()
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    handlePageChange()
   }
-)
+})
 
 const tableLoading = ref(false)
 const getReviewList = () => {

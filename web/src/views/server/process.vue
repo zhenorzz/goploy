@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-input
         v-model="name"
         style="width: 180px"
@@ -67,7 +67,7 @@
           :label="$t('op')"
           width="260"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <el-button :icon="CaretRight" @click="handleProcess(scope.row)" />
@@ -93,7 +93,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -104,7 +104,7 @@
     </el-row>
     <el-dialog
       v-model="dialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('setting')"
     >
       <el-form
@@ -112,9 +112,7 @@
         v-loading="formProps.loading"
         :model="formData"
         label-width="80px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('name')"
@@ -165,7 +163,7 @@
     </el-dialog>
     <el-dialog
       v-model="processDialogVisible"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :title="$t('process')"
     >
       <el-select
@@ -231,9 +229,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'ServerProcess' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -261,6 +256,9 @@ import {
 import type { ElForm } from 'element-plus'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'ServerProcess' })
+const appStore = useAppStore()
 const { t } = useI18n({ useScope: 'global' })
 const name = ref('')
 const serverIds = ref<number[]>([])
@@ -379,9 +377,8 @@ const handleProcessCmd = async (item: { name: string; command: string }) => {
     ElMessage.error('Select server')
     return
   }
-  let result: string
   try {
-    result = await ElMessageBox.confirm(
+    const result = await ElMessageBox.confirm(
       t('deployPage.execTips', { command: item.command }),
       t('tips'),
       {
@@ -390,10 +387,10 @@ const handleProcessCmd = async (item: { name: string; command: string }) => {
         type: 'warning',
       }
     )
-  } catch (error) {
-    result = error
-  }
-  if (result !== 'confirm') {
+    if (result !== 'confirm') {
+      return
+    }
+  } catch {
     return
   }
   processExecLoading.value = true
@@ -421,7 +418,7 @@ function handlePageChange(val = 1) {
 
 function serverChange(_serverIds: number[]) {
   if (_serverIds.includes(0)) {
-    serverIds.value = _serverIds = serverOption.value.map((_) => _.id)
+    serverIds.value = serverOption.value.map((_) => _.id)
   }
 }
 
@@ -484,7 +481,7 @@ function restoreFormData() {
 </script>
 
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .template-dialog {
   padding-right: 10px;
   height: 400px;

@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="monitorName"
@@ -93,8 +93,10 @@
           <template #default="scope">
             <Switch
               :model-value="scope.row.state === 1"
-              active-color="#13ce66"
-              inactive-color="#ff4949"
+              style="
+                --el-switch-on-color: #13ce66;
+                --el-switch-off-color: #ff4949;
+              "
               :permissions="[pms.EditMonitor]"
               @change="handleToggle(scope.row)"
             />
@@ -142,7 +144,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -154,18 +156,16 @@
     <el-dialog
       v-model="dialogVisible"
       :title="$t('setting')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :close-on-click-modal="false"
     >
       <el-form
         ref="form"
         v-loading="formProps.loading"
-        :class="$store.state.app.device === 'desktop' ? 'monitor-dialog' : ''"
+        :class="appStore.isMobile ? '' : 'monitor-dialog'"
         :model="formData"
         label-width="120px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-tabs>
           <el-tab-pane>
@@ -358,7 +358,7 @@
               prop="notifyTarget"
               :rules="[{ required: true, message: 'Webhook required' }]"
             >
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select v-model="formData.notifyType">
                   <el-option :label="$t('webhookOption[1]')" :value="1" />
                   <el-option :label="$t('webhookOption[2]')" :value="2" />
@@ -485,7 +485,7 @@
         </el-tabs>
       </el-form>
       <template #footer>
-        <el-row type="flex" justify="space-between">
+        <el-row justify="space-between">
           <el-button :loading="formProps.loading" type="success" @click="check">
             {{ $t('monitorPage.testState') }}
           </el-button>
@@ -506,9 +506,6 @@
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'MonitorIndex' }
-</script>
 <script lang="ts" setup>
 import pms from '@/permission'
 import { Button, Switch } from '@/components/Permission'
@@ -535,12 +532,15 @@ import {
 } from '@/api/monitor'
 import type { ElForm } from 'element-plus'
 import { ref, watch, computed } from 'vue'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
+import { useWebsocketStore } from '@/store/modules/websocket'
 import { useI18n } from 'vue-i18n'
 import { useDark } from '@vueuse/core'
 
+defineOptions({ name: 'MonitorIndex' })
 const { t } = useI18n()
-const store = useStore()
+const appStore = useAppStore()
+const websocketStore = useWebsocketStore()
 ace.config.set(
   'basePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
@@ -592,7 +592,7 @@ const formProps = ref({
 })
 
 watch(
-  () => store.state.websocket.message,
+  () => websocketStore.message,
   function (response) {
     if (response.type !== 3) {
       return
@@ -740,10 +740,11 @@ function handleRemove(data: MonitorData) {
 function check() {
   form.value?.validate((valid) => {
     if (valid) {
+      let target: ReturnType<typeof formatTarget>
       try {
-        var target = formatTarget(formData.value.type)
+        target = formatTarget(formData.value.type)
       } catch (error) {
-        ElMessage.error(error)
+        ElMessage.error(error instanceof Error ? error.message : String(error))
         return
       }
       formProps.value.loading = true
@@ -814,7 +815,7 @@ function submit() {
     try {
       formData.value.target = formatTarget(formData.value.type)
     } catch (error) {
-      ElMessage.error(error)
+      ElMessage.error(error instanceof Error ? error.message : String(error))
       return
     }
 
@@ -858,7 +859,7 @@ function restoreFormData() {
 }
 </script>
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 
 .monitor-dialog {
   padding-right: 10px;

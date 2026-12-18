@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="namespaceName"
@@ -51,7 +51,7 @@
           :label="$t('member')"
           width="90"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <el-button type="primary" link @click="handleUser(scope.row)">
@@ -64,7 +64,7 @@
           :label="$t('op')"
           width="100"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -77,7 +77,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -89,15 +89,13 @@
     <el-dialog
       v-model="dialogVisible"
       :title="$t('setting')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-form
         ref="form"
         :model="formData"
         label-width="80px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
           :label="$t('name')"
@@ -126,9 +124,6 @@
     />
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'NamespaceSetting' }
-</script>
 <script lang="ts" setup>
 import permission from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -143,7 +138,10 @@ import getTableHeight from '@/composables/tableHeight'
 import type { ElForm } from 'element-plus'
 import TheUserDialog from './components/TheUserDialog.vue'
 import { ref, computed } from 'vue'
+import { useAppStore } from '@/store/modules/app'
 
+defineOptions({ name: 'NamespaceSetting' })
+const appStore = useAppStore()
 const { tableHeight } = getTableHeight()
 const dialogVisible = ref(false)
 const dialogUserVisible = ref(false)

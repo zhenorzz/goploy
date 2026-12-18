@@ -55,7 +55,7 @@
           Api Key
           <el-link
             underline="never"
-            href="//api-docs.goploy.icu"
+            href="//api-docs.goploy.cn"
             target="_blank"
             :icon="QuestionFilled"
             style="color: #666"
@@ -89,9 +89,6 @@
   </div>
 </template>
 
-<script lang="ts">
-export default { name: 'UserProfile' }
-</script>
 <script lang="ts" setup>
 import {
   QuestionFilled,
@@ -109,6 +106,7 @@ import {
 import { ref } from 'vue'
 import { copy } from '@/utils'
 import { useI18n } from 'vue-i18n'
+defineOptions({ name: 'UserProfile' })
 const { t } = useI18n()
 enum inputElem {
   old = 'old',

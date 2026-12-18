@@ -3,9 +3,9 @@
     v-model="dialogVisible"
     :title="$t('manage')"
     :close-on-click-modal="false"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
   >
-    <el-row class="app-bar" type="flex" justify="end">
+    <el-row class="app-bar" justify="end">
       <Button
         type="primary"
         :icon="Plus"
@@ -14,7 +14,6 @@
       />
       <el-row
         v-if="showAddView"
-        type="flex"
         justify="center"
         style="margin-top: 10px; width: 100%"
       >
@@ -148,32 +147,26 @@ import {
 import { RoleOption } from '@/api/role'
 import { UserOption } from '@/api/user'
 import type { ElForm } from 'element-plus'
-import { computed, watch, ref } from 'vue'
+import { watch, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
 const { t } = useI18n()
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  namespaceId: {
-    type: Number,
-    default: 0,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = withDefaults(
+  defineProps<{
+    namespaceId?: number
+  }>(),
+  {
+    namespaceId: 0,
+  }
+)
 const form = ref<InstanceType<typeof ElForm>>()
 const formProps = ref({ disabled: false })
 const formData = ref({ namespaceId: 0, userIds: [], roleId: '' })
 
-let tableData = ref<NamespaceUserList['datagram']['list']>([])
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
-let tableLoading = ref(false)
+const tableData = ref<NamespaceUserList['datagram']['list']>([])
+const tableLoading = ref(false)
 const getBindUserList = (namespaceId: number) => {
   tableLoading.value = true
   new NamespaceUserList({ id: namespaceId })
@@ -185,14 +178,11 @@ const getBindUserList = (namespaceId: number) => {
       tableLoading.value = false
     })
 }
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      getBindUserList(props.namespaceId)
-    }
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    getBindUserList(props.namespaceId)
   }
-)
+})
 watch(
   () => props.namespaceId,
   (val: typeof props['namespaceId']) => {

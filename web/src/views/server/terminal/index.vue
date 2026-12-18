@@ -76,17 +76,15 @@
     </el-row>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'ServerTerminal' }
-</script>
 <script lang="ts" setup>
 import 'xterm/css/xterm.css'
 import { ServerOption, ServerData } from '@/api/server'
 import { xterm } from './xterm'
 import { ref, nextTick, ComponentPublicInstance, onBeforeUnmount } from 'vue'
+defineOptions({ name: 'ServerTerminal' })
 interface terminal {
   uuid: number
-  xterm?: xterm
+  xterm?: Pick<xterm, 'close' | 'send'>
   server: ServerData
 }
 const terminalList = ref<terminal[]>([])
@@ -213,7 +211,7 @@ function enterCommand() {
 }
 </style>
 <style lang="scss">
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .xterm .xterm-viewport {
   overflow: auto;
   @include scrollBar();

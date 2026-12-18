@@ -2,10 +2,10 @@
   <el-dialog
     v-model="dialogVisible"
     :title="$t('manage')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
   >
     <template v-if="type === 'list'">
-      <el-row class="app-bar" type="flex" justify="end">
+      <el-row class="app-bar" justify="end">
         <Button
           :permissions="[pms.DeployTask]"
           type="primary"
@@ -88,7 +88,7 @@
           :label="$t('op')"
           width="80"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -113,14 +113,14 @@
       />
     </template>
     <template v-else>
-      <el-row class="app-bar" type="flex" justify="start">
+      <el-row class="app-bar" justify="start">
         <el-button type="primary" :icon="Back" @click="handleBackList" />
       </el-row>
       <el-form
         ref="form"
         :model="formData"
         label-width="65px"
-        :label-position="$store.state.app.device === 'desktop' ? 'left' : 'top'"
+        :label-position="appStore.isMobile ? 'top' : 'left'"
       >
         <el-form-item :label="$t('branch')" prop="branch">
           <el-select
@@ -220,37 +220,23 @@ import {
 import type { ElForm } from 'element-plus'
 import { RepositoryBranchList, RepositoryCommitList } from '@/api/repository'
 import { parseTime } from '@/utils'
-import { PropType, computed, watch, ref, reactive } from 'vue'
+import { watch, ref, reactive } from 'vue'
 import dayjs from 'dayjs'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
+import { useUserStore } from '@/store/modules/user'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-const store = useStore()
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object as PropType<ProjectData>,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      type.value = 'list'
-      handlePageChange()
-    }
+const appStore = useAppStore()
+const userStore = useUserStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    type.value = 'list'
+    handlePageChange()
   }
-)
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
 })
 const type = ref('list')
 const tableLoading = ref(false)
@@ -375,8 +361,8 @@ function removeProjectTask(data: ProjectTaskData) {
           (element) => element.id === data.id
         )
         tableData.value[projectTaskIndex]['state'] = 0
-        tableData.value[projectTaskIndex]['editor'] = store.getters.name
-        tableData.value[projectTaskIndex]['editorId'] = store.getters.uid
+        tableData.value[projectTaskIndex]['editor'] = userStore.name
+        tableData.value[projectTaskIndex]['editorId'] = userStore.id
         tableData.value[projectTaskIndex]['updateTime'] = parseTime(
           new Date().getTime()
         )

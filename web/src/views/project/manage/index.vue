@@ -1,6 +1,6 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="searchProject.projectName"
@@ -97,7 +97,7 @@
           width="110"
           align="center"
           :label="$t('autoDeploy')"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <span v-if="scope.row.autoDeploy === 0">{{ $t('close') }}</span>
@@ -116,7 +116,7 @@
           :label="$t('op')"
           width="250"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -155,7 +155,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="tablePage.total"
         :page-size="pagination.rows"
@@ -169,7 +169,7 @@
       :title="$t('setting')"
       width="60%"
       class="project-setting-dialog"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
       :close-on-click-modal="false"
     >
       <el-form
@@ -177,9 +177,7 @@
         v-loading="formProps.disabled"
         :model="formData"
         label-width="120px"
-        :label-position="
-          $store.state.app.device === 'desktop' ? 'right' : 'top'
-        "
+        :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-tabs v-model="formProps.tab">
           <el-tab-pane name="base">
@@ -230,7 +228,7 @@
                   </el-icon>
                 </el-tooltip>
               </template>
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select v-model="formData.repoType" style="width: 120px">
                   <el-option label="git" value="git" />
                   <el-option label="svn" value="svn" />
@@ -298,7 +296,7 @@
                 },
               ]"
             >
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select
                   v-model="formData.branch"
                   filterable
@@ -376,13 +374,13 @@
               <template #label>
                 <el-link
                   type="primary"
-                  href="https://docs.goploy.icu/#/dependency/notice"
+                  href="https://docs.goploy.cn/#/dependency/notice"
                   target="_blank"
                 >
                   {{ $t('projectPage.deployNotice') }}
                 </el-link>
               </template>
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select v-model="formData.notifyType" clearable>
                   <el-option :label="$t('webhookOption[0]')" :value="0" />
                   <el-option :label="$t('webhookOption[1]')" :value="1" />
@@ -574,7 +572,7 @@
               </el-tooltip>
             </template>
             <el-form-item prop="afterPullScript" label-width="0px">
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select
                   v-model="formData.script.afterPull.mode"
                   :placeholder="
@@ -745,7 +743,7 @@
               </el-tooltip>
             </template>
             <el-form-item prop="afterDeployScript" label-width="0px">
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select
                   v-model="formData.script.afterDeploy.mode"
                   :placeholder="
@@ -949,7 +947,7 @@
               </el-tooltip>
             </template>
             <el-form-item prop="deployFinishScript" label-width="0px">
-              <el-row type="flex" style="width: 100%">
+              <el-row style="width: 100%">
                 <el-select
                   v-model="formData.script.deployFinish.mode"
                   :placeholder="
@@ -1121,7 +1119,7 @@
                 </el-icon>
               </el-tooltip>
             </template>
-            <el-row type="flex" justify="end" style="margin-bottom: 10px">
+            <el-row justify="end" style="margin-bottom: 10px">
               <el-button
                 type="primary"
                 :icon="Plus"
@@ -1132,7 +1130,6 @@
               <el-row
                 v-for="(variable, index) in formData.script.customVariables"
                 :key="index"
-                type="flex"
                 style="width: 100%"
               >
                 <el-input
@@ -1193,7 +1190,7 @@
     <el-dialog
       v-model="dialogAutoDeployVisible"
       :title="$t('setting')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <el-form ref="autoDeployForm" :model="autoDeployFormData">
         <el-row style="margin: 10px">
@@ -1269,15 +1266,12 @@
     <el-dialog
       v-model="dialogFilesVisible"
       :title="$t('projectPage.repositoryDialogTitle')"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="appStore.isMobile"
     >
       <explorer :project="selectedItem"></explorer>
     </el-dialog>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'ProjectIndex' }
-</script>
 <script lang="ts" setup>
 import explorer from './components/Explorer.vue'
 import pms from '@/permission'
@@ -1320,8 +1314,11 @@ import type { ElRadioGroup, ElForm, FormItemRule } from 'element-plus'
 import { ref, computed } from 'vue'
 import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from '@/store/modules/app'
 
+defineOptions({ name: 'ProjectIndex' })
 const { t } = useI18n()
+const appStore = useAppStore()
 const isDark = useDark()
 
 ace.config.set(
@@ -1632,7 +1629,7 @@ function handleScriptModeChange(type: ScriptKey, mode: string) {
 function submit() {
   form.value?.validate(async (valid) => {
     if (!valid) {
-      return false
+      return
     }
     formProps.value.disabled = true
     try {
@@ -1640,7 +1637,7 @@ function submit() {
         repoType: formData.value.repoType,
         url: formData.value.url,
       }).request()
-    } catch (error) {
+    } catch {
       formProps.value.disabled = false
     }
 
@@ -1658,7 +1655,7 @@ function submit() {
       formProps.value.label.filter((p) => String(p).includes(',')).length > 0
     ) {
       ElMessage.error('Tag is not allowed to contain , ')
-      return false
+      return
     }
     ;(formData.value.id === 0
       ? new ProjectAdd({
@@ -1680,8 +1677,6 @@ function submit() {
       .finally(() => {
         formProps.value.disabled = false
       })
-
-    return true
   })
 }
 

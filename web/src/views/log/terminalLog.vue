@@ -4,7 +4,7 @@
     <div ref="record" style="width: 100%; height: 100%"></div>
   </el-row>
   <el-row v-else class="app-container">
-    <el-row class="app-bar" type="flex" justify="space-between">
+    <el-row class="app-bar" justify="space-between">
       <el-row>
         <el-input
           v-model="searchParam.username"
@@ -47,7 +47,7 @@
           :label="$t('op')"
           width="100"
           align="center"
-          :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+          :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
             <Button
@@ -62,7 +62,7 @@
         </el-table-column>
       </el-table>
     </el-row>
-    <el-row type="flex" justify="end" class="app-page">
+    <el-row justify="end" class="app-page">
       <el-pagination
         :total="pagination.total"
         :page-size="pagination.rows"
@@ -73,9 +73,6 @@
     </el-row>
   </el-row>
 </template>
-<script lang="ts">
-export default { name: 'TerminalLog' }
-</script>
 <script lang="ts" setup>
 import permission from '@/permission'
 import Button from '@/components/Permission/Button.vue'
@@ -85,8 +82,11 @@ import * as AsciinemaPlayer from 'asciinema-player'
 import { TerminalLogData, TerminalLogList, TerminalLogTotal } from '@/api/log'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import { ref, nextTick } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+defineOptions({ name: 'TerminalLog' })
+const appStore = useAppStore()
 const recordViewer = ref(false)
-const record = ref()
+const record = ref<HTMLDivElement | null>(null)
 const searchParam = ref({ username: '', serverName: '' })
 const tableLoading = ref(false)
 const tableData = ref<TerminalLogList['datagram']['list']>([])
@@ -128,6 +128,7 @@ function handleRecord(data: TerminalLogData) {
     data.id
   }`
   nextTick(() => {
+    if (!record.value) return
     AsciinemaPlayer.create(castUrl, record.value, {
       fit: false,
       fontSize: '14px',

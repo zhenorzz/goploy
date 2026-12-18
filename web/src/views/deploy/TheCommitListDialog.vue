@@ -2,13 +2,13 @@
   <el-dialog
     v-model="dialogVisible"
     title="Commit"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     :show-close="false"
     :close-on-press-escape="false"
     :close-on-click-modal="false"
     class="commit-dialog"
   >
-    <el-row type="flex" justify="end" @change="handleChangeType">
+    <el-row justify="end" @change="handleChangeType">
       <el-radio-group v-model="type" style="margin-bottom: 10px">
         <el-radio-button :label="types.commit" :value="types.commit" />
         <el-radio-button :label="types.tag" :value="types.tag" />
@@ -86,13 +86,13 @@
         :label="$t('op')"
         width="180"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <slot
             name="tableOP"
             :row="scope.row"
-            :$index="scope.$index"
+            v-bind="{ $index: scope.$index }"
             :column="scope.column"
           ></slot>
         </template>
@@ -114,24 +114,14 @@ import {
 } from '@/api/repository'
 import { ProjectData } from '@/api/project'
 import { parseTime } from '@/utils'
-import { PropType, computed, watch, ref } from 'vue'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object as PropType<ProjectData>,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue', 'cancel'])
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
+import { watch, ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
+const emit = defineEmits<{ cancel: [] }>()
 
 const types = {
   commit: 'Commit',
@@ -143,27 +133,24 @@ const branchLoading = ref(false)
 const branchOption = ref<RepositoryBranchList['datagram']['list']>([])
 const branch = ref('')
 const tableData = ref<RepositoryCommitList['datagram']['list']>([])
-watch(
-  () => props.modelValue,
-  (val: typeof props['modelValue']) => {
-    if (val === true) {
-      branchLoading.value = true
-      branchOption.value = []
-      branch.value = ''
-      tableData.value = []
-      new RepositoryBranchList({ id: props.projectRow.id })
-        .request()
-        .then((response) => {
-          branchOption.value = response.data.list.filter((element) => {
-            return element.indexOf('HEAD') === -1
-          })
+watch(dialogVisible, (val) => {
+  if (val === true) {
+    branchLoading.value = true
+    branchOption.value = []
+    branch.value = ''
+    tableData.value = []
+    new RepositoryBranchList({ id: props.projectRow.id })
+      .request()
+      .then((response) => {
+        branchOption.value = response.data.list.filter((element) => {
+          return element.indexOf('HEAD') === -1
         })
-        .finally(() => {
-          branchLoading.value = false
-        })
-    }
+      })
+      .finally(() => {
+        branchLoading.value = false
+      })
   }
-)
+})
 
 const tableLoading = ref(false)
 const getCommitList = () => {

@@ -2,10 +2,10 @@
   <el-dialog
     v-model="dialogVisible"
     :title="$t('deployPage.fileCompare')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
     :close-on-click-modal="false"
   >
-    <el-row type="flex">
+    <el-row>
       <el-input
         v-model.trim="filePath"
         style="flex: 1"
@@ -45,7 +45,7 @@
         :label="$t('op')"
         width="80"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <el-button
@@ -64,11 +64,7 @@
       </el-button>
     </template>
   </el-dialog>
-  <el-dialog
-    v-model="fileVisible"
-    title="File"
-    :fullscreen="$store.state.app.device === 'mobile'"
-  >
+  <el-dialog v-model="fileVisible" title="File" :fullscreen="appStore.isMobile">
     <el-table
       v-loading="fileLoading"
       border
@@ -103,7 +99,7 @@
         :label="$t('op')"
         width="100"
         align="center"
-        :fixed="$store.state.app.device === 'mobile' ? false : 'right'"
+        :fixed="appStore.isMobile ? false : 'right'"
       >
         <template #default="scope">
           <template v-if="scope.row.uploading">
@@ -137,7 +133,7 @@
   <el-dialog
     v-model="fileDiffVisible"
     :title="$t('deployPage.fileCompare')"
-    :fullscreen="$store.state.app.device === 'mobile'"
+    :fullscreen="appStore.isMobile"
   >
     <div class="file-content">
       <div v-loading="diffLoading">
@@ -200,24 +196,13 @@ import path from 'path-browserify'
 import { FileCompare, FileDiff } from '@/api/deploy'
 import { ReposFileList, ProjectData } from '@/api/project'
 import { humanSize } from '@/utils'
-import { computed, PropType, ref } from 'vue'
-const props = defineProps({
-  modelValue: {
-    type: Boolean,
-    default: false,
-  },
-  projectRow: {
-    type: Object as PropType<ProjectData>,
-    required: true,
-  },
-})
-const emit = defineEmits(['update:modelValue'])
-const dialogVisible = computed({
-  get: () => props.modelValue,
-  set: (val) => {
-    emit('update:modelValue', val)
-  },
-})
+import { ref } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+const appStore = useAppStore()
+const dialogVisible = defineModel<boolean>({ default: false })
+const props = defineProps<{
+  projectRow: ProjectData
+}>()
 const filePath = ref('')
 const handlePathChange = () => {
   filePath.value = path
@@ -317,7 +302,7 @@ const handleDiff = (data: { serverId: number }) => {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
-@import '@/styles/mixin.scss';
+@use '@/styles/mixin.scss' as *;
 .file {
   &-content {
     height: 470px;
