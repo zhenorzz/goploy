@@ -26,15 +26,15 @@ Complete installation instructions, no difficulty in getting started!
 
 > Important note: The master branch may be in an unstable or unavailable state during the development process. Please use releases instead of master to obtain stable binary files.
 
-[DEMO](http://demo.goploy.icu) admin:admin!@# (It may not be able to open, depending on the mood)
+[DEMO](http://demo.goploy.cn) admin:admin!@# (It may not be able to open, depending on the mood)
 
 [Docker](https://hub.docker.com/r/zhenorzz/goploy)
 
 [Dockerfile](./docker/Dockerfile)
 
-[Document](https://docs.goploy.icu)
+[Document](https://docs.goploy.cn)
 
-[OpenAPI](https://api-doc.goploy.icu)
+[OpenAPI](https://api-doc.goploy.cn)
 
 [Goploy-Agent](https://github.com/zhenorzz/goploy-agent) Monitor server performance
 

@@ -6,8 +6,8 @@ Goploy (go + deploy) 是一个基于 Go + Vue 3 的 Web 部署系统，支持 Gi
 
 - **版本**: 1.17.5
 - **License**: GPLv3
-- **文档**: https://docs.goploy.icu
-- **API 文档**: https://api-doc.goploy.icu
+- **文档**: https://docs.goploy.cn
+- **API 文档**: https://api-doc.goploy.cn
 
 ## Tech Stack
 

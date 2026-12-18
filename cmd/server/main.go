@@ -74,7 +74,7 @@ func init() {
 // @license.url https://www.gnu.org/licenses/gpl-3.0.html
 // @host 127.0.0.1:3001
 // @externalDocs.description Get started
-// @externalDocs.url https://docs.goploy.icu/
+// @externalDocs.url https://docs.goploy.cn/
 // @securityDefinitions.apikey ApiKeyHeader
 // @in header
 // @name X-API-KEY

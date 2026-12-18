@@ -26,15 +26,15 @@
 
 > 重要提示: master 分支在开发过程中可能处于不稳定或者不可用状态，请通过releases而非master去获取稳定的二进制文件。
 
-[DEMO](http://demo.goploy.icu) admin:admin!@# (不一定能打开，看心情)
+[DEMO](http://demo.goploy.cn) admin:admin!@# (不一定能打开，看心情)
 
 [Docker](https://hub.docker.com/r/zhenorzz/goploy)
 
 [Dockerfile](./docker/Dockerfile)
 
-[帮助文档](https://docs.goploy.icu)
+[帮助文档](https://docs.goploy.cn)
 
-[OpenAPI](https://api-doc.goploy.icu)
+[OpenAPI](https://api-doc.goploy.cn)
 
 [Goploy-Agent](https://github.com/zhenorzz/goploy-agent) 监控服务器性能
 
