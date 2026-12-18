@@ -1,10 +1,5 @@
 <template>
-  <el-row
-    v-show="modelValue === 'byte'"
-    type="flex"
-    align="middle"
-    style="width: 100%"
-  >
+  <el-row v-show="modelValue === 'byte'" align="middle" style="width: 100%">
     <el-input
       v-model="byte.input"
       style="width: 250px"

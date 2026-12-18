@@ -3,19 +3,10 @@
     <router-view />
   </el-config-provider>
 </template>
-<script lang="ts">
+<script lang="ts" setup>
 import { ElConfigProvider } from 'element-plus'
 import { elementLocale } from '@/lang'
-import { defineComponent } from 'vue'
-export default defineComponent({
-  name: 'App',
-  components: {
-    ElConfigProvider,
-  },
-  data: function () {
-    return {
-      locale: elementLocale,
-    }
-  },
-})
+
+defineOptions({ name: 'App' })
+const locale = elementLocale
 </script>

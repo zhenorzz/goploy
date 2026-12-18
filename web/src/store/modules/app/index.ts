@@ -1,60 +1,37 @@
-import { Module, MutationTree, ActionTree } from 'vuex'
-import { RootState } from '../../types'
+import { defineStore } from 'pinia'
 import Cookies from 'js-cookie'
-import { getLanguage } from '@/lang/index'
-import { AppState } from './types'
+import { getLanguage } from '@/lang'
+import type { AppState } from './types'
 
-const state: AppState = {
-  sidebar: {
-    opened: Cookies.get('sidebarStatus') === '1' ? true : false,
-    withoutAnimation: false,
+export const useAppStore = defineStore('app', {
+  state: (): AppState => ({
+    sidebar: {
+      opened: Cookies.get('sidebarStatus') === '1',
+      withoutAnimation: false,
+    },
+    device: 'desktop',
+    language: getLanguage(),
+  }),
+  getters: {
+    isMobile: (state) => state.device === 'mobile',
   },
-  device: 'desktop',
-  language: getLanguage(),
-}
-
-const mutations: MutationTree<AppState> = {
-  TOGGLE_SIDEBAR: (state) => {
-    state.sidebar.opened = !state.sidebar.opened
-    state.sidebar.withoutAnimation = false
-    if (state.sidebar.opened) {
-      Cookies.set('sidebarStatus', '1')
-    } else {
+  actions: {
+    toggleSideBar() {
+      this.sidebar.opened = !this.sidebar.opened
+      this.sidebar.withoutAnimation = false
+      Cookies.set('sidebarStatus', this.sidebar.opened ? '1' : '0')
+    },
+    closeSideBar({ withoutAnimation }: { withoutAnimation: boolean }) {
       Cookies.set('sidebarStatus', '0')
-    }
+      this.sidebar.opened = false
+      this.sidebar.withoutAnimation = withoutAnimation
+    },
+    toggleDevice(device: string) {
+      this.device = device
+    },
+    setLanguage(language: string) {
+      this.language = language
+      Cookies.set('language', language)
+    },
   },
-  CLOSE_SIDEBAR: (state, withoutAnimation: boolean) => {
-    Cookies.set('sidebarStatus', '0')
-    state.sidebar.opened = false
-    state.sidebar.withoutAnimation = withoutAnimation
-  },
-  TOGGLE_DEVICE: (state, device: string) => {
-    state.device = device
-  },
-  SET_LANGUAGE: (state, language: string) => {
-    state.language = language
-    Cookies.set('language', language)
-  },
-}
-
-const actions: ActionTree<AppState, RootState> = {
-  toggleSideBar({ commit }) {
-    commit('TOGGLE_SIDEBAR')
-  },
-  closeSideBar({ commit }, { withoutAnimation }) {
-    commit('CLOSE_SIDEBAR', withoutAnimation)
-  },
-  toggleDevice({ commit }, device: string) {
-    commit('TOGGLE_DEVICE', device)
-  },
-  setLanguage({ commit }, language: string) {
-    commit('SET_LANGUAGE', language)
-  },
-}
-
-export default <Module<AppState, RootState>>{
-  namespaced: true,
-  state,
-  mutations,
-  actions,
-}
+})

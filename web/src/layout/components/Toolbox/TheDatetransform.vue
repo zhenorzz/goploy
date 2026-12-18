@@ -14,7 +14,7 @@
         {{ $t('p1d') }}
       </el-button>
     </el-button-group>
-    <el-row style="margin-top: 10px; width: 100%" type="flex" align="middle">
+    <el-row style="margin-top: 10px; width: 100%" align="middle">
       <el-input
         v-model="timeExchange.timestamp"
         style="flex: 1"
@@ -29,7 +29,7 @@
         <template #prepend>Date</template>
       </el-input>
     </el-row>
-    <el-row style="margin-top: 10px; width: 100%" type="flex" align="middle">
+    <el-row style="margin-top: 10px; width: 100%" align="middle">
       <el-input
         v-model="dateExchange.date"
         style="flex: 1"
@@ -77,7 +77,7 @@ const dateExchange = reactive({
 })
 
 const timestamp = (value: string) => {
-  let ts = 0
+  let ts: number
   switch (value) {
     case 'now':
       ts = Math.round(Date.now() / 1000)

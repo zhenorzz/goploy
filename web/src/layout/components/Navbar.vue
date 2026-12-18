@@ -101,7 +101,7 @@
                 </router-link>
                 <el-link
                   underline="never"
-                  href="https://docs.goploy.icu/"
+                  href="https://docs.goploy.cn/"
                   target="__blank"
                 >
                   <el-dropdown-item>
@@ -124,7 +124,7 @@
       width="600px"
       append-to-body
       :close-on-click-modal="false"
-      :fullscreen="$store.state.app.device === 'mobile'"
+      :fullscreen="app.isMobile"
     >
       <el-row class="transform-content">
         <TheDatetransform v-model="transformType" />
@@ -166,7 +166,7 @@
             type="textarea"
             :autosize="{ minRows: 2 }"
           />
-          <el-row style="margin-top: 10px" type="flex" align="middle">
+          <el-row style="margin-top: 10px" align="middle">
             <span style="width: 30px; font-size: 14px; margin-right: 10px">
               Size
             </span>
@@ -200,11 +200,13 @@ import TheByteTransform from './Toolbox/TheByteTransform.vue'
 import TheRGBTransform from './Toolbox/TheRGBTransform.vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
+import { useUserStore } from '@/store/modules/user'
+import { useTagsViewStore } from '@/store/modules/tagsView'
 import { useRouter } from 'vue-router'
 import { NamespaceUserData, NamespaceOption } from '@/api/namespace'
 import { getNamespace, setNamespace, removeNamespace } from '@/utils/namespace'
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive } from 'vue'
 import { useDark } from '@vueuse/core'
 import { Sunny, Moon } from '@element-plus/icons-vue'
 const isDark = useDark()
@@ -225,9 +227,9 @@ const namespaceList = ref<NamespaceOption['datagram']['list']>()
 const namespace = ref(getNamespace())
 const { locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
-const store = useStore()
-const app = computed(() => store.state['app'])
-const user = computed(() => store.state['user'])
+const app = useAppStore()
+const user = useUserStore()
+const tagsView = useTagsViewStore()
 
 document.title = `Goploy-${namespace.value.name}`
 
@@ -262,13 +264,13 @@ function handleNamespaceChange(namespace: NamespaceUserData) {
 
 function handleSetLanguage(lang: string) {
   locale.value = lang
-  store.dispatch('app/setLanguage', lang)
+  app.setLanguage(lang)
   ElMessage.success('Switch language success')
 }
 
 async function logout() {
-  await store.dispatch('user/logout')
-  await store.dispatch('tagsView/delAllViews')
+  await user.logout()
+  await tagsView.delAllViews()
   removeNamespace()
   router.push(`/login`)
 }

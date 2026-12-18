@@ -12,13 +12,11 @@
     {{ text }}
   </span>
 </template>
-<script lang="ts">
-export default { name: 'RepoURL' }
-</script>
 <script lang="ts" setup>
 import { repoURLToHref } from '@/utils'
 import { computed } from 'vue'
 
+defineOptions({ name: 'RepoURL' })
 const props = defineProps({
   url: {
     type: String,

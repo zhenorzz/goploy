@@ -1,7 +1,6 @@
-import { RouteRecordRaw } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 
-/* Layout */
-import Layout from '@/layout/index.vue'
+const Layout = () => import('@/layout/index.vue')
 
 /**
  * constantRoutes

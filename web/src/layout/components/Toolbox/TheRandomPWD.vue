@@ -6,7 +6,7 @@
       <el-checkbox :value="3">0-9</el-checkbox>
       <el-checkbox :value="4">!@#$%^&*</el-checkbox>
     </el-checkbox-group>
-    <el-row style="margin-top: 10px" type="flex" align="middle">
+    <el-row style="margin-top: 10px" align="middle">
       <span style="width: 60px; font-size: 14px; margin-right: 5px">
         Length
       </span>

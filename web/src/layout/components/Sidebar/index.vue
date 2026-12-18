@@ -20,14 +20,13 @@
 </template>
 
 <script lang="ts" setup>
-import { useStore } from 'vuex'
+import { usePermissionStore } from '@/store/modules/permission'
 import { useRoute } from 'vue-router'
 import SidebarItem from './SidebarItem.vue'
 import variables from '@/styles/variables.module.scss'
 import { computed } from 'vue'
 const route = useRoute()
-const store = useStore()
-const permission = computed(() => store.state['permission'])
+const permission = usePermissionStore()
 const activeMenu = computed(() => {
   const { meta, path } = route
   // if set path, the sidebar will highlight the path you set

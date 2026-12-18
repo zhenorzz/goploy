@@ -1,11 +1,6 @@
 <template>
   <el-row v-show="modelValue === 'json'" style="width: 100%">
-    <el-row
-      class="json-helper"
-      type="flex"
-      justify="space-between"
-      align="middle"
-    >
+    <el-row class="json-helper" justify="space-between" align="middle">
       <el-row>
         <el-button type="primary" text @click="switchJSONView">
           <svg-icon icon-class="switch" /> JSON Pretty
@@ -69,7 +64,7 @@
 import '@/components/JSONTree/index.css'
 import { jsonTree } from '@/components/JSONTree'
 import { QuestionFilled } from '@element-plus/icons-vue'
-import { ref, reactive } from 'vue'
+import { ref, reactive, shallowRef } from 'vue'
 defineProps({
   modelValue: {
     type: String,
@@ -79,18 +74,21 @@ defineProps({
 const json = reactive({
   view: 'raw',
   input: '',
-  tree: {} as any,
 })
-const jsonPrettyString = ref()
+const tree = shallowRef<ReturnType<typeof jsonTree.create>>()
+const jsonPrettyString = ref<HTMLElement>()
 const handleInput = () => {
+  if (!jsonPrettyString.value) return
   const text = json.input
   jsonPrettyString.value.innerText = ''
   try {
     const data = JSON.parse(text)
-    json.tree = jsonTree.create(data, jsonPrettyString.value)
-    json.tree.expand()
+    tree.value = jsonTree.create(data, jsonPrettyString.value)
+    tree.value.expand()
   } catch (error) {
-    jsonPrettyString.value.innerText = error.message
+    tree.value = undefined
+    jsonPrettyString.value.innerText =
+      error instanceof Error ? error.message : String(error)
   }
 }
 const onPaste = (e: ClipboardEvent) => {
@@ -109,15 +107,15 @@ const switchJSONView = () => {
   }
 }
 const expandAll = () => {
-  json.tree && json.tree.expand()
+  tree.value?.expand()
 }
 
 const collapseAll = () => {
-  json.tree && json.tree.collapse()
+  tree.value?.collapse()
 }
 
 const unmarkAll = () => {
-  json.tree && json.tree.unmarkAll()
+  tree.value?.unmarkAll()
 }
 </script>
 <style lang="scss" scoped>

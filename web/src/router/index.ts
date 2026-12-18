@@ -1,4 +1,4 @@
-import { RouteRecordRaw, createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import constantRoutes from './constantRoutes'
 
 /**
@@ -17,17 +17,8 @@ import constantRoutes from './constantRoutes'
     icon: 'svg-name'             the icon show in the sidebar
   }
  */
-export const homeRoutes: RouteRecordRaw[] = [
-  // 预留常量 permission.js 会修改权限的第一条
-  { path: '/', redirect: '/user' },
-]
-
 export { default as constantRoutes } from './constantRoutes'
 export { default as asyncRoutes } from './asyncRoutes'
-/**
- * asyncRoutes
- * the routes that need to be dynamically loaded based on user permission_uri
- */
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -42,10 +33,8 @@ const router = createRouter({
 })
 
 export function resetRouter(): void {
-  router
-    .getRoutes()
-    .forEach((route) => route.name && router.removeRoute(route.name))
-  constantRoutes.forEach((route: RouteRecordRaw) => router.addRoute(route))
+  router.clearRoutes()
+  constantRoutes.forEach((route) => router.addRoute(route))
 }
 
 export default router

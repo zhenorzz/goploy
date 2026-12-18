@@ -1,7 +1,7 @@
-import { RouteRecordRaw } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 import permission from '@/permission'
-/* Layout */
-import Layout from '@/layout/index.vue'
+
+const Layout = () => import('@/layout/index.vue')
 
 /**
  * asyncRoutes

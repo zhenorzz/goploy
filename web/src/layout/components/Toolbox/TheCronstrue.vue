@@ -1,6 +1,6 @@
 <template>
   <el-row v-show="modelValue === 'cron'">
-    <el-row type="flex" style="width: 100%">
+    <el-row style="width: 100%">
       <el-input
         v-model="cron.expression"
         placeholder="* * * * ?"
@@ -58,7 +58,7 @@ const crontabTranslate = () => {
       locale: 'zh_CN',
     })
   } catch (error) {
-    ElMessage.error(error)
+    ElMessage.error(error instanceof Error ? error.message : String(error))
   }
 }
 </script>

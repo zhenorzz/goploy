@@ -8,9 +8,6 @@
     <slot />
   </el-scrollbar>
 </template>
-<script lang="ts">
-export default { name: 'ScrollPane' }
-</script>
 <script lang="ts" setup>
 import {
   computed,
@@ -20,6 +17,7 @@ import {
   PropType,
   ComponentPublicInstance,
 } from 'vue'
+defineOptions({ name: 'ScrollPane' })
 const props = defineProps({
   tagRefs: {
     type: Array as PropType<ComponentPublicInstance[]>,
@@ -35,12 +33,12 @@ onMounted(() => {
   scrollWrapper.value.addEventListener('scroll', emitScroll, true)
 })
 onBeforeUnmount(() => {
-  scrollWrapper.value.removeEventListener('scroll', emitScroll)
+  scrollWrapper.value.removeEventListener('scroll', emitScroll, true)
 })
 
 defineExpose({ moveToTarget })
 
-function handleScroll(e: WheelEvent) {
+function handleScroll(e: WheelEvent & { wheelDelta?: number }) {
   const eventDelta = e.wheelDelta || -e.deltaY * 40
   const $scrollWrapper = scrollWrapper.value
   $scrollWrapper.scrollLeft = $scrollWrapper.scrollLeft + eventDelta / 4

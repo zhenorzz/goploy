@@ -9,31 +9,29 @@
     </div>
   </div>
 </template>
-<script lang="ts">
-export default { name: 'Layout' }
-</script>
 <script lang="ts" setup>
 import { Navbar, AppMain, TagsView } from './components'
 import ResizeHandler from './mixin/ResizeHandler'
-import { computed } from 'vue'
-import { useStore } from 'vuex'
-const store = useStore()
-const sidebar = computed(() => store.state['app'].sidebar)
-const device = computed(() => store.state['app'].device)
+import { computed, onBeforeUnmount } from 'vue'
+import { useAppStore } from '@/store/modules/app'
+import { useWebsocketStore } from '@/store/modules/websocket'
+defineOptions({ name: 'Layout' })
+const app = useAppStore()
 const classObj = computed(() => {
   return {
-    openSidebar: sidebar.value.opened,
-    withoutAnimation: sidebar.value.withoutAnimation,
-    mobile: device.value === 'mobile',
+    openSidebar: app.sidebar.opened,
+    withoutAnimation: app.sidebar.withoutAnimation,
+    mobile: app.isMobile,
   }
 })
 ResizeHandler()
-store.dispatch('websocket/init')
+const socket = useWebsocketStore()
+socket.init()
+onBeforeUnmount(() => socket.close())
 </script>
 
 <style lang="scss" scoped>
-@import '@/styles/mixin.scss';
-@import '@/styles/variables.module.scss';
+@use '@/styles/mixin.scss' as *;
 
 .app-wrapper {
   @include clearfix;

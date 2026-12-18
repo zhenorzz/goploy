@@ -7,18 +7,8 @@
   </router-link>
 </template>
 
-<script lang="ts">
+<script lang="ts" setup>
 import { isExternal } from '@/utils/validate'
-import { defineComponent } from 'vue'
-export default defineComponent({
-  props: {
-    to: {
-      type: String,
-      required: true,
-    },
-  },
-  methods: {
-    isExternal,
-  },
-})
+
+defineProps<{ to: string }>()
 </script>

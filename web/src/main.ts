@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import 'normalize.css/normalize.css' // A modern alternative to CSS resets
 import '@/styles/index.scss' // global css
-import store from '@/store'
+import pinia from '@/store'
 import router from '@/router'
 import '@/entrypoint'
 import i18n from '@/lang' // internationalization
@@ -11,8 +11,8 @@ import 'element-plus/theme-chalk/dark/css-vars.css'
 import 'virtual:svg-icons-register' // register svg sprite map
 import App from './App.vue'
 const app = createApp(App)
+app.use(pinia)
 app.use(router)
-app.use(store)
 app.use(i18n)
 app.component('SvgIcon', SvgIcon)
 app.mount('#app')

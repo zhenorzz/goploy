@@ -1,12 +1,6 @@
-import { Module } from 'vuex'
-import { SettingState } from './types'
-import { RootState } from '../../types'
+import { defineStore } from 'pinia'
+import type { SettingState } from './types'
 
-const state: SettingState = {
-  fixedHeader: false,
-}
-
-export default <Module<SettingState, RootState>>{
-  namespaced: true,
-  state,
-}
+export const useSettingStore = defineStore('setting', {
+  state: (): SettingState => ({ fixedHeader: false }),
+})

@@ -1,6 +1,6 @@
 <template>
   <el-row v-show="modelValue === 'color'">
-    <el-row type="flex" align="middle" style="width: 100%">
+    <el-row align="middle" style="width: 100%">
       <el-input
         v-model="cHexExchange.hex"
         style="flex: 1"
@@ -15,7 +15,7 @@
         <template #prepend>RGB</template>
       </el-input>
     </el-row>
-    <el-row style="width: 100%; margin-top: 10px" type="flex" align="middle">
+    <el-row style="width: 100%; margin-top: 10px" align="middle">
       <el-input
         v-model="rgbExchange.rgb"
         style="flex: 1"

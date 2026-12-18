@@ -1,22 +1,23 @@
 import { onBeforeMount, onBeforeUnmount, onMounted } from 'vue'
-import { useStore } from 'vuex'
+import { useAppStore } from '@/store/modules/app'
 const { body } = document
 const WIDTH = 992 // refer to Bootstrap's responsive design
 export default () => {
-  const store = useStore()
+  const app = useAppStore()
 
   onBeforeMount(() => window.addEventListener('resize', $_resizeHandler))
   onMounted(() => {
     const isMobile = $_isMobile()
     if (isMobile) {
-      store.dispatch('app/toggleDevice', 'mobile')
-      import.meta.env.DEV === true &&
+      app.toggleDevice('mobile')
+      if (import.meta.env.DEV) {
         import('vconsole').then((module) => {
           new module.default()
         })
+      }
     }
   })
-  onBeforeUnmount(() => window.addEventListener('resize', $_resizeHandler))
+  onBeforeUnmount(() => window.removeEventListener('resize', $_resizeHandler))
 
   function $_isMobile() {
     const rect = body.getBoundingClientRect()
@@ -26,7 +27,7 @@ export default () => {
   function $_resizeHandler() {
     if (!document.hidden) {
       const isMobile = $_isMobile()
-      store.dispatch('app/toggleDevice', isMobile ? 'mobile' : 'desktop')
+      app.toggleDevice(isMobile ? 'mobile' : 'desktop')
     }
   }
 }

@@ -9,13 +9,11 @@
     <use :xlink:href="`#icon-${iconClass}`" />
   </svg>
 </template>
-<script lang="ts">
-export default { name: 'SvgIcon' }
-</script>
 <script lang="ts" setup>
 import { isExternal } from '@/utils/validate'
 import { computed } from 'vue'
 
+defineOptions({ name: 'SvgIcon' })
 const props = defineProps({
   iconClass: {
     type: String,

@@ -10,21 +10,17 @@
   </section>
 </template>
 
-<script lang="ts">
-import { defineComponent } from 'vue'
-export default defineComponent({
-  name: 'AppMain',
-  computed: {
-    cachedViews() {
-      return import.meta.env.PROD === true
-        ? this.$store.state.tagsView.cachedViews.join(',').split(',')
-        : ['ServerAgent']
-    },
-    key() {
-      return this.$route.path
-    },
-  },
-})
+<script lang="ts" setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { useTagsViewStore } from '@/store/modules/tagsView'
+
+const route = useRoute()
+const tagsView = useTagsViewStore()
+const cachedViews = computed(() =>
+  import.meta.env.PROD ? tagsView.cachedViews : ['ServerAgent']
+)
+const key = computed(() => route.path)
 </script>
 
 <style scoped>

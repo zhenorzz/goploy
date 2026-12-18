@@ -1,5 +1,5 @@
 <template>
-  <div id="tags-view-container" class="tags-view-container">
+  <div id="tags-view-container" ref="containerRef" class="tags-view-container">
     <scroll-pane
       ref="scrollPane"
       class="tags-view-wrapper"
@@ -7,11 +7,11 @@
       @scroll="handleScroll"
     >
       <router-link
-        v-for="tag in visitedViews"
-        :ref="setTagRef"
+        v-for="(tag, index) in visitedViews"
+        :ref="(el) => setTagRef(el, index)"
         :key="tag.path"
         :class="isActive(tag) ? 'active' : ''"
-        :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
+        :to="{ path: tag.path, query: tag.query }"
         class="tags-view-item"
         @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
         @contextmenu.prevent="openMenu(tag, $event)"
@@ -25,6 +25,7 @@
       </router-link>
     </scroll-pane>
     <ul
+      v-if="selectedTag"
       v-show="visible"
       :style="{ left: left + 'px', top: top + 'px' }"
       class="contextmenu"
@@ -41,190 +42,212 @@
   </div>
 </template>
 
-<script lang="ts">
+<script lang="ts" setup>
 import { Close } from '@element-plus/icons-vue'
 import ScrollPane from './ScrollPane.vue'
 import path from 'path-browserify'
-import { defineComponent } from 'vue'
-import { mapState } from 'vuex'
-import { RootState } from '@/store/types'
-import { RouteRecordRaw } from 'vue-router'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
+  onMounted,
+  ref,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
+import { useRoute, useRouter, type RouteRecordRaw } from 'vue-router'
+import { usePermissionStore } from '@/store/modules/permission'
+import { useTagsViewStore } from '@/store/modules/tagsView'
+import type { TagView } from '@/store/modules/tagsView/types'
 
-export default defineComponent({
-  components: { ScrollPane, Close },
-  data() {
-    return {
-      visible: false,
-      top: 0,
-      left: 0,
-      selectedTag: {},
-      affixTags: [],
-      tagRefs: [],
-    }
-  },
-  computed: {
-    ...mapState({
-      visitedViews: (state) => (state as RootState).tagsView.visitedViews,
-      routes: (state) => (state as RootState).permission.routes,
-    }),
-  },
-  watch: {
-    $route() {
-      this.addTags()
-      this.moveToCurrentTag()
-    },
-    visible(value) {
-      if (value) {
-        document.body.addEventListener('click', this.closeMenu)
-      } else {
-        document.body.removeEventListener('click', this.closeMenu)
-      }
-    },
-  },
-  mounted() {
-    this.initTags()
-    this.addTags()
-  },
-  beforeUpdate() {
-    this.tagRefs = []
-  },
-  methods: {
-    setTagRef(el) {
-      if (el) {
-        this.tagRefs.push(el)
-      }
-    },
-    isActive(route: RouteRecordRaw) {
-      return route.path === this.$route.path
-    },
-    isAffix(tag) {
-      return tag.meta && tag.meta.affix
-    },
-    filterAffixTags(routes: RouteRecordRaw[], basePath = '/') {
-      let tags = []
-      routes.forEach((route) => {
-        if (route.meta && route.meta.affix) {
-          const tagPath = path.resolve(basePath, route.path)
-          tags.push({
-            fullPath: tagPath,
-            path: tagPath,
-            name: route.name,
-            meta: { ...route.meta },
-          })
-        }
-        if (route.children) {
-          const tempTags = this.filterAffixTags(route.children, route.path)
-          if (tempTags.length >= 1) {
-            tags = [...tags, ...tempTags]
-          }
-        }
-      })
-      return tags
-    },
-    initTags() {
-      const affixTags = (this.affixTags = this.filterAffixTags(this.routes))
-      for (const tag of affixTags) {
-        // Must have tag name
-        if (tag.name) {
-          this.$store.dispatch('tagsView/addVisitedView', tag)
-        }
-      }
-    },
-    addTags() {
-      const { name } = this.$route
-      if (name) {
-        this.$store.dispatch('tagsView/addView', this.$route)
-      }
-      return false
-    },
-    moveToCurrentTag() {
-      this.$nextTick(() => {
-        for (const tag of this.tagRefs) {
-          if (tag.to.path === this.$route.path) {
-            this.$refs.scrollPane.moveToTarget(tag)
-            // when query is different then update
-            if (tag.to.fullPath !== this.$route.fullPath) {
-              this.$store.dispatch('tagsView/updateVisitedView', this.$route)
-            }
-            break
-          }
-        }
-      })
-    },
-    refreshSelectedTag(view) {
-      this.$store.dispatch('tagsView/delCachedView', view).then(() => {
-        const { fullPath, query } = view
-        this.$nextTick(() => {
-          this.$router.replace({
-            path: '/redirect' + fullPath,
-            query,
-          })
-        })
-      })
-    },
-    closeSelectedTag(view) {
-      this.$store
-        .dispatch('tagsView/delView', view)
-        .then(({ visitedViews }) => {
-          if (this.isActive(view)) {
-            this.toLastView(visitedViews, view)
-          }
-        })
-    },
-    closeOthersTags() {
-      this.$router.push(this.selectedTag)
-      this.$store
-        .dispatch('tagsView/delOthersViews', this.selectedTag)
-        .then(() => {
-          this.moveToCurrentTag()
-        })
-    },
-    closeAllTags(view) {
-      this.$store.dispatch('tagsView/delAllViews').then(({ visitedViews }) => {
-        if (this.affixTags.some((tag) => tag.path === view.path)) {
-          return
-        }
-        this.toLastView(visitedViews, view)
-      })
-    },
-    toLastView(visitedViews, view) {
-      const latestView = visitedViews.slice(-1)[0]
-      if (latestView) {
-        this.$router.push(latestView.fullPath)
-      } else {
-        // now the default is to redirect to the home page if there is no tags-view,
-        // you can adjust it according to your needs.
-        if (view.name === 'Dashboard') {
-          // to reload home page
-          this.$router.replace({ path: '/redirect' + view.fullPath })
-        } else {
-          this.$router.push('/')
-        }
-      }
-    },
-    openMenu(tag, e) {
-      const menuMinWidth = 105
-      const offsetLeft = this.$el.getBoundingClientRect().left // container margin left
-      const offsetWidth = this.$el.offsetWidth // container width
-      const maxLeft = offsetWidth - menuMinWidth // left boundary
-      const left = e.clientX - offsetLeft + 15 // 15: margin right
-      if (left > maxLeft) {
-        this.left = maxLeft
-      } else {
-        this.left = left
-      }
-      this.top = e.clientY - 30
-      this.visible = true
-      this.selectedTag = tag
-    },
-    closeMenu() {
-      this.visible = false
-    },
-    handleScroll() {
-      this.closeMenu()
-    },
-  },
+const route = useRoute()
+const router = useRouter()
+const tagsViewStore = useTagsViewStore()
+const permissionStore = usePermissionStore()
+
+const containerRef = ref<HTMLElement>()
+const scrollPane = ref<InstanceType<typeof ScrollPane>>()
+const visible = ref(false)
+const top = ref(0)
+const left = ref(0)
+const selectedTag = ref<TagView | null>(null)
+const affixTags = ref<TagView[]>([])
+const tagRefs = ref<ComponentPublicInstance[]>([])
+
+const visitedViews = computed(() => tagsViewStore.visitedViews)
+const routes = computed(() => permissionStore.routes)
+
+watch(
+  () => route.fullPath,
+  () => {
+    addTags()
+    moveToCurrentTag()
+  }
+)
+
+watch(visible, (value) => {
+  if (value) {
+    document.body.addEventListener('click', closeMenu)
+  } else {
+    document.body.removeEventListener('click', closeMenu)
+  }
 })
+
+onMounted(() => {
+  initTags()
+  addTags()
+})
+
+onBeforeUpdate(() => {
+  tagRefs.value = []
+})
+
+onBeforeUnmount(() => {
+  document.body.removeEventListener('click', closeMenu)
+})
+
+function setTagRef(
+  el: Element | ComponentPublicInstance | null,
+  index: number
+) {
+  if (el && '$el' in el) {
+    tagRefs.value[index] = el
+  }
+}
+
+function isActive(tag: TagView) {
+  return tag.path === route.path
+}
+
+function isAffix(tag: TagView) {
+  return Boolean(tag.meta && tag.meta.affix)
+}
+
+function filterAffixTags(
+  routeList: RouteRecordRaw[],
+  basePath = '/'
+): TagView[] {
+  const tags: TagView[] = []
+  routeList.forEach((item) => {
+    if (item.meta && item.meta.affix) {
+      const tagPath = path.resolve(basePath, item.path)
+      tags.push({
+        fullPath: tagPath,
+        path: tagPath,
+        name: item.name,
+        meta: { ...item.meta },
+      })
+    }
+    if (item.children) {
+      tags.push(...filterAffixTags(item.children, item.path))
+    }
+  })
+  return tags
+}
+
+function initTags() {
+  affixTags.value = filterAffixTags(routes.value)
+  for (const tag of affixTags.value) {
+    // Must have tag name
+    if (tag.name) {
+      tagsViewStore.addVisitedView(tag)
+    }
+  }
+}
+
+function addTags() {
+  if (route.name) {
+    tagsViewStore.addView(route)
+  }
+  return false
+}
+
+function moveToCurrentTag() {
+  nextTick(() => {
+    const index = visitedViews.value.findIndex(isActive)
+    const tag = tagRefs.value[index]
+    if (!tag) return
+    scrollPane.value?.moveToTarget(tag)
+    if (visitedViews.value[index].fullPath !== route.fullPath) {
+      tagsViewStore.updateVisitedView(route)
+    }
+  })
+}
+
+function refreshSelectedTag(view: TagView) {
+  tagsViewStore.delCachedView(view).then(() => {
+    const { fullPath, query } = view
+    nextTick(() => {
+      router.replace({
+        path: '/redirect' + fullPath,
+        query,
+      })
+    })
+  })
+}
+
+function closeSelectedTag(view: TagView) {
+  tagsViewStore.delView(view).then(({ visitedViews: views }) => {
+    if (isActive(view)) {
+      toLastView(views, view)
+    }
+  })
+}
+
+function closeOthersTags() {
+  if (!selectedTag.value) return
+  router.push(selectedTag.value.fullPath)
+  tagsViewStore.delOthersViews(selectedTag.value).then(() => {
+    moveToCurrentTag()
+  })
+}
+
+function closeAllTags(view: TagView) {
+  tagsViewStore.delAllViews().then(({ visitedViews: views }) => {
+    if (affixTags.value.some((tag) => tag.path === view.path)) {
+      return
+    }
+    toLastView(views, view)
+  })
+}
+
+function toLastView(views: TagView[], view: TagView) {
+  const latestView = views.slice(-1)[0]
+  if (latestView) {
+    router.push(latestView.fullPath)
+  } else {
+    // now the default is to redirect to the home page if there is no tags-view,
+    // you can adjust it according to your needs.
+    if (view.name === 'Dashboard') {
+      // to reload home page
+      router.replace({ path: '/redirect' + view.fullPath })
+    } else {
+      router.push('/')
+    }
+  }
+}
+
+function openMenu(tag: TagView, e: MouseEvent) {
+  if (!containerRef.value) return
+  const menuMinWidth = 105
+  const offsetLeft = containerRef.value.getBoundingClientRect().left // container margin left
+  const offsetWidth = containerRef.value.offsetWidth // container width
+  const maxLeft = offsetWidth - menuMinWidth // left boundary
+  const nextLeft = e.clientX - offsetLeft + 15 // 15: margin right
+  left.value = nextLeft > maxLeft ? maxLeft : nextLeft
+  top.value = e.clientY - 30
+  visible.value = true
+  selectedTag.value = tag
+}
+
+function closeMenu() {
+  visible.value = false
+}
+
+function handleScroll() {
+  closeMenu()
+}
 </script>
 
 <style lang="scss" scoped>

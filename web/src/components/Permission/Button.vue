@@ -3,19 +3,10 @@
   <el-button v-else-if="show"></el-button>
 </template>
 <script lang="ts" setup>
-import { useStore } from 'vuex'
+import { usePermission } from './usePermission'
 import { useSlots, ref, onMounted } from 'vue'
-const props = defineProps({
-  permissions: {
-    type: Array,
-    default: () => [],
-  },
-})
-const store = useStore()
-const show = ref(false)
-show.value = props.permissions.some((permission) =>
-  store.state.permission.permissionIds.includes(permission)
-)
+const props = defineProps<{ permissions?: number[] }>()
+const show = usePermission(props)
 
 const slots = useSlots()
 const content = ref(false)
