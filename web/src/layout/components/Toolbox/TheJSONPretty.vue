@@ -48,7 +48,7 @@
       :autosize="{ minRows: 25, maxRows: 25 }"
       type="textarea"
       class="json-string-input"
-      placeholder="JSON string"
+      :placeholder="$t('toolbox.jsonString')"
       @input="handleInput"
       @paste="onPaste"
     />

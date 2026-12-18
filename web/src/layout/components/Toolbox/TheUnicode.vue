@@ -4,7 +4,7 @@
       v-model="unicode.escape"
       type="textarea"
       :autosize="{ minRows: 2 }"
-      placeholder="Please enter unescaped unicode encoding"
+      :placeholder="$t('toolbox.pleaseInputUnicode')"
     />
     <el-input
       :value="unicodeUnescapeStr"

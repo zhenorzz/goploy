@@ -5,7 +5,7 @@
       style="width: 250px"
       @keyup.enter="bytesToHumanSize"
     >
-      <template #prepend>Byte</template>
+      <template #prepend>{{ $t('toolbox.byteUnit') }}</template>
       <template #append>
         <el-select v-model="byte.unit" style="width: 70px">
           <el-option :value="1" label="B" />

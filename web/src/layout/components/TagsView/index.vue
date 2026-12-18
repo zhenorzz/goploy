@@ -254,52 +254,46 @@ function handleScroll() {
 .tags-view-container {
   height: 31px;
   margin: 0 10px;
-  border-radius: 4px;
-  background-color: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-light);
+  padding: 2px 0;
   .tags-view-wrapper {
     .tags-view-item {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
       position: relative;
       cursor: pointer;
-      height: 30px;
-      line-height: 30px;
-      border-right: 1px solid var(--el-border-color-light);
+      height: 26px;
+      margin-right: 4px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
       color: var(--el-text-color-regular);
-      padding: 0 12px;
-      font-size: 12px;
+      font-size: var(--font-size-xs);
+      transition: background-color 0.15s, color 0.15s;
+      &:hover {
+        background-color: var(--el-fill-color-light);
+        color: var(--el-text-color-primary);
+      }
       .el-icon-close {
         width: 12px;
         height: 12px;
-        vertical-align: -1px;
+        margin-left: 4px;
         border-radius: 50%;
         text-align: center;
-        transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+        transition: background-color 0.2s, color 0.2s;
         transform-origin: 100% 50%;
         &:before {
           transform: scale(0.6);
           display: inline-block;
         }
         &:hover {
-          background-color: #b4bccc;
-          color: #fff;
+          background-color: var(--el-fill-color-dark);
+          color: var(--el-text-color-primary);
         }
       }
       &.is-active {
-        background-color: var(--el-color-success);
-        color: #fff;
-        border-color: var(--el-color-success);
-        border-radius: 2px;
-        &::before {
-          content: '';
-          background: #fff;
-          display: inline-block;
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          position: relative;
-          margin-right: 2px;
-        }
+        background-color: var(--el-bg-color-overlay);
+        color: var(--el-text-color-primary);
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
       }
     }
   }
@@ -310,8 +304,8 @@ function handleScroll() {
     position: absolute;
     list-style-type: none;
     padding: 5px 0;
-    border-radius: 4px;
-    font-size: 12px;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-xs);
     font-weight: 400;
     color: var(--el-text-color-regular);
     box-shadow: var(--el-box-shadow-light);

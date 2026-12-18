@@ -5,7 +5,7 @@ export const useTagsViewStore = defineStore('tagsView', {
   state: (): TagsViewState => ({ visitedViews: [], cachedViews: [] }),
   actions: {
     addView(view: TagView) {
-      if (view.name === 'login') return
+      if (view.name === 'login' || view.meta?.hidden) return
       this.addVisitedView(view)
       this.addCachedView(view)
     },

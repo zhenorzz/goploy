@@ -1,3 +1,4 @@
+@use './tokens.scss';
 @use './transition.scss';
 @use './element-ui.scss';
 @use './sidebar.scss';
@@ -7,7 +8,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-family: Helvetica Neue, Helvetica, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 label {

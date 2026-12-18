@@ -151,7 +151,7 @@ import { GetCaptcha, CheckCaptcha, GetConfig } from '@/api/user'
 import GoCaptchaBtn from './components/GoCaptchaBtn.vue'
 import { useI18n } from 'vue-i18n'
 defineOptions({ name: 'Login' })
-const { locale } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 enum inputElem {
   password = 'password',
   newPassword = 'newPassword',
@@ -321,7 +321,7 @@ function handleRequestCaptCode() {
 
 function handleConfirm(dots: { x: number; y: number; index: number }[]) {
   if (dots.length < 1) {
-    ElMessage.warning('please check the captcha')
+    ElMessage.warning(t('loginPage.checkCaptcha'))
     return
   }
   let dotArr = []
@@ -332,7 +332,7 @@ function handleConfirm(dots: { x: number; y: number; index: number }[]) {
   new CheckCaptcha({ dots: dotArr, key: captchaKey.value })
     .request()
     .then(() => {
-      ElMessage.success(`captcha passed`)
+      ElMessage.success(t('loginPage.captchaPassed'))
       captchaStatus.value = 'success'
       captchaAutoRefreshCount.value = 0
     })

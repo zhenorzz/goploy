@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { WebsocketMessage, WebsocketState } from './types'
 import { parseTime } from '@/utils'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
+import i18n from '@/lang'
 
 const reconnectDelay = 60000
 
@@ -47,11 +48,11 @@ export const useWebsocketStore = defineStore('websocket', {
             }, reconnectDelay)
           } else if (Date.now() - this.againConnectTime >= reconnectDelay) {
             ElMessageBox.confirm(
-              'Detected Websocket disconnect, please reconnect!',
-              'Tips',
+              i18n.global.t('wsDisconnected'),
+              i18n.global.t('tips'),
               {
-                confirmButtonText: 'Confirm',
-                cancelButtonText: 'Cancel',
+                confirmButtonText: i18n.global.t('confirm'),
+                cancelButtonText: i18n.global.t('cancel'),
                 type: 'warning',
               }
             )
@@ -59,7 +60,10 @@ export const useWebsocketStore = defineStore('websocket', {
                 if (!this.ws && this.againConnectTime) void this.init()
               })
               .catch(() => {
-                ElMessage({ type: 'info', message: 'Cancel reconnect' })
+                ElMessage({
+                  type: 'info',
+                  message: i18n.global.t('cancelReconnect'),
+                })
               })
           }
         }

@@ -14,9 +14,11 @@
         v-model="password.length"
         :min="1"
         :max="40"
-        placeholder="Please enter the password length"
+        :placeholder="$t('toolbox.randomPWDLength')"
       />
-      <el-button type="primary" @click="createPassword">Gen</el-button>
+      <el-button type="primary" @click="createPassword">{{
+        $t('generate')
+      }}</el-button>
     </el-row>
 
     <el-input :value="password.text" style="margin-top: 10px" readonly />

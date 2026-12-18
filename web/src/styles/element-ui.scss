@@ -1,4 +1,36 @@
 // cover some element-ui styles
+// Map Element Plus variables onto the design tokens (tokens.scss).
+// html:root outranks Element's own :root regardless of stylesheet order.
+html:root {
+  --el-font-family: var(--font-sans);
+  --el-font-size-base: var(--font-size-base);
+  --el-font-size-small: var(--font-size-xs);
+  --el-border-radius-base: var(--radius-md);
+  --el-border-radius-small: var(--radius-sm);
+  --el-border-radius-round: var(--radius-pill);
+}
+
+// Light theme only: .dark keeps Element's dark palette.
+html:root:not(.dark) {
+  --el-color-primary: var(--color-primary);
+  --el-color-success: var(--color-success);
+  --el-color-warning: var(--color-warning);
+  --el-color-danger: var(--color-danger);
+  --el-color-error: var(--color-danger);
+  --el-color-info: var(--color-info);
+  --el-text-color-primary: var(--color-text-primary);
+  --el-text-color-regular: var(--color-text-regular);
+  --el-text-color-secondary: var(--color-text-secondary);
+  --el-text-color-placeholder: var(--color-text-placeholder);
+  --el-border-color: var(--color-border);
+  --el-border-color-light: var(--color-border-light);
+  --el-border-color-lighter: var(--color-border-lighter);
+  --el-bg-color: var(--color-bg);
+  --el-bg-color-page: var(--color-bg-page);
+  --el-fill-color: var(--color-fill);
+  --el-fill-color-light: var(--color-fill-light);
+}
+
 .el-progress {
   &__text {
     min-width: 0px !important;
@@ -11,7 +43,7 @@
 }
 
 .el-upload {
-  input[type="file"] {
+  input[type='file'] {
     display: none !important;
   }
 }
@@ -19,7 +51,6 @@
 .el-upload__input {
   display: none;
 }
-
 
 // to fixed https://github.com/ElemeFE/element/issues/2461
 .el-dialog {
@@ -44,7 +75,7 @@
 // dropdown
 .el-dropdown-menu {
   a {
-    display: block
+    display: block;
   }
 }
 
@@ -60,4 +91,88 @@
 .el-pagination .btn-prev .el-icon,
 .el-pagination .btn-next .el-icon {
   width: 100%;
+}
+
+// Toolbar actions: align primary and secondary buttons with deploy dashboard feel.
+.app-bar {
+  .el-button + .el-button {
+    margin-left: 8px;
+  }
+  .el-button:not(.is-link):not(.is-text) {
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .el-button--primary:not(.is-link):not(.is-text) {
+    --el-button-bg-color: var(--el-color-primary-light-9);
+    --el-button-border-color: var(--el-color-primary-light-7);
+    --el-button-text-color: var(--el-color-primary);
+    --el-button-hover-bg-color: var(--el-color-primary);
+    --el-button-hover-border-color: var(--el-color-primary);
+    --el-button-hover-text-color: #ffffff;
+    --el-button-active-bg-color: var(--el-color-primary-dark-2);
+    --el-button-active-border-color: var(--el-color-primary-dark-2);
+    --el-button-active-text-color: #ffffff;
+  }
+  .el-button:not([class*='el-button--']):not(.is-link):not(.is-text) {
+    --el-button-bg-color: var(--el-bg-color);
+    --el-button-border-color: var(--el-border-color);
+    --el-button-text-color: var(--el-text-color-primary);
+    --el-button-hover-bg-color: var(--el-fill-color-light);
+    --el-button-hover-border-color: var(--el-border-color-darker);
+    --el-button-hover-text-color: var(--el-text-color-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+}
+
+// Table row actions: solid type buttons become quiet icon/text buttons with semantic hover.
+.el-table__body-wrapper {
+  .el-button + .el-button {
+    margin-left: 4px;
+  }
+  .el-button:not(.is-link):not(.is-text):not(.is-plain) {
+    --el-button-bg-color: transparent;
+    --el-button-border-color: transparent;
+    --el-button-hover-bg-color: var(--el-fill-color-light);
+    --el-button-hover-border-color: transparent;
+    --el-button-active-bg-color: var(--el-fill-color);
+    --el-button-active-border-color: transparent;
+    --el-button-text-color: var(--el-text-color-secondary);
+    --el-button-hover-text-color: var(--el-text-color-primary);
+    --el-button-active-text-color: var(--el-text-color-primary);
+    --el-button-disabled-bg-color: transparent;
+    --el-button-disabled-border-color: transparent;
+    padding: 6px 8px;
+    border-color: transparent;
+    &:focus-visible {
+      outline: none;
+      background-color: var(--el-fill-color);
+    }
+    &.is-disabled {
+      opacity: 0.35;
+    }
+    &.el-button--primary {
+      --el-button-hover-bg-color: var(--el-color-primary-light-9);
+      --el-button-hover-text-color: var(--el-color-primary);
+      --el-button-active-text-color: var(--el-color-primary);
+    }
+    &.el-button--success {
+      --el-button-hover-bg-color: var(--el-color-success-light-9);
+      --el-button-hover-text-color: var(--el-color-success);
+      --el-button-active-text-color: var(--el-color-success);
+    }
+    &.el-button--warning {
+      --el-button-hover-bg-color: var(--el-color-warning-light-9);
+      --el-button-hover-text-color: var(--el-color-warning);
+      --el-button-active-text-color: var(--el-color-warning);
+    }
+    &.el-button--danger {
+      --el-button-hover-bg-color: var(--el-color-danger-light-9);
+      --el-button-hover-text-color: var(--el-color-danger);
+      --el-button-active-text-color: var(--el-color-danger);
+    }
+  }
 }

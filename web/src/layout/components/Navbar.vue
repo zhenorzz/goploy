@@ -25,40 +25,63 @@
         </el-dropdown-menu>
       </template>
     </el-dropdown>
-    <Sidebar class="sidebar-container" style="flex: 1" />
-    <div class="international">
-      <el-switch
-        v-model="isDark"
-        style="
-          --el-switch-on-color: var(--el-border-color);
-          --el-switch-off-color: var(--el-border-color);
-          margin-right: 20px;
-          height: 56px;
-        "
-        inline-prompt
-        :active-icon="Moon"
-        :inactive-icon="Sunny"
-      />
+    <Sidebar class="sidebar-container" style="flex: 1; min-width: 0" />
+    <div class="navbar-actions">
+      <button
+        type="button"
+        class="navbar-action"
+        :title="$t('navbar.darkMode')"
+        :aria-label="$t('navbar.darkMode')"
+        @click="toggleDark"
+      >
+        <el-icon>
+          <Moon v-if="isDark" />
+          <Sunny v-else />
+        </el-icon>
+      </button>
       <el-dropdown
         trigger="click"
         placement="bottom"
         @command="showTransformDialog"
       >
-        <div style="height: 100%; padding-top: 2px; margin-right: 20px">
-          <svg-icon class-name="international-icon" :icon-class="'toolbox'" />
-        </div>
+        <button
+          type="button"
+          class="navbar-action"
+          :title="$t('navbar.toolbox')"
+          :aria-label="$t('navbar.toolbox')"
+        >
+          <svg-icon icon-class="toolbox" />
+        </button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item command="time">Date Transform</el-dropdown-item>
-            <el-dropdown-item command="json">JSON Pretty</el-dropdown-item>
-            <el-dropdown-item command="password">Random PWD</el-dropdown-item>
-            <el-dropdown-item command="unicode">Unicode</el-dropdown-item>
-            <el-dropdown-item command="decodeURI">DecodeURI</el-dropdown-item>
+            <el-dropdown-item command="time">{{
+              $t('toolbox.dateTransform')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="json">{{
+              $t('toolbox.jsonPretty')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="password">{{
+              $t('toolbox.randomPWD')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="unicode">{{
+              $t('toolbox.unicodeConvert')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="decodeURI">{{
+              $t('toolbox.decodeURI')
+            }}</el-dropdown-item>
             <el-dropdown-item command="md5">MD5 </el-dropdown-item>
-            <el-dropdown-item command="cron">Crontab</el-dropdown-item>
-            <el-dropdown-item command="qrcode">QRcode</el-dropdown-item>
-            <el-dropdown-item command="byte">Byte Transform</el-dropdown-item>
-            <el-dropdown-item command="color">Color Transform</el-dropdown-item>
+            <el-dropdown-item command="cron">{{
+              $t('toolbox.crontabTool')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="qrcode">{{
+              $t('toolbox.qrcode')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="byte">{{
+              $t('toolbox.byteTransform')
+            }}</el-dropdown-item>
+            <el-dropdown-item command="color">{{
+              $t('toolbox.colorTransform')
+            }}</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -67,9 +90,14 @@
         placement="bottom"
         @command="handleSetLanguage"
       >
-        <div style="height: 100%; padding-top: 2px">
-          <svg-icon class-name="international-icon" :icon-class="'global'" />
-        </div>
+        <button
+          type="button"
+          class="navbar-action"
+          :title="$t('navbar.language')"
+          :aria-label="$t('navbar.language')"
+        >
+          <svg-icon icon-class="global" />
+        </button>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item
@@ -84,40 +112,34 @@
           </el-dropdown-menu>
         </template>
       </el-dropdown>
-      <div class="user-menu">
-        <div class="user-container">
-          <el-dropdown trigger="click">
-            <div class="user-wrapper">
-              <div class="user-name">
-                {{ user.name }}
-              </div>
-            </div>
-            <template #dropdown>
-              <el-dropdown-menu class="user-dropdown">
-                <router-link to="/user/profile">
-                  <el-dropdown-item>
-                    {{ $t('navbar.profile') }}
-                  </el-dropdown-item>
-                </router-link>
-                <el-link
-                  underline="never"
-                  href="https://docs.goploy.cn/"
-                  target="__blank"
-                >
-                  <el-dropdown-item>
-                    {{ $t('navbar.doc') }}
-                  </el-dropdown-item>
-                </el-link>
-                <el-dropdown-item divided @click="logout">
-                  <span style="display: block; text-align: center">
-                    {{ $t('navbar.logout') }}
-                  </span>
-                </el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </div>
-      </div>
+      <el-dropdown trigger="click">
+        <button type="button" class="navbar-user">
+          <span class="navbar-avatar">{{ userInitial }}</span>
+          <span class="navbar-user-name">{{ user.name }}</span>
+          <el-icon class="navbar-user-caret"><ArrowDown /></el-icon>
+        </button>
+        <template #dropdown>
+          <el-dropdown-menu class="user-dropdown">
+            <el-dropdown-item @click="profileVisible = true">
+              {{ $t('navbar.profile') }}
+            </el-dropdown-item>
+            <el-link
+              underline="never"
+              href="https://docs.goploy.cn/"
+              target="__blank"
+            >
+              <el-dropdown-item>
+                {{ $t('navbar.doc') }}
+              </el-dropdown-item>
+            </el-link>
+            <el-dropdown-item divided @click="logout">
+              <span style="display: block; text-align: center">
+                {{ $t('navbar.logout') }}
+              </span>
+            </el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
     <el-dialog
       v-model="transformVisible"
@@ -136,7 +158,7 @@
             v-model="uri.escape"
             type="textarea"
             :autosize="{ minRows: 2 }"
-            placeholder="Please enter unescaped URI"
+            :placeholder="$t('toolbox.pleaseInputURI')"
           />
           <el-input
             :value="uri.escape ? decodeURI(uri.escape) : ''"
@@ -183,6 +205,7 @@
         <TheRGBTransform v-model="transformType" />
       </el-row>
     </el-dialog>
+    <ProfileDialog v-model="profileVisible" />
   </el-row>
 </template>
 
@@ -198,6 +221,7 @@ import TheUnicode from './Toolbox/TheUnicode.vue'
 import TheCronstrue from './Toolbox/TheCronstrue.vue'
 import TheByteTransform from './Toolbox/TheByteTransform.vue'
 import TheRGBTransform from './Toolbox/TheRGBTransform.vue'
+import ProfileDialog from './ProfileDialog.vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/store/modules/app'
@@ -206,11 +230,15 @@ import { useTagsViewStore } from '@/store/modules/tagsView'
 import { useRouter } from 'vue-router'
 import { NamespaceUserData, NamespaceOption } from '@/api/namespace'
 import { getNamespace, setNamespace, removeNamespace } from '@/utils/namespace'
-import { ref, reactive } from 'vue'
+import { computed, ref, reactive } from 'vue'
 import { useDark } from '@vueuse/core'
 import { Sunny, Moon } from '@element-plus/icons-vue'
 const isDark = useDark()
+function toggleDark() {
+  isDark.value = !isDark.value
+}
 const transformVisible = ref(false)
+const profileVisible = ref(false)
 const transformType = ref('')
 const qrcode = reactive({
   text: 'https://github.com/zhenorzz/goploy',
@@ -225,10 +253,13 @@ const md5 = reactive({
 const namespaceListLoading = ref(false)
 const namespaceList = ref<NamespaceOption['datagram']['list']>()
 const namespace = ref(getNamespace())
-const { locale } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const app = useAppStore()
 const user = useUserStore()
+const userInitial = computed(() =>
+  (user.name || user.account || '?').trim().charAt(0).toUpperCase()
+)
 const tagsView = useTagsViewStore()
 
 document.title = `Goploy-${namespace.value.name}`
@@ -265,7 +296,7 @@ function handleNamespaceChange(namespace: NamespaceUserData) {
 function handleSetLanguage(lang: string) {
   locale.value = lang
   app.setLanguage(lang)
-  ElMessage.success('Switch language success')
+  ElMessage.success(t('navbar.languageSwitched'))
 }
 
 async function logout() {
@@ -298,46 +329,71 @@ async function logout() {
     margin-right: 10px;
   }
 
-  .international {
-    display: inline-block;
+  .navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding-right: 12px;
+  }
+  .navbar-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 17px;
+    color: var(--el-text-color-regular);
     cursor: pointer;
-    margin-left: 20px;
-    &-icon {
-      font-size: 17px;
-    }
-    .el-dropdown {
-      line-height: 54px;
-      height: 56px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    transition: background-color 0.15s, color 0.15s;
+    &:hover {
+      color: var(--el-text-color-primary);
+      background-color: var(--el-fill-color-light);
     }
   }
-  .user-menu {
-    float: right;
-    height: 100%;
-
-    &:focus {
-      outline: none;
+  .navbar-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 8px 0 4px;
+    margin-left: 4px;
+    color: var(--el-text-color-regular);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
+    transition: background-color 0.15s;
+    &:hover {
+      background-color: var(--el-fill-color-light);
     }
-
-    .user-container {
-      padding: 0 20px;
-      height: 56px;
-      line-height: 0;
-      .user-wrapper {
-        position: relative;
-        cursor: pointer;
-        height: 56px;
-      }
-
-      .user-name {
-        font-size: 15px;
-        font-weight: 900;
-        line-height: 56px;
-        color: var(--el-text-color-regular);
-        &:hover {
-          color: var(--el-color-primary);
-        }
-      }
-    }
+  }
+  .navbar-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--el-color-primary);
+    background-color: var(--el-color-primary-light-9);
+    border-radius: 50%;
+  }
+  .navbar-user-name {
+    max-width: 120px;
+    overflow: hidden;
+    font-size: var(--font-size-base);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .navbar-user-caret {
+    font-size: var(--font-size-xs);
+    color: var(--el-text-color-secondary);
   }
 }
 </style>

@@ -22,11 +22,11 @@
         clearable
         @keyup.enter="timestampToDate"
       >
-        <template #prepend>Timestamp</template>
+        <template #prepend>{{ $t('toolbox.timestamp') }}</template>
       </el-input>
       <el-button type="primary" @click="timestampToDate">>></el-button>
       <el-input v-model="timeExchange.date" style="flex: 1" readonly>
-        <template #prepend>Date</template>
+        <template #prepend>{{ $t('date') }}</template>
       </el-input>
     </el-row>
     <el-row style="margin-top: 10px; width: 100%" align="middle">
@@ -37,11 +37,11 @@
         clearable
         @keyup.enter="dateToTimestamp"
       >
-        <template #prepend>Date</template>
+        <template #prepend>{{ $t('date') }}</template>
       </el-input>
       <el-button type="primary" @click="dateToTimestamp">>></el-button>
       <el-input v-model="dateExchange.timestamp" style="flex: 1" readonly>
-        <template #prepend>Timestamp</template>
+        <template #prepend>{{ $t('toolbox.timestamp') }}</template>
       </el-input>
     </el-row>
   </el-row>

@@ -1,4 +1,18 @@
 {
+  "wsDisconnected": "Detected Websocket disconnect, please reconnect!",
+  "cancelReconnect": "Cancel reconnect",
+  "selectPermission": "Please select permission item",
+  "startTime": "Start time",
+  "endTime": "End time",
+  "message": "Message",
+  "error": "Error",
+  "start": "Start",
+  "filterName": "Filter the name",
+  "filterProjectName": "Filter the project name",
+  "filterFile": "Filter file",
+  "requiredTips": "{field} is required",
+  "maxLengthTips": "Max {max} characters",
+  "webhook": "Webhook",
   "title": "Title",
   "default": "Default",
   "select": "Select",
@@ -123,22 +137,27 @@
   "current": "Current",
   "unlimited": "Unlimited",
   "stateOption": [
+
     "Disable",
     "Enable"
   ],
   "switchOption": [
+
     "Close",
     "Open"
   ],
   "boolOption": [
+
     "No",
     "Yes"
   ],
   "runOption": [
+
     "Not run",
     "Run"
   ],
   "envOption": [
+
     "Unknown",
     "Production",
     "Pre-release",
@@ -186,6 +205,10 @@
     "terminalLog": "Terminal log"
   },
   "rolePermission": {
+    "EditNotification": "Edit notification settings",
+    "Setting": "Setting",
+    "ShowNotificationPage": "View notification settings",
+    "ShowOperationLogPage": "View operation logs",
     "Log": "Log",
     "ShowLoginLogPage": "See the login log page",
     "ShowPublishLogPage": "See the Publish Log page",
@@ -278,11 +301,22 @@
     "closeAll": "Close All"
   },
   "navbar": {
+    "darkMode": "Dark mode",
+    "toolbox": "Toolbox",
+    "language": "Language",
+    "languageSwitched": "Language switched",
     "profile": "Your profile",
     "doc": "Document",
     "logout": "Sign out"
   },
   "userPage": {
+    "apiKeyEmpty": "No API key",
+    "changePassword": "Change password",
+    "regenerate": "Regenerate",
+    "apiKey": "API Key",
+    "passwordAgain": "Please enter the password again",
+    "passwordNotMatch": "The two passwords do not match!",
+    "passwordRuleTips": "8 to 16 characters and a minimum of 2 character sets from these classes: [letters], [numbers], [special characters]",
     "oldPassword": "Old password",
     "newPassword": "New password",
     "rePassword": "Confirm password",
@@ -295,6 +329,38 @@
     "removeUserTips": "This action will delete the user\"s binding relationship, continue?"
   },
   "serverPage": {
+    "host": "Host",
+    "port": "Port",
+    "os": "OS",
+    "ip": "IP",
+    "installPath": "Install path",
+    "reportURL": "Report URL",
+    "webPort": "Web port",
+    "turnOnWeb": "Turn on web",
+    "use": "Use",
+    "filterHost": "Filter the host",
+    "selectServer": "Select server",
+    "selectAll": "Select all",
+    "alias": "Alias",
+    "singleMode": "Single mode",
+    "logLevel": "Log level",
+    "none": "none",
+    "stdout": "stdout",
+    "reportTime": "Report time",
+    "result": "Result",
+    "lastNCycles": "Last {n} cycles",
+    "pleaseStartAgent": "Please start goploy agent",
+    "value": "Value",
+    "sourceServer": "Source server",
+    "sourceDir": "Source dir",
+    "sourceFile": "Source file",
+    "destServer": "Dest server",
+    "destDir": "Dest dir",
+    "pleaseInputNginxPath": "Please input nginx execution path",
+    "sftpClosed": "SFTP closed, reason: {reason}",
+    "uploadFailed": "Upload failed, detail: {detail}",
+    "rebindProject": "Need to bind project again",
+    "selectItem": "Please select the item",
     "importCSV": "Import CSV",
     "installAgent": "Install agent",
     "installAgentTips": "The agent is installing, please follow the backend log closely",
@@ -350,9 +416,14 @@
     "terminalBroadcastPlaceholder": "Click here to broadcast command to all open terminals (Enter to send)",
     "saveTemplate": "Save template",
     "execTips": "Exec command {command}?",
-    "unbindProjectTips": "This action will remove the selected projects, continue?"
+    "unbindProjectTips": "This action will remove the selected projects, continue?",
+    "bindProject": "Bind projects"
   },
   "monitorPage": {
+    "content": "Content",
+    "psProcessName": "The name within ps -ef",
+    "targetRequired": "Target at least one item",
+    "times": "Times",
     "defaultServer": "Follow Host",
     "scriptMode": "Script mode",
     "typeOption": [
@@ -385,6 +456,35 @@
     "tips": "1. Alt-click a label to highlight it.\n2. Shift-click a label to view its JSON path."
   },
   "projectPage": {
+    "repositoryUrl": "Repository url",
+    "jsonFormat": "JSON format",
+    "commitID": "Commit ID",
+    "commitBranch": "Commit branch",
+    "commitTag": "Commit tag",
+    "commitAuthor": "Commit author",
+    "commitIDShort": "Commit ID (6 char)",
+    "commitTimestamp": "Commit timestamp(second)",
+    "variableName": "Variable name",
+    "switchedToProjectDir": "Already switched to project directory...",
+    "symlink": "Symlink",
+    "backupNumber": "Backup number",
+    "filterProjectLabel": "Filter the project label",
+    "url": "URL",
+    "pleaseInputAbsolutePath": "Please input absolute path",
+    "urlRequired": "URL can not be blank",
+    "tagInvalid": "Tag is not allowed to contain ,",
+    "customVariableLabel": "Custom variable",
+    "customVariableTips": "Available in every script; parameters can be passed in when building",
+    "customVariableEmptyTips": "Pass dynamic values or choices during deployment and reference them via {'${VAR_NAME}'} in scripts",
+    "addVariable": "Add variable",
+    "variableValueCol": "Default / Options",
+    "variableNamePlaceholder": "e.g. ENV_NAME",
+    "variableTypeString": "Text",
+    "variableTypeList": "Select",
+    "variableDefaultPlaceholder": "Default value (optional)",
+    "variableOptionsPlaceholder": "Type an option and press Enter",
+    "variableOptionsEmpty": "Type an option and press Enter (comma supported)",
+    "variableNameDuplicate": "Duplicate variable name",
     "testConnection": "Test",
     "lishBranch": "List branch",
     "transferType": "Transfer type",
@@ -415,6 +515,18 @@
     "repositoryDialogTitle": "All operations only occur on the host machine."
   },
   "deployPage": {
+    "commit": "Commit",
+    "author": "Author",
+    "diff": "Diff",
+    "filter": "Filter",
+    "mode": "Mode",
+    "restart": "Restart",
+    "taskDisabled": "The task is disabled",
+    "undefinedFunction": "Undefined function",
+    "afterPull": "After Pull",
+    "beforeDeploy": "Before Deploy",
+    "afterDeploy": "After Deploy",
+    "deployFinish": "Deploy Finish",
     "resetState": "Reset state",
     "showDetail": "Show detail",
     "noDetail": "No detail",
@@ -430,6 +542,7 @@
     "reviewDeploy": "Review deploy",
     "reviewTips": "This action will approve commit, continue?",
     "reviewStateOption": [
+
       "Wait",
       "Reviewed",
       "Rejected"
@@ -465,6 +578,8 @@
     "copied": "Copied"
   },
   "loginPage": {
+    "captchaPassed": "Captcha passed",
+    "checkCaptcha": "Please check the captcha",
     "captchaDefault": "Click on the button for check captcha",
     "captchaCheck": "Checking captcha...",
     "captchaError": "Check captcha fail",
@@ -473,5 +588,65 @@
     "captchaRetry": "Click to retry",
     "captchaTips": "Please click",
     "captchaInOrder": "in order"
+  },
+  "logPage": {
+    "remoteAddr": "Remote addr",
+    "referer": "Referer",
+    "userAgent": "User agent",
+    "reason": "Reason",
+    "loginTime": "Login time",
+    "router": "Router",
+    "api": "API",
+    "requestData": "Request Data",
+    "responseData": "Response Data",
+    "requestTime": "Request time",
+    "responseTime": "Response time",
+    "token": "Token",
+    "path": "Path",
+    "filterAccount": "Filter the account",
+    "filterUsername": "Filter the username",
+    "filterRouter": "Filter the router",
+    "filterApi": "Filter the api",
+    "filterServerName": "Filter the server name"
+  },
+  "toolbox": {
+    "dateTransform": "Date Transform",
+    "jsonPretty": "JSON Pretty",
+    "randomPWD": "Random PWD",
+    "unicodeConvert": "Unicode",
+    "decodeURI": "DecodeURI",
+    "crontabTool": "Crontab",
+    "qrcode": "QRcode",
+    "byteTransform": "Byte Transform",
+    "colorTransform": "Color Transform",
+    "timestamp": "Timestamp",
+    "byteUnit": "Byte",
+    "jsonString": "JSON string",
+    "pleaseInputURI": "Please enter unescaped URI",
+    "randomPWDLength": "Please enter the password length",
+    "pleaseInputUnicode": "Please enter unescaped unicode encoding"
+  },
+  "notFoundPage": {
+    "oops": "OOPS!",
+    "pageNotFound": "Page not found",
+    "pageNotFoundTips": "Please check that the URL you entered is correct, or click the button below to return to the homepage.",
+    "backToHome": "Back to home"
+  },
+  "notificationPage": {
+    "useByDeploy": "Deploy",
+    "useByMonitor": "Monitor",
+    "useByServerMonitor": "Server Monitor",
+    "usedBy": "Used by",
+    "editTitle": "Edit notification"
+  },
+  "codeEditor": {
+    "clickToInsert": "Click to insert",
+    "filterVar": "Filter variables",
+    "noMatchingVar": "No matching variables",
+    "wordWrap": "Word wrap",
+    "copied": "Copied",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen (Esc)",
+    "variable": "Variable"
   }
 }

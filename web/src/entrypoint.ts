@@ -6,6 +6,7 @@ import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { isLogin, logout } from '@/utils/auth'
 import { hasLoginCallbackQuery } from '@/utils/loginCallback'
+import i18n from '@/lang'
 
 NProgress.configure({ showSpinner: false })
 
@@ -46,7 +47,7 @@ router.beforeEach(async (to) => {
       // axios response interceptor already displayed res.message
     } else {
       console.error(error)
-      ElMessage.error('Has Error')
+      ElMessage.error(i18n.global.t('error'))
     }
     NProgress.done()
     return `/login?redirect=${to.path}`

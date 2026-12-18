@@ -26,6 +26,19 @@
       width: 100% !important;
     }
 
+    .el-menu--horizontal {
+      .el-menu-item,
+      .el-sub-menu > .el-sub-menu__title {
+        padding: 0 14px;
+      }
+      .el-sub-menu > .el-sub-menu__title {
+        padding-right: 30px;
+        .el-sub-menu__icon-arrow {
+          right: 10px;
+        }
+      }
+    }
+
     .el-sub-menu.is-active {
       .el-sub-menu__title{
         color: var(--el-menu-active-color);
@@ -68,7 +81,7 @@
   }
 }
 .menu-title {
-  margin-left: 10px;
+  margin-left: 6px;
 }
 
 // when menu collapsed
