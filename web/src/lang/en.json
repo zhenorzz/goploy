@@ -359,7 +359,7 @@
     "collapseAll": "Collapse all",
     "unmarkAll": "Unmark all",
     "copyAll": "Copy all",
-    "tips": "1.Hold down ALT and click label to achieve highlighting<br>2.Hold down SHIFT and click label to view the JSON path"
+    "tips": "1. Alt-click a label to highlight it.\n2. Shift-click a label to view its JSON path."
   },
   "projectPage": {
     "testConnection": "Test",
@@ -368,8 +368,8 @@
     "transferOption": "Transfer option",
     "scriptMode": "Script mode",
     "rsyncDoc": "https://linux.die.net/man/1/rsync",
-    "sftpDoc": "https://docs.goploy.icu/#/en/dependency/sftp",
-    "customDoc": "https://docs.goploy.icu/#/dependency/custom",
+    "sftpDoc": "https://docs.goploy.cn/#/en/dependency/sftp",
+    "customDoc": "https://docs.goploy.cn/#/dependency/custom",
     "deployNotice": "Deploy notice",
     "publishReview": "Review",
     "reviewFooterTips": "Only members deploy projects will trigger review\n1. Go to the Deploy page for review\n2. Push to URL:http(s)://domain?custom-param=1&callback=***\n3. Access the callback value\nRepeated access callback will only be published once",
@@ -418,7 +418,7 @@
     "captchaDefault": "Click on the button for check captcha",
     "captchaCheck": "Checking captcha...",
     "captchaError": "Check captcha fail",
-    "captchaOver": "Too many clicks<em>retry</em>",
+    "captchaOver": "Too many clicks.",
     "captchaSuccess": "Captcha passed",
     "captchaRetry": "Click to retry",
     "captchaTips": "Please click",

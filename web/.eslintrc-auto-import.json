@@ -1,7 +1,0 @@
-{
-  "globals": {
-    "ElLoading": true,
-    "ElMessage": true,
-    "ElMessageBox": true
-  }
-}
