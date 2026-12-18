@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="$t('manage')"
+    :title="$t('deployPage.fileSync')"
     class="file-dialog"
     :close-on-click-modal="false"
     :fullscreen="appStore.isMobile"
@@ -16,11 +16,20 @@
       <span>{{ $t('projectPage.projectFileTips') }}</span>
       <el-button type="primary" :icon="Plus" @click="handleAppendFile" />
     </el-row>
-    <el-form :model="formData" class="file-form" @submit.prevent>
+    <el-form
+      v-loading="formProps.listLoading"
+      :model="formData"
+      class="file-form"
+      @submit.prevent
+    >
       <template v-if="formProps.show === 'file-list'">
+        <el-empty
+          v-if="!formProps.listLoading && formData.files.length === 0"
+          :description="$t('serverPage.sftpNoResult')"
+        />
         <el-form-item
           v-for="(file, index) in formData.files"
-          :key="index"
+          :key="file.id || `new-${index}`"
           label-width="0"
           prop="directory"
         >
@@ -48,7 +57,7 @@
                   <Loading />
                 </el-icon>
               </template>
-              <template v-else #suffix>
+              <template v-else-if="file.state === 'fail'" #suffix>
                 <el-icon
                   class="el-input__icon"
                   color="#f56c6c"
@@ -102,7 +111,7 @@
       >
         <v-ace-editor
           v-model:value="formData.content"
-          lang="sh"
+          :lang="editorLang"
           :theme="isDark ? 'one_dark' : 'github'"
           style="height: 500px; width: 100%"
         />
@@ -142,7 +151,8 @@ import {
 } from '@/api/project'
 import { VAceEditor } from 'vue3-ace-editor'
 import * as ace from 'ace-builds/src-noconflict/ace'
-import { ref, watch } from 'vue'
+import { getModeForPath } from 'ace-builds/src-noconflict/ext-modelist'
+import { computed, ref, watch } from 'vue'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import { HttpResponse, ID } from '@/api/types'
 import { useDark } from '@vueuse/core'
@@ -187,9 +197,16 @@ const formProps = ref({
     import.meta.env.VITE_APP_BASE_API
   }/project/uploadFile?${NamespaceKey}=${getNamespaceId()}`,
   show: 'file-list',
+  listLoading: false,
   editContentLoading: false,
   disabled: false,
   selectedIndex: -1,
+})
+
+const editorLang = computed(() => {
+  const filename =
+    formData.value.files[formProps.value.selectedIndex]?.filename || ''
+  return filename ? getModeForPath(filename).name : 'sh'
 })
 
 watch(dialogVisible, (val) => {
@@ -202,16 +219,23 @@ watch(
   () => props.projectId,
   (val) => {
     formProps.value.projectId = val
-  }
+  },
+  { immediate: true }
 )
 
 function getProjectFileList(projectId: number) {
   formData.value.files = []
-  new ProjectFileList({ id: projectId }).request().then((response) => {
-    formData.value.files = response.data.list.map((item) => {
-      return { ...item, state: 'success', content: '' }
+  formProps.value.listLoading = true
+  new ProjectFileList({ id: projectId })
+    .request()
+    .then((response) => {
+      formData.value.files = response.data.list.map((item) => {
+        return { ...item, state: 'success', content: '' }
+      })
     })
-  })
+    .finally(() => {
+      formProps.value.listLoading = false
+    })
 }
 
 function getProjectFileContent(file: FormFileInfo, index: number) {
@@ -237,8 +261,8 @@ function getProjectFileContent(file: FormFileInfo, index: number) {
 function handleAppendFile() {
   formData.value.files.push({
     filename: '',
-    projectId: formProps.value.projectId,
-    state: 'loading',
+    projectId: props.projectId || formProps.value.projectId,
+    state: 'pending',
     content: '',
     id: 0,
   })

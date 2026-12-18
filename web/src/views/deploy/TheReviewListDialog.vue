@@ -38,20 +38,31 @@
           </RepoURL>
         </template>
       </el-table-column>
-      <el-table-column prop="commitId" label="commit" width="290">
+      <el-table-column prop="commitId" label="commit" width="115">
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
             :url="projectRow.url"
             :suffix="`/commit/${scope.row.commitId}`"
-            :text="scope.row.commitId"
+            :text="scope.row.commitId ? scope.row.commitId.substring(0, 8) : ''"
           >
           </RepoURL>
         </template>
       </el-table-column>
-      <el-table-column prop="state" :label="$t('state')" width="70">
+      <el-table-column
+        prop="state"
+        :label="$t('state')"
+        width="90"
+        align="center"
+      >
         <template #default="scope">
-          {{ $t(`deployPage.reviewStateOption[${scope.row.state || 0}]`) }}
+          <el-tag
+            size="small"
+            effect="light"
+            :type="reviewStateTagType[scope.row.state || 0]"
+          >
+            {{ $t(`deployPage.reviewStateOption[${scope.row.state || 0}]`) }}
+          </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="creator" :label="$t('creator')" align="center" />
@@ -59,13 +70,13 @@
       <el-table-column
         prop="insertTime"
         :label="$t('insertTime')"
-        width="135"
+        width="160"
         align="center"
       />
       <el-table-column
         prop="updateTime"
         :label="$t('updateTime')"
-        width="135"
+        width="160"
         align="center"
       />
       <el-table-column
@@ -95,12 +106,13 @@
     </el-table>
     <el-pagination
       v-model:current-page="pagination.page"
+      v-model:page-size="pagination.rows"
       hide-on-single-page
       :total="pagination.total"
-      :page-size="pagination.rows"
       style="margin-top: 10px; text-align: right"
       background
       layout="sizes, total, prev, pager, next"
+      @size-change="handleSizeChange"
       @current-change="handlePageChange"
     />
     <template #footer>
@@ -124,6 +136,7 @@ const props = defineProps<{
   projectRow: ProjectData
 }>()
 const { t } = useI18n()
+const reviewStateTagType = ['warning', 'success', 'danger'] as const
 const pagination = reactive({ page: 1, rows: 11, total: 0 })
 const tableData = ref<ProjectReviewList['datagram']['list']>([])
 watch(dialogVisible, (val) => {
@@ -144,6 +157,11 @@ const getReviewList = () => {
     .finally(() => {
       tableLoading.value = false
     })
+}
+
+const handleSizeChange = (rows: number) => {
+  pagination.rows = rows
+  handlePageChange(1)
 }
 
 const handlePageChange = (page = 1) => {

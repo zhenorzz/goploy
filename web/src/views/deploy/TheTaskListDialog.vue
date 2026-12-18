@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="$t('manage')"
+    :title="$t('deployPage.taskDeploy')"
     :fullscreen="appStore.isMobile"
   >
     <template v-if="type === 'list'">
@@ -130,9 +130,9 @@
             @change="handleBranchChange"
           >
             <el-option
-              v-for="(item, index) in formProps.branchOption"
-              :key="index"
-              :label="index"
+              v-for="item in formProps.branchOption"
+              :key="item"
+              :label="item"
               :value="item"
             />
           </el-select>
@@ -278,6 +278,7 @@ const handleAddProjectTask = () => {
   type.value = 'add'
   formData.value.branch = ''
   formData.value.commit = ''
+  formData.value.date = ''
   formProps.value.branchLoading = true
   formProps.value.branchOption = []
   formProps.value.commitOption = []
@@ -297,6 +298,7 @@ const handleBackList = () => {
 }
 
 const handleBranchChange = () => {
+  formData.value.commit = ''
   formProps.value.commitLoading = true
   new RepositoryCommitList({
     id: props.projectRow.id,
@@ -369,8 +371,6 @@ function removeProjectTask(data: ProjectTaskData) {
         ElMessage.success('The task is disabled')
       })
     })
-    .catch(() => {
-      ElMessage.info('Cancel')
-    })
+    .catch(() => {})
 }
 </script>

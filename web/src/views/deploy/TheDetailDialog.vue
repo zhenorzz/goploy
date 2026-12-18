@@ -1,35 +1,46 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="$t('detail')"
     :fullscreen="appStore.isMobile"
-    width="75%"
+    width="78%"
+    class="deploy-detail-dialog"
     @close="onClose"
   >
-    <el-row>
-      <div
-        v-if="showPreivew"
-        v-loading="filterloading"
-        class="publish-preview"
-        :style="appStore.isMobile ? '' : 'width:330px'"
-      >
-        <el-row>
+    <template #header>
+      <div class="dialog-header">
+        <span class="dialog-header-title">{{ $t('detail') }}</span>
+        <template v-if="projectRow.name">
+          <span class="dialog-header-sep">/</span>
+          <span class="dialog-header-project">{{ projectRow.name }}</span>
+          <span
+            class="env-badge"
+            :class="getEnvClass(projectRow.environment || 0)"
+          >
+            {{ $t(`envOption[${projectRow.environment || 0}]`) }}
+          </span>
+        </template>
+      </div>
+    </template>
+
+    <div class="detail-layout" :class="{ 'is-mobile': appStore.isMobile }">
+      <div v-if="showPreivew" v-loading="filterloading" class="publish-preview">
+        <div class="preview-toolbar">
           <el-popover
             :visible="filterInpurtVisible"
             placement="bottom-start"
-            width="318"
+            width="320"
           >
-            <el-row justify="space-between" align="middle">
-              <span style="font-size: 16px">Filter</span>
+            <div class="filter-popover-header">
+              <span class="filter-popover-title">Filter</span>
               <el-button
                 type="primary"
                 link
                 :icon="Close"
-                style="color: #999; font-size: 16px; margin-bottom: 10px"
+                style="color: var(--el-text-color-secondary)"
                 @click="filterInpurtVisible = false"
               />
-            </el-row>
-            <el-row align="middle">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">{{ $t('user') }}</label>
               <el-select
                 v-model="filterParams.userId"
@@ -37,14 +48,14 @@
                 clearable
               >
                 <el-option
-                  v-for="(item, index) in userOption"
-                  :key="index"
+                  v-for="item in userOption"
+                  :key="item.userId"
                   :label="item.userName"
                   :value="item.userId"
                 />
               </el-select>
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">Commit</label>
               <el-input
                 v-model.trim="filterParams.commit"
@@ -52,8 +63,8 @@
                 style="flex: 1"
                 placeholder="Commit"
               />
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">{{ $t('branch') }}</label>
               <el-input
                 v-model.trim="filterParams.branch"
@@ -61,8 +72,8 @@
                 style="flex: 1"
                 :placeholder="$t('branch')"
               />
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">{{ $t('filename') }}</label>
               <el-input
                 v-model.trim="filterParams.filename"
@@ -70,15 +81,15 @@
                 style="flex: 1"
                 :placeholder="$t('filename')"
               />
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">{{ $t('state') }}</label>
               <el-select v-model="filterParams.state" style="flex: 1" clearable>
                 <el-option :label="$t('success')" :value="1" />
                 <el-option :label="$t('fail')" :value="0" />
               </el-select>
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">{{ $t('commitDate') }}</label>
               <el-date-picker
                 v-model="filterParams.commitDate"
@@ -94,8 +105,8 @@
                 ]"
                 style="flex: 1"
               />
-            </el-row>
-            <el-row align="middle" style="margin-top: 5px">
+            </div>
+            <div class="filter-row">
               <label class="publish-filter-label">
                 {{ $t('deployDate') }}
               </label>
@@ -113,24 +124,20 @@
                 ]"
                 style="flex: 1"
               />
-            </el-row>
-            <el-row justify="end">
-              <el-button
-                type="danger"
-                style="margin-top: 10px"
-                @click="clearFilterParams"
-              >
+            </div>
+            <div class="filter-popover-footer">
+              <el-button size="small" @click="clearFilterParams">
                 {{ $t('clear') }}
               </el-button>
               <el-button
                 :loading="filterloading"
+                size="small"
                 type="primary"
-                style="margin-top: 10px"
                 @click="searchPreviewList"
               >
                 {{ $t('search') }}
               </el-button>
-            </el-row>
+            </div>
             <template #reference>
               <el-button
                 :icon="Search"
@@ -138,101 +145,119 @@
                 style="flex: 1"
                 @click="filterInpurtVisible = !filterInpurtVisible"
               >
-                Filter({{ filterlength }})
+                Filter ({{ filterlength }})
               </el-button>
             </template>
           </el-popover>
-          <el-button
-            type="primary"
-            style="margin-left: 5px"
-            :icon="Refresh"
-            @click="searchPreviewList"
-          />
-        </el-row>
-        <el-radio-group v-model="publishToken" @change="handleTraceChange">
-          <el-row
-            v-for="(item, index) in gitTraceList"
-            :key="index"
-            style="margin: 5px 0; width: 100%"
+          <el-tooltip :content="$t('serverPage.refresh')" placement="top">
+            <el-button :icon="Refresh" @click="searchPreviewList" />
+          </el-tooltip>
+        </div>
+
+        <div class="history-list">
+          <div
+            v-for="item in gitTraceList"
+            :key="item.token"
+            class="history-item"
+            :class="{ 'is-selected': publishToken === item.token }"
+            @click="selectTrace(item.token)"
           >
-            <el-radio class="publish-commit" :value="item.token" border>
-              <el-row>
-                <span class="publish-name">{{ item.publisherName }}</span>
-                <span class="publish-commit-id" :title="item['commit']">
-                  {{
-                    ['ftp', 'sftp'].includes(projectRow.repoType)
-                      ? item['token']
-                      : item['commit']
-                  }}
-                </span>
-                <span style="margin: 0 10px">
-                  {{ getTimeDiff(item.updateTime, item.insertTime) }}
-                </span>
+            <div class="history-item-top">
+              <div class="history-item-main">
                 <el-icon
-                  v-if="
-                    item.token === projectRow.lastPublishToken &&
-                    projectRow.deployState === DeployState.Deploying
-                  "
-                  class="is-loading"
-                  style="font-size: 15px"
+                  v-if="isTraceDeploying(item)"
+                  class="is-loading history-status-icon is-deploying"
                 >
                   <Loading />
                 </el-icon>
-                <SvgIcon
-                  v-else-if="
-                    item.token === projectRow.lastPublishToken &&
-                    projectRow.deployState === DeployState.Fail
-                  "
-                  style="color: #f56c6c; font-size: 15px"
-                  icon-class="close"
-                />
-                <SvgIcon
-                  v-else-if="item.state === 1"
-                  style="color: #67c23a; font-size: 15px"
-                  icon-class="check"
-                />
-                <SvgIcon
+                <span
                   v-else
-                  style="color: #f56c6c; font-size: 15px"
-                  icon-class="close"
+                  class="history-status-dot"
+                  :class="isTraceSuccess(item) ? 'is-success' : 'is-fail'"
                 />
-              </el-row>
-            </el-radio>
-            <el-button
-              v-if="
-                onRebuilt &&
-                (['git', 'svn'].includes(projectRow.repoType) ||
-                  projectRow.symlinkPath != '')
-              "
-              :icon="RefreshLeft"
-              type="danger"
-              plain
-              @click="rebuild(item)"
-            >
-            </el-button>
-          </el-row>
-        </el-radio-group>
-        <el-pagination
-          v-model:current-page="pagination.page"
-          :total="pagination.total"
-          :page-size="pagination.rows"
-          style="text-align: right; margin-right: 20px"
-          layout="total, prev, next"
-          @current-change="handlePageChange"
-        />
+                <span
+                  class="history-commit"
+                  :title="getTraceCommitText(item) || item.token"
+                >
+                  {{ formatTraceCommit(item) }}
+                </span>
+              </div>
+              <div class="history-item-right">
+                <span class="history-duration">
+                  {{ getTimeDiff(item.updateTime, item.insertTime) }}
+                </span>
+                <el-tooltip
+                  v-if="canRebuild"
+                  :content="$t('deployPage.rebuild')"
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    class="history-rebuild-btn"
+                    @click.stop="rebuild(item)"
+                  >
+                    <el-icon :size="13"><RefreshLeft /></el-icon>
+                  </button>
+                </el-tooltip>
+              </div>
+            </div>
+            <div class="history-item-bottom">
+              <span class="history-publisher" :title="item.publisherName">
+                {{ item.publisherName }}
+              </span>
+              <span class="history-time" :title="item.insertTime">
+                {{ formatShortTime(item.insertTime) }}
+              </span>
+            </div>
+          </div>
+          <el-empty
+            v-if="!filterloading && gitTraceList.length === 0"
+            :description="$t('serverPage.sftpNoResult')"
+            :image-size="56"
+          />
+        </div>
+
+        <div class="preview-pagination">
+          <el-pagination
+            v-model:current-page="pagination.page"
+            :total="pagination.total"
+            :page-size="pagination.rows"
+            size="small"
+            layout="total, prev, next"
+            @current-change="handlePageChange"
+          />
+        </div>
       </div>
-      <el-row
-        v-loading="traceLoading"
-        class="project-detail"
-        :style="{
-          flex: appStore.isMobile ? '' : 1,
-        }"
-      >
-        <div v-if="localTraceList[PublishTraceType.Pull]" style="width: 100%">
-          <el-row style="margin: 5px 0">
-            <div class="project-title">
-              <span style="margin-right: 5px; text-transform: capitalize">
+
+      <div v-loading="traceLoading" class="project-detail">
+        <el-empty
+          v-if="!traceLoading && !hasAnyTrace"
+          :description="$t('deployPage.noDetail')"
+          :image-size="68"
+        />
+
+        <!-- Pull stage -->
+        <div v-if="localTraceList[PublishTraceType.Pull]" class="step-card">
+          <div class="step-header">
+            <div class="step-header-left">
+              <span
+                class="step-badge"
+                :class="
+                  localTraceList[PublishTraceType.Pull][0].state === 1
+                    ? 'is-success'
+                    : 'is-fail'
+                "
+              >
+                {{
+                  localTraceList[PublishTraceType.Pull][0].state === 1
+                    ? '✓'
+                    : '✕'
+                }}
+              </span>
+              <span class="step-title is-capitalize">
                 {{ projectRow.repoType }}
+              </span>
+              <span class="step-duration">
                 {{
                   getTimeDiff(
                     localTraceList[PublishTraceType.Pull][0].updateTime,
@@ -240,357 +265,552 @@
                   )
                 }}
               </span>
-              <span
-                v-if="localTraceList[PublishTraceType.Pull][0].state === 1"
-                class="icon-success"
-              ></span>
-              <span v-else class="icon-fail"></span>
             </div>
-          </el-row>
-          <el-row>
-            Time:
-            {{ localTraceList[PublishTraceType.Pull][0].updateTime }}
-          </el-row>
-          <template v-if="localTraceList[PublishTraceType.Pull][0].state !== 0">
-            <el-row>
-              Branch:
-              {{ localTraceList[PublishTraceType.Pull][0]['branch'] }}
-            </el-row>
-            <el-row>
-              Commit:
-              <RepoURL
-                :url="projectRow.url"
-                :suffix="`/commit/${
-                  localTraceList[PublishTraceType.Pull][0]['commit']
-                }`"
-                :text="localTraceList[PublishTraceType.Pull][0]['commit']"
-              >
-              </RepoURL>
-            </el-row>
-            <el-row>
-              Message:
-              {{ localTraceList[PublishTraceType.Pull][0]['message'] }}
-            </el-row>
-            <el-row>
-              Author:
-              {{ localTraceList[PublishTraceType.Pull][0]['author'] }}
-            </el-row>
-            <el-row>
-              Datetime:
-              {{
-                localTraceList[PublishTraceType.Pull][0]['timestamp']
-                  ? parseTime(
-                      localTraceList[PublishTraceType.Pull][0]['timestamp']
-                    )
-                  : ''
-              }}
-            </el-row>
-            <el-row>
-              <span style="white-space: pre-line">
-                {{ localTraceList[PublishTraceType.Pull][0]['diff'] }}
-              </span>
-            </el-row>
-          </template>
-          <el-row v-else style="margin: 5px 0">
-            <span style="white-space: pre-line; padding: 5px 0">
-              {{ localTraceList[PublishTraceType.Pull][0].detail }}
+            <span class="step-time">
+              {{ localTraceList[PublishTraceType.Pull][0].updateTime }}
             </span>
-          </el-row>
+          </div>
+          <div class="step-body">
+            <template
+              v-if="localTraceList[PublishTraceType.Pull][0].state !== 0"
+            >
+              <div class="git-meta-grid">
+                <div class="git-meta-item">
+                  <span class="git-meta-label">Branch</span>
+                  <span class="git-meta-value is-mono">
+                    {{ localTraceList[PublishTraceType.Pull][0]['branch'] }}
+                  </span>
+                </div>
+                <div class="git-meta-item">
+                  <span class="git-meta-label">Author</span>
+                  <span class="git-meta-value">
+                    {{ localTraceList[PublishTraceType.Pull][0]['author'] }}
+                  </span>
+                </div>
+                <div class="git-meta-item is-full">
+                  <span class="git-meta-label">Commit</span>
+                  <span class="git-meta-value is-mono">
+                    <RepoURL
+                      :url="projectRow.url"
+                      :suffix="`/commit/${
+                        localTraceList[PublishTraceType.Pull][0]['commit']
+                      }`"
+                      :text="localTraceList[PublishTraceType.Pull][0]['commit']"
+                    />
+                  </span>
+                </div>
+                <div class="git-meta-item">
+                  <span class="git-meta-label">Message</span>
+                  <span class="git-meta-value">
+                    {{ localTraceList[PublishTraceType.Pull][0]['message'] }}
+                  </span>
+                </div>
+                <div class="git-meta-item">
+                  <span class="git-meta-label">Datetime</span>
+                  <span class="git-meta-value is-mono">
+                    {{
+                      localTraceList[PublishTraceType.Pull][0]['timestamp']
+                        ? parseTime(
+                            localTraceList[PublishTraceType.Pull][0][
+                              'timestamp'
+                            ]
+                          )
+                        : '-'
+                    }}
+                  </span>
+                </div>
+              </div>
+              <div
+                v-if="localTraceList[PublishTraceType.Pull][0]['diff']"
+                class="log-terminal"
+              >
+                <div class="log-terminal-bar">
+                  <span>Diff</span>
+                  <button
+                    type="button"
+                    class="log-copy-btn"
+                    :title="$t('deployPage.copyLog')"
+                    @click="
+                      copyText(localTraceList[PublishTraceType.Pull][0]['diff'])
+                    "
+                  >
+                    <el-icon :size="12"><CopyDocument /></el-icon>
+                  </button>
+                </div>
+                <pre class="log-terminal-output"><template
+                  v-for="(line, lineIdx) in parseDiffLines(
+                    localTraceList[PublishTraceType.Pull][0]['diff']
+                  )"
+                  :key="lineIdx"
+                ><span
+                    v-for="(seg, segIdx) in line"
+                    :key="segIdx"
+                    :class="seg.cls"
+                  >{{ seg.text }}</span
+                >{{ '\n' }}</template></pre>
+              </div>
+            </template>
+            <div v-else class="log-terminal is-error">
+              <div class="log-terminal-bar">
+                <span>Error</span>
+                <button
+                  type="button"
+                  class="log-copy-btn"
+                  :title="$t('deployPage.copyLog')"
+                  @click="
+                    copyText(localTraceList[PublishTraceType.Pull][0].detail)
+                  "
+                >
+                  <el-icon :size="12"><CopyDocument /></el-icon>
+                </button>
+              </div>
+              <pre class="log-terminal-output is-error">{{
+                localTraceList[PublishTraceType.Pull][0].detail
+              }}</pre>
+            </div>
+          </div>
         </div>
+
+        <!-- After Pull stage -->
         <div
           v-if="localTraceList[PublishTraceType.AfterPull]"
-          style="width: 100%"
+          class="step-card"
         >
-          <el-row style="margin: 5px 0" class="project-title">
-            <span style="margin-right: 5px">
-              After Pull
+          <div class="step-header">
+            <div class="step-header-left">
+              <span
+                class="step-badge"
+                :class="
+                  isStageSuccess(localTraceList[PublishTraceType.AfterPull])
+                    ? 'is-success'
+                    : 'is-fail'
+                "
+              >
+                {{
+                  isStageSuccess(localTraceList[PublishTraceType.AfterPull])
+                    ? '✓'
+                    : '✕'
+                }}
+              </span>
+              <span class="step-title">After Pull</span>
+              <span class="step-duration">
+                {{
+                  getStageDuration(localTraceList[PublishTraceType.AfterPull])
+                }}
+              </span>
+            </div>
+            <span class="step-time">
               {{
-                getTimeDiff(
-                  localTraceList[PublishTraceType.AfterPull][
-                    localTraceList[PublishTraceType.AfterPull].length - 1
-                  ].updateTime,
-                  localTraceList[PublishTraceType.AfterPull][0].insertTime
-                )
+                localTraceList[PublishTraceType.AfterPull][
+                  localTraceList[PublishTraceType.AfterPull].length - 1
+                ].updateTime
               }}
             </span>
-            <span
-              v-if="
-                !localTraceList[PublishTraceType.AfterPull]
-                  .map((localTrace) => localTrace.state)
-                  .includes(0)
-              "
-              class="icon-success"
-            ></span>
-            <span v-else class="icon-fail"></span>
-          </el-row>
-          <div
-            v-for="(trace, traceKey) in localTraceList[
-              PublishTraceType.AfterPull
-            ]"
-            :key="traceKey"
-          >
-            <el-divider
-              v-if="traceKey !== 0"
-              border-style="dashed"
-              style="margin: 0"
-            />
-            <el-row
-              v-if="trace.step && trace.step !== ''"
-              style="margin-top: 5px"
+          </div>
+          <div class="step-body">
+            <div
+              v-for="(trace, traceKey) in localTraceList[
+                PublishTraceType.AfterPull
+              ]"
+              :key="trace.id || traceKey"
+              class="sub-step"
             >
-              Step: {{ trace.step }}
-            </el-row>
-            <el-row> Time: {{ trace.updateTime }} </el-row>
-            <el-row style="width: 100%">
-              <div>Script:</div>
-              <pre style="white-space: pre-line">
-            {{ trace.script }}
-            </pre
+              <div v-if="trace.step" class="sub-step-header">
+                <span class="sub-step-name">{{ trace.step }}</span>
+                <span class="step-time">{{ trace.updateTime }}</span>
+              </div>
+              <div
+                v-loading="traceDetail[trace.id] === ''"
+                class="log-terminal"
+                :class="{ 'is-error': trace.state === 0 }"
               >
-            </el-row>
-            <div v-loading="traceDetail[trace.id] === ''" style="margin: 5px 0">
-              <span>[goploy ~]#</span>
-              <el-button
-                v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                type="primary"
-                link
-                @click="getPublishTraceDetail(trace)"
-              >
-                {{ $t('deployPage.showDetail') }}
-              </el-button>
-              <span v-else style="white-space: pre-line; padding: 5px 0">
-                {{ traceDetail[trace.id] }}
-              </span>
+                <div class="log-terminal-bar">
+                  <span>$ Script</span>
+                  <button
+                    type="button"
+                    class="log-copy-btn"
+                    :title="$t('deployPage.copyLog')"
+                    @click="copyTraceLog(trace, trace.script)"
+                  >
+                    <el-icon :size="12"><CopyDocument /></el-icon>
+                  </button>
+                </div>
+                <pre v-if="trace.script" class="log-terminal-cmd">{{
+                  trace.script.trim()
+                }}</pre>
+                <div class="log-terminal-out-wrap">
+                  <span class="log-prompt">[goploy ~]#</span>
+                  <el-button
+                    v-if="trace.state === 1 && !(trace.id in traceDetail)"
+                    type="primary"
+                    link
+                    size="small"
+                    @click="getPublishTraceDetail(trace)"
+                  >
+                    {{ $t('deployPage.showDetail') }}
+                  </el-button>
+                  <pre
+                    v-else-if="traceDetail[trace.id]"
+                    class="log-terminal-output"
+                    :class="{ 'is-error': trace.state === 0 }"
+                    >{{ traceDetail[trace.id] }}</pre
+                  >
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <el-tabs v-model="activeRomoteTracePane" style="width: 100%">
-          <el-tab-pane
-            v-for="(item, serverName) in remoteTraceList"
-            :key="serverName"
-            :label="serverName"
-            :name="serverName"
-          >
-            <div v-for="(traceList, key) in item" :key="key">
-              <template v-if="Number(key) === PublishTraceType.BeforeDeploy">
-                <el-row style="margin: 5px 0" class="project-title">
-                  <span style="margin-right: 5px">
-                    Before deploy
-                    {{
-                      getTimeDiff(
-                        traceList[traceList.length - 1].updateTime,
-                        traceList[0].insertTime
-                      )
-                    }}
-                  </span>
+
+        <!-- Remote servers stages -->
+        <div
+          v-if="Object.keys(remoteTraceList).length > 0"
+          class="remote-tabs-wrap"
+        >
+          <el-tabs v-model="activeRomoteTracePane" class="remote-tabs">
+            <el-tab-pane
+              v-for="(item, serverName) in remoteTraceList"
+              :key="serverName"
+              :name="serverName"
+            >
+              <template #label>
+                <span class="server-tab-label">
                   <span
-                    v-if="!traceList.map((trace) => trace.state).includes(0)"
-                    class="icon-success"
-                  ></span>
-                  <span v-else class="icon-fail"></span>
-                </el-row>
-                <div v-for="(trace, traceKey) in traceList" :key="traceKey">
-                  <el-divider
-                    v-if="traceKey !== 0"
-                    border-style="dashed"
-                    style="margin: 0"
+                    class="server-tab-dot"
+                    :class="isServerSuccess(item) ? 'is-success' : 'is-fail'"
                   />
-                  <el-row
-                    v-if="trace.step && trace.step !== ''"
-                    style="margin-top: 5px"
-                  >
-                    Step: {{ trace.step }}
-                  </el-row>
-                  <el-row style="margin: 5px 0">
-                    Time: {{ trace.updateTime }}
-                  </el-row>
-                  <el-row>
-                    Script:
-                    <pre style="white-space: pre-line">{{ trace.script }}</pre>
-                  </el-row>
-                  <div v-loading="traceDetail[trace.id] === ''">
-                    <span style="padding: 5px 0">[goploy ~]#</span>
-                    <el-button
-                      v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                      type="primary"
-                      link
-                      @click="getPublishTraceDetail(trace)"
-                    >
-                      {{ $t('deployPage.showDetail') }}
-                    </el-button>
-                    <div v-else style="white-space: pre-line; padding: 5px 0">
-                      {{ traceDetail[trace.id] }}
-                    </div>
-                  </div>
-                </div>
+                  <span>{{ serverName }}</span>
+                </span>
               </template>
-              <template v-else-if="Number(key) === PublishTraceType.Deploy">
-                <el-row style="margin: 5px 0" class="project-title">
-                  <span style="margin-right: 5px; text-transform: capitalize">
-                    {{ projectRow.transferType }}
-                    {{
-                      getTimeDiff(
-                        traceList[traceList.length - 1].updateTime,
-                        traceList[0].insertTime
-                      )
-                    }}
-                  </span>
-                  <span
-                    v-if="!traceList.map((trace) => trace.state).includes(0)"
-                    class="icon-success"
-                  ></span>
-                  <span v-else class="icon-fail"></span>
-                </el-row>
-                <div v-for="(trace, traceKey) in traceList" :key="traceKey">
-                  <el-row style="margin: 5px 0">
-                    Time: {{ trace.updateTime }}
-                  </el-row>
-                  <el-row>Command: {{ trace.command }}</el-row>
-                  <div v-loading="traceDetail[trace.id] === ''">
-                    <span style="padding: 5px 0">[goploy ~]#</span>
-                    <el-button
-                      v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                      type="primary"
-                      link
-                      @click="getPublishTraceDetail(trace)"
-                    >
-                      {{ $t('deployPage.showDetail') }}
-                    </el-button>
-                    <div v-else style="white-space: pre-line; padding: 5px 0">
-                      {{ traceDetail[trace.id] }}
-                    </div>
-                  </div>
-                </div>
-              </template>
-              <template
-                v-else-if="Number(key) === PublishTraceType.AfterDeploy"
-              >
-                <el-row style="margin: 5px 0" class="project-title">
-                  <span style="margin-right: 5px">
-                    After deploy
-                    {{
-                      getTimeDiff(
-                        traceList[traceList.length - 1].updateTime,
-                        traceList[0].insertTime
-                      )
-                    }}
-                  </span>
-                  <span
-                    v-if="!traceList.map((trace) => trace.state).includes(0)"
-                    class="icon-success"
-                  ></span>
-                  <span v-else class="icon-fail"></span>
-                </el-row>
-                <div v-for="(trace, traceKey) in traceList" :key="traceKey">
-                  <el-divider
-                    v-if="traceKey !== 0"
-                    border-style="dashed"
-                    style="margin: 0"
-                  />
-                  <el-row
-                    v-if="trace.step && trace.step !== ''"
-                    style="margin-top: 5px"
-                  >
-                    Step: {{ trace.step }}
-                  </el-row>
-                  <el-row style="margin: 5px 0">
-                    Time: {{ trace.updateTime }}
-                  </el-row>
-                  <el-row>
-                    Script:
-                    <pre style="white-space: pre-line">
-                      {{ trace.script }}
-                    </pre>
-                  </el-row>
+
+              <div class="server-stage-list">
+                <div v-for="(traceList, key) in item" :key="key">
                   <div
-                    v-loading="traceDetail[trace.id] === ''"
-                    style="margin: 5px 0"
+                    v-if="Number(key) === PublishTraceType.BeforeDeploy"
+                    class="step-card"
                   >
-                    <span>[goploy ~]#</span>
-                    <el-button
-                      v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                      type="primary"
-                      link
-                      @click="getPublishTraceDetail(trace)"
-                    >
-                      {{ $t('deployPage.showDetail') }}
-                    </el-button>
-                    <div v-else style="white-space: pre-line; padding: 5px 0">
-                      {{ traceDetail[trace.id] }}
+                    <div class="step-header">
+                      <div class="step-header-left">
+                        <span
+                          class="step-badge"
+                          :class="
+                            isStageSuccess(traceList) ? 'is-success' : 'is-fail'
+                          "
+                        >
+                          {{ isStageSuccess(traceList) ? '✓' : '✕' }}
+                        </span>
+                        <span class="step-title">Before Deploy</span>
+                        <span class="step-duration">
+                          {{ getStageDuration(traceList) }}
+                        </span>
+                      </div>
+                      <span class="step-time">
+                        {{ traceList[traceList.length - 1].updateTime }}
+                      </span>
+                    </div>
+                    <div class="step-body">
+                      <div
+                        v-for="(trace, traceKey) in traceList"
+                        :key="trace.id || traceKey"
+                        class="sub-step"
+                      >
+                        <div v-if="trace.step" class="sub-step-header">
+                          <span class="sub-step-name">{{ trace.step }}</span>
+                          <span class="step-time">{{ trace.updateTime }}</span>
+                        </div>
+                        <div
+                          v-loading="traceDetail[trace.id] === ''"
+                          class="log-terminal"
+                          :class="{ 'is-error': trace.state === 0 }"
+                        >
+                          <div class="log-terminal-bar">
+                            <span>$ Script</span>
+                            <button
+                              type="button"
+                              class="log-copy-btn"
+                              :title="$t('deployPage.copyLog')"
+                              @click="copyTraceLog(trace, trace.script)"
+                            >
+                              <el-icon :size="12"><CopyDocument /></el-icon>
+                            </button>
+                          </div>
+                          <pre v-if="trace.script" class="log-terminal-cmd">{{
+                            trace.script.trim()
+                          }}</pre>
+                          <div class="log-terminal-out-wrap">
+                            <span class="log-prompt">[goploy ~]#</span>
+                            <el-button
+                              v-if="
+                                trace.state === 1 && !(trace.id in traceDetail)
+                              "
+                              type="primary"
+                              link
+                              size="small"
+                              @click="getPublishTraceDetail(trace)"
+                            >
+                              {{ $t('deployPage.showDetail') }}
+                            </el-button>
+                            <pre
+                              v-else-if="traceDetail[trace.id]"
+                              class="log-terminal-output"
+                              :class="{ 'is-error': trace.state === 0 }"
+                              >{{ traceDetail[trace.id] }}</pre
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    v-else-if="Number(key) === PublishTraceType.Deploy"
+                    class="step-card"
+                  >
+                    <div class="step-header">
+                      <div class="step-header-left">
+                        <span
+                          class="step-badge"
+                          :class="
+                            isStageSuccess(traceList) ? 'is-success' : 'is-fail'
+                          "
+                        >
+                          {{ isStageSuccess(traceList) ? '✓' : '✕' }}
+                        </span>
+                        <span class="step-title is-capitalize">
+                          {{ projectRow.transferType }}
+                        </span>
+                        <span class="step-duration">
+                          {{ getStageDuration(traceList) }}
+                        </span>
+                      </div>
+                      <span class="step-time">
+                        {{ traceList[traceList.length - 1].updateTime }}
+                      </span>
+                    </div>
+                    <div class="step-body">
+                      <div
+                        v-for="(trace, traceKey) in traceList"
+                        :key="trace.id || traceKey"
+                        class="sub-step"
+                      >
+                        <div
+                          v-loading="traceDetail[trace.id] === ''"
+                          class="log-terminal"
+                          :class="{ 'is-error': trace.state === 0 }"
+                        >
+                          <div class="log-terminal-bar">
+                            <span>$ Command</span>
+                            <button
+                              type="button"
+                              class="log-copy-btn"
+                              :title="$t('deployPage.copyLog')"
+                              @click="copyTraceLog(trace, trace.command)"
+                            >
+                              <el-icon :size="12"><CopyDocument /></el-icon>
+                            </button>
+                          </div>
+                          <pre v-if="trace.command" class="log-terminal-cmd">{{
+                            trace.command
+                          }}</pre>
+                          <div class="log-terminal-out-wrap">
+                            <span class="log-prompt">[goploy ~]#</span>
+                            <el-button
+                              v-if="
+                                trace.state === 1 && !(trace.id in traceDetail)
+                              "
+                              type="primary"
+                              link
+                              size="small"
+                              @click="getPublishTraceDetail(trace)"
+                            >
+                              {{ $t('deployPage.showDetail') }}
+                            </el-button>
+                            <pre
+                              v-else-if="traceDetail[trace.id]"
+                              class="log-terminal-output"
+                              :class="{ 'is-error': trace.state === 0 }"
+                              >{{ traceDetail[trace.id] }}</pre
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    v-else-if="Number(key) === PublishTraceType.AfterDeploy"
+                    class="step-card"
+                  >
+                    <div class="step-header">
+                      <div class="step-header-left">
+                        <span
+                          class="step-badge"
+                          :class="
+                            isStageSuccess(traceList) ? 'is-success' : 'is-fail'
+                          "
+                        >
+                          {{ isStageSuccess(traceList) ? '✓' : '✕' }}
+                        </span>
+                        <span class="step-title">After Deploy</span>
+                        <span class="step-duration">
+                          {{ getStageDuration(traceList) }}
+                        </span>
+                      </div>
+                      <span class="step-time">
+                        {{ traceList[traceList.length - 1].updateTime }}
+                      </span>
+                    </div>
+                    <div class="step-body">
+                      <div
+                        v-for="(trace, traceKey) in traceList"
+                        :key="trace.id || traceKey"
+                        class="sub-step"
+                      >
+                        <div v-if="trace.step" class="sub-step-header">
+                          <span class="sub-step-name">{{ trace.step }}</span>
+                          <span class="step-time">{{ trace.updateTime }}</span>
+                        </div>
+                        <div
+                          v-loading="traceDetail[trace.id] === ''"
+                          class="log-terminal"
+                          :class="{ 'is-error': trace.state === 0 }"
+                        >
+                          <div class="log-terminal-bar">
+                            <span>$ Script</span>
+                            <button
+                              type="button"
+                              class="log-copy-btn"
+                              :title="$t('deployPage.copyLog')"
+                              @click="copyTraceLog(trace, trace.script)"
+                            >
+                              <el-icon :size="12"><CopyDocument /></el-icon>
+                            </button>
+                          </div>
+                          <pre v-if="trace.script" class="log-terminal-cmd">{{
+                            trace.script.trim()
+                          }}</pre>
+                          <div class="log-terminal-out-wrap">
+                            <span class="log-prompt">[goploy ~]#</span>
+                            <el-button
+                              v-if="
+                                trace.state === 1 && !(trace.id in traceDetail)
+                              "
+                              type="primary"
+                              link
+                              size="small"
+                              @click="getPublishTraceDetail(trace)"
+                            >
+                              {{ $t('deployPage.showDetail') }}
+                            </el-button>
+                            <pre
+                              v-else-if="traceDetail[trace.id]"
+                              class="log-terminal-output"
+                              :class="{ 'is-error': trace.state === 0 }"
+                              >{{ traceDetail[trace.id] }}</pre
+                            >
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </template>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
+              </div>
+            </el-tab-pane>
+          </el-tabs>
+        </div>
+
+        <!-- Deploy Finish stage -->
         <div
           v-if="localTraceList[PublishTraceType.DeployFinish]"
-          style="width: 100%"
+          class="step-card"
         >
-          <el-row style="margin: 5px 0" class="project-title">
-            <span style="margin-right: 5px">
-              Deploy Finish
+          <div class="step-header">
+            <div class="step-header-left">
+              <span
+                class="step-badge"
+                :class="
+                  isStageSuccess(localTraceList[PublishTraceType.DeployFinish])
+                    ? 'is-success'
+                    : 'is-fail'
+                "
+              >
+                {{
+                  isStageSuccess(localTraceList[PublishTraceType.DeployFinish])
+                    ? '✓'
+                    : '✕'
+                }}
+              </span>
+              <span class="step-title">Deploy Finish</span>
+              <span class="step-duration">
+                {{
+                  getStageDuration(
+                    localTraceList[PublishTraceType.DeployFinish]
+                  )
+                }}
+              </span>
+            </div>
+            <span class="step-time">
               {{
-                getTimeDiff(
-                  localTraceList[PublishTraceType.DeployFinish][
-                    localTraceList[PublishTraceType.DeployFinish].length - 1
-                  ].updateTime,
-                  localTraceList[PublishTraceType.DeployFinish][0].insertTime
-                )
+                localTraceList[PublishTraceType.DeployFinish][
+                  localTraceList[PublishTraceType.DeployFinish].length - 1
+                ].updateTime
               }}
             </span>
-            <span
-              v-if="
-                !localTraceList[PublishTraceType.DeployFinish]
-                  .map((localTrace) => localTrace.state)
-                  .includes(0)
-              "
-              class="icon-success"
-            ></span>
-            <span v-else class="icon-fail"></span>
-          </el-row>
-          <div
-            v-for="(trace, traceKey) in localTraceList[
-              PublishTraceType.DeployFinish
-            ]"
-            :key="traceKey"
-          >
-            <el-row
-              v-if="trace.step && trace.step !== ''"
-              style="margin-top: 5px"
+          </div>
+          <div class="step-body">
+            <div
+              v-for="(trace, traceKey) in localTraceList[
+                PublishTraceType.DeployFinish
+              ]"
+              :key="trace.id || traceKey"
+              class="sub-step"
             >
-              Step: {{ trace.step }}
-            </el-row>
-            <el-row>
-              Time:
-              {{ trace.updateTime }}
-            </el-row>
-            <el-row style="width: 100%">
-              <div>Script:</div>
-              <pre style="white-space: pre-line">
-            {{ trace.script }}
-            </pre
+              <div v-if="trace.step" class="sub-step-header">
+                <span class="sub-step-name">{{ trace.step }}</span>
+                <span class="step-time">{{ trace.updateTime }}</span>
+              </div>
+              <div
+                v-loading="traceDetail[trace.id] === ''"
+                class="log-terminal"
+                :class="{ 'is-error': trace.state === 0 }"
               >
-            </el-row>
-            <div v-loading="traceDetail[trace.id] === ''" style="margin: 5px 0">
-              <span>[goploy ~]#</span>
-              <el-button
-                v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                type="primary"
-                link
-                @click="getPublishTraceDetail(trace)"
-              >
-                {{ $t('deployPage.showDetail') }}
-              </el-button>
-              <span v-else style="white-space: pre-line; padding: 5px 0">
-                {{ traceDetail[trace.id] }}
-              </span>
+                <div class="log-terminal-bar">
+                  <span>$ Script</span>
+                  <button
+                    type="button"
+                    class="log-copy-btn"
+                    :title="$t('deployPage.copyLog')"
+                    @click="copyTraceLog(trace, trace.script)"
+                  >
+                    <el-icon :size="12"><CopyDocument /></el-icon>
+                  </button>
+                </div>
+                <pre v-if="trace.script" class="log-terminal-cmd">{{
+                  trace.script.trim()
+                }}</pre>
+                <div class="log-terminal-out-wrap">
+                  <span class="log-prompt">[goploy ~]#</span>
+                  <el-button
+                    v-if="trace.state === 1 && !(trace.id in traceDetail)"
+                    type="primary"
+                    link
+                    size="small"
+                    @click="getPublishTraceDetail(trace)"
+                  >
+                    {{ $t('deployPage.showDetail') }}
+                  </el-button>
+                  <pre
+                    v-else-if="traceDetail[trace.id]"
+                    class="log-terminal-output"
+                    :class="{ 'is-error': trace.state === 0 }"
+                    >{{ traceDetail[trace.id] }}</pre
+                  >
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </el-row>
-    </el-row>
+      </div>
+    </div>
   </el-dialog>
 </template>
 
@@ -601,6 +821,7 @@ import {
   Close,
   Loading,
   RefreshLeft,
+  CopyDocument,
 } from '@element-plus/icons-vue'
 import RepoURL from '@/components/RepoURL/index.vue'
 import {
@@ -615,12 +836,14 @@ import {
 } from '@/api/deploy'
 import { ProjectData } from '@/api/project'
 import { NamespaceUserOption } from '@/api/namespace'
-import { empty, parseTime, getTimeDiff } from '@/utils'
-import type { ElRadioGroup, ElDatePicker } from 'element-plus'
+import { copy, empty, parseTime, getTimeDiff } from '@/utils'
+import { parseDiffLines } from './diff'
+import type { ElDatePicker } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { computed, watch, ref, reactive } from 'vue'
+import { computed, onBeforeUnmount, watch, ref, reactive } from 'vue'
 import { useAppStore } from '@/store/modules/app'
+
 const appStore = useAppStore()
 const dialogVisible = defineModel<boolean>({ default: false })
 const props = withDefaults(
@@ -635,6 +858,7 @@ const props = withDefaults(
   }
 )
 const { t } = useI18n()
+
 const shortcuts = [
   {
     text: t('lastWeek'),
@@ -664,9 +888,13 @@ const shortcuts = [
     },
   },
 ]
+
 const userOption = ref<NamespaceUserOption['datagram']['list']>([])
 watch(dialogVisible, (val) => {
   if (val === true) {
+    stopPolling()
+    localTraceList.value = {}
+    remoteTraceList.value = {}
     clearFilterParams()
     getPreviewList(props.projectRow.id)
     new NamespaceUserOption().request().then((response) => {
@@ -696,6 +924,20 @@ const localTraceList = ref<
 const remoteTraceList = ref<
   Record<string, Record<number, (PublishTraceData & PublishTraceExt)[]>>
 >({})
+
+const canRebuild = computed(
+  () =>
+    Boolean(props.onRebuilt) &&
+    (['git', 'svn'].includes(props.projectRow.repoType) ||
+      props.projectRow.symlinkPath !== '')
+)
+
+const hasAnyTrace = computed(
+  () =>
+    Object.keys(localTraceList.value).length > 0 ||
+    Object.keys(remoteTraceList.value).length > 0
+)
+
 const filterlength = computed(() => {
   let number = 0
   for (const key in filterParams) {
@@ -708,6 +950,76 @@ const filterlength = computed(() => {
   }
   return number
 })
+
+function getEnvClass(env: number) {
+  if (env === 1) return 'is-prod'
+  if (env === 2) return 'is-pre'
+  if (env === 3) return 'is-test'
+  return 'is-dev'
+}
+
+function isTraceDeploying(item: PublishTraceData & PublishTraceExt) {
+  return (
+    item.token === props.projectRow.lastPublishToken &&
+    props.projectRow.deployState === DeployState.Deploying
+  )
+}
+
+function isTraceSuccess(item: PublishTraceData & PublishTraceExt) {
+  if (
+    item.token === props.projectRow.lastPublishToken &&
+    props.projectRow.deployState === DeployState.Fail
+  ) {
+    return false
+  }
+  return item.state === 1
+}
+
+function getTraceCommitText(item: PublishTraceData & PublishTraceExt) {
+  return ['ftp', 'sftp'].includes(props.projectRow.repoType)
+    ? item.token
+    : item.commit
+}
+
+function formatTraceCommit(item: PublishTraceData & PublishTraceExt) {
+  const raw = getTraceCommitText(item)
+  if (!raw) return item.token ? item.token.substring(0, 8) : '-'
+  return raw.length > 10 ? raw.substring(0, 10) : raw
+}
+
+function formatShortTime(value: string) {
+  if (!value) return ''
+  return value.length >= 16 ? value.slice(5, 16) : value
+}
+
+function isStageSuccess(list: (PublishTraceData & PublishTraceExt)[]) {
+  return !list.some((item) => item.state === 0)
+}
+
+function getStageDuration(list: (PublishTraceData & PublishTraceExt)[]) {
+  if (!list.length) return '00:00'
+  return getTimeDiff(list[list.length - 1].updateTime, list[0].insertTime)
+}
+
+function isServerSuccess(
+  stages: Record<number, (PublishTraceData & PublishTraceExt)[]>
+) {
+  return Object.values(stages).every((list) => isStageSuccess(list))
+}
+
+function copyText(text: string) {
+  if (!text) return
+  copy(text)
+  ElMessage.success(t('deployPage.copied'))
+}
+
+function copyTraceLog(trace: PublishTraceData & PublishTraceExt, cmd?: string) {
+  const parts: string[] = []
+  if (cmd) parts.push(cmd.trim())
+  const detail = traceDetail.value[trace.id]
+  if (detail) parts.push(detail)
+  copyText(parts.join('\n'))
+}
 
 const clearFilterParams = () => {
   filterParams.userId = ''
@@ -748,7 +1060,7 @@ const getPreviewList = (projectId: number) => {
     .request()
     .then((response) => {
       gitTraceList.value = response.data.list.map((item) => {
-        let element = item as PublishTraceData & PublishTraceExt
+        const element = item as PublishTraceData & PublishTraceExt
         element.commit = element.ext.replaceAll('"', '')
         return element
       })
@@ -778,10 +1090,28 @@ const handlePageChange = (page: number) => {
 
 const traceLoading = ref(false)
 const activeRomoteTracePane = ref('')
-let timeout: ReturnType<typeof setInterval>
-function getPublishTrace(publishToken: string) {
-  traceLoading.value = !timeout
-  new DeployTrace({ lastPublishToken: publishToken })
+let timeout: ReturnType<typeof setInterval> | undefined
+
+function stopPolling() {
+  if (timeout !== undefined) {
+    clearInterval(timeout)
+    timeout = undefined
+  }
+}
+
+onBeforeUnmount(() => {
+  stopPolling()
+})
+
+function selectTrace(token: string) {
+  if (publishToken.value === token) return
+  publishToken.value = token
+  getPublishTrace(token)
+}
+
+function getPublishTrace(token: string) {
+  traceLoading.value = timeout === undefined
+  new DeployTrace({ lastPublishToken: token })
     .request()
     .then((response) => {
       const publishTraceList = response.data.list.map((element) => {
@@ -826,20 +1156,23 @@ function getPublishTrace(publishToken: string) {
           remoteTraceList.value[trace.serverName][trace.type].push(trace)
         }
       }
-      activeRomoteTracePane.value = Object.keys(remoteTraceList.value)[0]
-      if (props.projectRow.lastPublishToken === publishToken) {
+      const servers = Object.keys(remoteTraceList.value)
+      if (!servers.includes(activeRomoteTracePane.value)) {
+        activeRomoteTracePane.value = servers[0] || ''
+      }
+      if (props.projectRow.lastPublishToken === token) {
         if (
           props.projectRow.deployState === DeployState.Deploying &&
-          !timeout
+          timeout === undefined
         ) {
           timeout = setInterval(() => {
-            getPublishTrace(publishToken)
+            getPublishTrace(token)
           }, 1000)
         } else if (props.projectRow.deployState !== DeployState.Deploying) {
-          clearInterval(timeout)
+          stopPolling()
         }
       } else {
-        clearInterval(timeout)
+        stopPolling()
       }
     })
     .finally(() => {
@@ -849,14 +1182,7 @@ function getPublishTrace(publishToken: string) {
 
 const onClose = () => {
   filterInpurtVisible.value = false
-  clearInterval(timeout)
-}
-
-const handleTraceChange: InstanceType<typeof ElRadioGroup>['onChange'] = (
-  lastPublishToken
-) => {
-  publishToken.value = lastPublishToken as string
-  getPublishTrace(publishToken.value)
+  stopPolling()
 }
 
 const getPublishTraceDetail = (data: PublishTraceData) => {
@@ -871,7 +1197,9 @@ const getPublishTraceDetail = (data: PublishTraceData) => {
 
 const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   ElMessageBox.confirm(
-    t('deployPage.publishCommitTips', { commit: data.commit }),
+    t('deployPage.publishCommitTips', {
+      commit: data.commit || data.token,
+    }),
     t('tips'),
     {
       confirmButtonText: t('confirm'),
@@ -891,89 +1219,514 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
           }
           dialogVisible.value = false
         })
+        .finally(() => {
+          filterloading.value = false
+        })
     })
-    .catch(() => {
-      ElMessage.info('Cancel')
-    })
+    .catch(() => {})
 }
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/mixin.scss' as *;
-.publish {
-  &-filter-label {
-    width: 80px;
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  &-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
   }
-  &-preview {
-    display: flex;
+  &-sep {
+    color: var(--el-text-color-placeholder);
+  }
+  &-project {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-regular);
+  }
+}
+
+.env-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  &.is-prod {
+    color: var(--el-color-danger);
+    background-color: var(--el-color-danger-light-9);
+  }
+  &.is-pre {
+    color: var(--el-color-warning);
+    background-color: var(--el-color-warning-light-9);
+  }
+  &.is-test {
+    color: var(--el-color-primary);
+    background-color: var(--el-color-primary-light-9);
+  }
+  &.is-dev {
+    color: var(--el-text-color-secondary);
+    background-color: var(--el-fill-color);
+  }
+}
+
+.detail-layout {
+  display: flex;
+  gap: 16px;
+  height: 560px;
+  &.is-mobile {
     flex-direction: column;
-  }
-  &-commit {
-    margin-right: 5px;
-    width: 279px;
-    flex: 1;
-    :deep(.el-radio__label) {
+    height: auto;
+    .publish-preview {
       width: 100%;
+      padding-right: 0;
+      border-right: none;
+      border-bottom: 1px solid var(--el-border-color-lighter);
+      padding-bottom: 12px;
     }
   }
-  &-commit-id {
-    flex: 1;
+}
+
+.publish-preview {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  flex-shrink: 0;
+  padding-right: 16px;
+  border-right: 1px solid var(--el-border-color-lighter);
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filter-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.filter-popover-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.publish-filter-label {
+  width: 76px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.filter-popover-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+  @include scrollBar();
+}
+
+.history-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--el-border-color-lighter);
+  background-color: var(--el-bg-color);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+  &:hover {
+    background-color: var(--el-fill-color-light);
+    border-color: var(--el-border-color);
+    .history-rebuild-btn {
+      opacity: 1;
+    }
+  }
+  &.is-selected {
+    background-color: var(--el-color-primary-light-9);
+    border-color: var(--el-color-primary-light-5);
+    .history-rebuild-btn {
+      opacity: 1;
+    }
+  }
+  &-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  &-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     min-width: 0;
-    width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+  &-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  &-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    padding-left: 14px;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.history-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  &.is-success {
+    background-color: var(--el-color-success);
+  }
+  &.is-fail {
+    background-color: var(--el-color-danger);
+  }
+}
+
+.history-status-icon {
+  font-size: 13px;
+  color: var(--el-color-warning);
+  flex-shrink: 0;
+}
+
+.history-commit {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-duration {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+}
+
+.history-rebuild-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+  &:hover {
+    background-color: var(--el-color-danger-light-9);
+    color: var(--el-color-danger);
+  }
+}
+
+.history-publisher {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-time {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  flex-shrink: 0;
+}
+
+.preview-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--el-border-color-extra-light);
+  margin-top: 8px;
+}
+
+.project-detail {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 4px;
+  @include scrollBar();
+}
+
+.step-card {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  background-color: var(--el-bg-color);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background-color: var(--el-fill-color-lighter);
+  border-bottom: 1px solid var(--el-border-color-extra-light);
+  &-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  &.is-success {
+    color: var(--el-color-success);
+    background-color: var(--el-color-success-light-9);
+  }
+  &.is-fail {
+    color: var(--el-color-danger);
+    background-color: var(--el-color-danger-light-9);
+  }
+}
+
+.step-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  &.is-capitalize {
+    text-transform: capitalize;
+  }
+}
+
+.step-duration {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
+}
+
+.step-time {
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.step-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.git-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.git-meta-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  &.is-full {
+    grid-column: 1 / -1;
+  }
+}
+
+.git-meta-label {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.git-meta-value {
+  color: var(--el-text-color-primary);
+  word-break: break-all;
+  &.is-mono {
+    font-family: Consolas, Menlo, Monaco, monospace;
+    font-size: 12px;
+  }
+}
+
+.sub-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  &-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
   }
   &-name {
-    width: 60px;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 600;
+    color: var(--el-text-color-regular);
   }
 }
 
-.icon-success {
-  color: #67c23a;
-  font-size: 15px;
-  font-weight: 500;
-  &::before {
-    content: '\2713';
+.log-terminal {
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #121921;
+  border: 1px solid #243240;
+  font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, Menlo, Monaco,
+    monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #dce4ee;
+  &.is-error {
+    border-color: rgba(245, 108, 108, 0.45);
   }
-}
-
-.icon-fail {
-  color: #f56c6c;
-  font-size: 15px;
-  font-weight: 500;
-  &::before {
-    content: '\2717';
-  }
-}
-.project {
-  &-detail {
-    padding: 0 10px;
-    align-content: flex-start;
-    height: 490px;
-    overflow-y: auto;
-    @include scrollBar();
-  }
-  &-title {
+  &-bar {
     display: flex;
-    flex-direction: row;
-    width: 100%;
-    &:before,
-    &:after {
-      content: '';
-      flex: 1 1;
-      border-bottom: 1px solid;
-      margin: auto;
-    }
-    &:before {
-      margin-right: 10px;
-    }
-    &:after {
-      margin-left: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background-color: #0d1218;
+    border-bottom: 1px solid #1e2a36;
+    font-size: 11px;
+    color: #8c99a6;
+  }
+  &-cmd {
+    margin: 0;
+    padding: 8px 12px;
+    color: #79bbff;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border-bottom: 1px dashed #243240;
+  }
+  > .log-terminal-output {
+    margin: 0;
+    padding: 8px 12px;
+  }
+  &-out-wrap {
+    padding: 8px 12px;
+  }
+  &-output {
+    margin: 4px 0 0;
+    padding: 0;
+    color: #dce4ee;
+    white-space: pre-wrap;
+    word-break: break-all;
+    &.is-error {
+      color: #f87171;
     }
   }
+}
+
+.log-prompt {
+  color: #67c23a;
+  margin-right: 8px;
+  user-select: none;
+}
+
+.diff-add {
+  color: #4ade80;
+}
+
+.diff-del {
+  color: #f87171;
+}
+
+.diff-hunk {
+  color: #79bbff;
+}
+
+.log-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #8c99a6;
+  cursor: pointer;
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #f0f4f8;
+  }
+}
+
+.remote-tabs-wrap {
+  flex-shrink: 0;
+}
+
+.remote-tabs {
+  :deep(.el-tabs__header) {
+    margin-bottom: 10px;
+  }
+}
+
+.server-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.server-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  &.is-success {
+    background-color: var(--el-color-success);
+  }
+  &.is-fail {
+    background-color: var(--el-color-danger);
+  }
+}
+
+.server-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 </style>

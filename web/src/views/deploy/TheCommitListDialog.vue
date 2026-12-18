@@ -1,17 +1,30 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="Commit"
     :fullscreen="appStore.isMobile"
-    :show-close="false"
     :close-on-press-escape="false"
     :close-on-click-modal="false"
-    class="commit-dialog"
+    :before-close="handleBeforeClose"
   >
-    <el-row justify="end" @change="handleChangeType">
-      <el-radio-group v-model="type" style="margin-bottom: 10px">
-        <el-radio-button :label="types.commit" :value="types.commit" />
-        <el-radio-button :label="types.tag" :value="types.tag" />
+    <template #header>
+      <div class="commit-dialog-header">
+        <span class="commit-dialog-title">{{ type }}</span>
+        <template v-if="projectRow.name">
+          <span class="commit-dialog-sep">/</span>
+          <span class="commit-dialog-project">{{ projectRow.name }}</span>
+        </template>
+      </div>
+    </template>
+    <el-row justify="end">
+      <el-radio-group
+        v-model="type"
+        style="margin-bottom: 10px"
+        @change="handleChangeType"
+      >
+        <el-radio-button :value="types.commit">{{
+          types.commit
+        }}</el-radio-button>
+        <el-radio-button :value="types.tag">{{ types.tag }}</el-radio-button>
       </el-radio-group>
     </el-row>
     <el-select
@@ -20,7 +33,7 @@
       v-loading="branchLoading"
       filterable
       default-first-option
-      placeholder="please select branch"
+      :placeholder="$t('deployPage.selectBranchPlaceholder')"
       style="width: 100%; margin-bottom: 10px"
       @change="getCommitList"
     >
@@ -42,8 +55,17 @@
     >
       <el-table-column type="expand">
         <template #default="scope">
-          <div style="padding-left: 50px; white-space: pre-line">
-            {{ scope.row.diff }}
+          <div class="commit-diff-wrap">
+            <pre v-if="scope.row.diff" class="commit-diff-block"><template
+              v-for="(line, lineIdx) in parseDiffLines(scope.row.diff)"
+              :key="lineIdx"
+            ><span
+                v-for="(seg, segIdx) in line"
+                :key="segIdx"
+                :class="seg.cls"
+              >{{ seg.text }}</span
+            >{{ '\n' }}</template></pre>
+            <span v-else class="commit-diff-empty">-</span>
           </div>
         </template>
       </el-table-column>
@@ -60,11 +82,11 @@
       </el-table-column>
       <el-table-column
         prop="message"
-        width="155"
+        min-width="220"
         label="message"
         show-overflow-tooltip
       />
-      <el-table-column prop="commit" label="commit" width="290">
+      <el-table-column prop="commit" label="commit" width="100">
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -75,7 +97,12 @@
           </RepoURL>
         </template>
       </el-table-column>
-      <el-table-column prop="author" width="155" label="author" />
+      <el-table-column
+        prop="author"
+        width="130"
+        label="author"
+        show-overflow-tooltip
+      />
       <el-table-column label="time" width="160" align="center">
         <template #default="scope">
           {{ parseTime(scope.row.timestamp) }}
@@ -84,7 +111,7 @@
       <el-table-column
         prop="operation"
         :label="$t('op')"
-        width="180"
+        width="100"
         align="center"
         :fixed="appStore.isMobile ? false : 'right'"
       >
@@ -114,6 +141,7 @@ import {
 } from '@/api/repository'
 import { ProjectData } from '@/api/project'
 import { parseTime } from '@/utils'
+import { parseDiffLines } from './diff'
 import { watch, ref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 const appStore = useAppStore()
@@ -135,6 +163,7 @@ const branch = ref('')
 const tableData = ref<RepositoryCommitList['datagram']['list']>([])
 watch(dialogVisible, (val) => {
   if (val === true) {
+    type.value = types.commit
     branchLoading.value = true
     branchOption.value = []
     branch.value = ''
@@ -145,6 +174,15 @@ watch(dialogVisible, (val) => {
         branchOption.value = response.data.list.filter((element) => {
           return element.indexOf('HEAD') === -1
         })
+        const matched = branchOption.value.find(
+          (item) =>
+            item === props.projectRow.branch ||
+            item.endsWith('/' + props.projectRow.branch)
+        )
+        if (matched) {
+          branch.value = matched
+          getCommitList()
+        }
       })
       .finally(() => {
         branchLoading.value = false
@@ -189,7 +227,13 @@ function handleChangeType() {
   tableData.value = []
   if (type.value == types.tag) {
     getTagList()
+  } else if (branch.value) {
+    getCommitList()
   }
+}
+
+function handleBeforeClose() {
+  cancel()
 }
 
 function cancel() {
@@ -198,10 +242,61 @@ function cancel() {
   type.value = types.commit
 }
 </script>
-<style lang="scss">
-.commit-dialog {
-  .el-dialog__header {
-    display: none;
-  }
+<style lang="scss" scoped>
+.commit-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.commit-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.commit-dialog-sep {
+  color: var(--el-text-color-placeholder);
+}
+
+.commit-dialog-project {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+
+.commit-diff-wrap {
+  padding: 8px 16px 8px 48px;
+}
+
+.commit-diff-block {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: #121921;
+  border: 1px solid #243240;
+  font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, Menlo, Monaco,
+    monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #dce4ee;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.commit-diff-empty {
+  color: var(--el-text-color-placeholder);
+}
+
+.diff-add {
+  color: #4ade80;
+}
+
+.diff-del {
+  color: #f87171;
+}
+
+.diff-hunk {
+  color: #79bbff;
 }
 </style>

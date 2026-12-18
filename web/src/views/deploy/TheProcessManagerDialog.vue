@@ -75,41 +75,57 @@
     >
       <el-table-column type="expand">
         <template #default="scope">
-          <el-row
+          <div
             v-if="commandRes[scope.row.serverId]?.hasOwnProperty('execRes')"
-            style="padding: 8px 16px; flex-direction: column; line-height: 20px"
+            class="exec-expand"
           >
-            <el-row>
-              {{ $t('deployPage.execRes') }}:
-              <span
-                class="exec-status"
-                :class="
-                  commandRes[scope.row.serverId]?.execRes
-                    ? 'is-success'
-                    : 'is-fail'
-                "
-                style="padding-left: 5px"
+            <div
+              class="exec-log-terminal"
+              :class="{ 'is-error': !commandRes[scope.row.serverId]?.execRes }"
+            >
+              <div class="exec-log-bar">
+                <div class="exec-log-bar-left">
+                  <span
+                    class="exec-status"
+                    :class="
+                      commandRes[scope.row.serverId]?.execRes
+                        ? 'is-success'
+                        : 'is-fail'
+                    "
+                  >
+                    {{
+                      commandRes[scope.row.serverId]?.execRes
+                        ? $t('success')
+                        : $t('fail')
+                    }}
+                  </span>
+                  <span class="exec-log-time">
+                    {{ commandRes[scope.row.serverId]?.startTime }} -
+                    {{ commandRes[scope.row.serverId]?.endTime }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="exec-copy-btn"
+                  :title="$t('deployPage.copyLog')"
+                  @click="copyExecLog(scope.row.serverId)"
+                >
+                  <el-icon :size="12"><CopyDocument /></el-icon>
+                </button>
+              </div>
+              <pre
+                v-if="commandRes[scope.row.serverId]?.stdout"
+                class="exec-log-output"
+                >{{ commandRes[scope.row.serverId]?.stdout }}</pre
               >
-                {{
-                  commandRes[scope.row.serverId]?.execRes
-                    ? $t('success')
-                    : $t('fail')
-                }}
-              </span>
-            </el-row>
-            <el-row style="white-space: pre-wrap">
-              {{ $t('deployPage.execTime') }}:
-              {{ commandRes[scope.row.serverId]?.startTime }} -
-              {{ commandRes[scope.row.serverId]?.endTime }}
-            </el-row>
-            <el-row style="white-space: pre-wrap">
-              {{ commandRes[scope.row.serverId]?.stdout }}
-            </el-row>
-            <el-row style="white-space: pre-wrap">
-              {{ commandRes[scope.row.serverId]?.stderr }}
-            </el-row>
-          </el-row>
-          <el-row v-else style="padding: 0 8px"> {{ 'not run' }} </el-row>
+              <pre
+                v-if="commandRes[scope.row.serverId]?.stderr"
+                class="exec-log-output is-error"
+                >{{ commandRes[scope.row.serverId]?.stderr }}</pre
+              >
+            </div>
+          </div>
+          <div v-else class="exec-empty">not run</div>
         </template>
       </el-table-column>
       <el-table-column label="Server">
@@ -223,7 +239,14 @@
   </el-dialog>
 </template>
 <script lang="ts" setup>
-import { Edit, Delete, Plus, Paperclip } from '@element-plus/icons-vue'
+import {
+  Edit,
+  Delete,
+  Plus,
+  Paperclip,
+  CopyDocument,
+} from '@element-plus/icons-vue'
+import { copy } from '@/utils'
 import { ManageProcess } from '@/api/deploy'
 import {
   ProjectProcessData,
@@ -248,6 +271,9 @@ const { t } = useI18n()
 
 watch(dialogVisible, (val) => {
   if (val === true) {
+    for (const key of Object.keys(commandRes)) {
+      delete commandRes[key]
+    }
     getList()
   }
 })
@@ -278,13 +304,11 @@ const getList = () => {
           _pinedProjectProcessIds
         ) as number[]
         pinedProcessIds.value = pinedProjectProcessIds
-        pinedProcessOption.value = pinedProjectProcessIds.map(
-          (pinedProjectProcessId) => {
-            return processOption.value.find(
-              (e) => e.id == pinedProjectProcessId
-            )
-          }
-        ) as ProjectProcessList['datagram']['list']
+        pinedProcessOption.value = pinedProjectProcessIds
+          .map((pinedProjectProcessId) =>
+            processOption.value.find((e) => e.id == pinedProjectProcessId)
+          )
+          .filter((item): item is ProjectProcessData => Boolean(item))
       }
 
       const _processId = localStorage.getItem(
@@ -335,6 +359,14 @@ const handlePinProcessChange = () => {
 
 const commandRes = reactive<{ [key: string]: ManageProcess['datagram'] }>({})
 const commandLoading = ref(false)
+const copyExecLog = (serverId: number) => {
+  const res = commandRes[serverId]
+  if (!res) return
+  const parts = [res.stdout, res.stderr].filter(Boolean)
+  if (parts.length === 0) return
+  copy(parts.join('\n'))
+  ElMessage.success(t('deployPage.copied'))
+}
 const handleProcessCmd = (data: ProjectServerData, command: string) => {
   ElMessageBox.confirm(t('deployPage.execTips', { command }), t('tips'), {
     confirmButtonText: t('confirm'),
@@ -387,6 +419,11 @@ watch(
 function handleAdd() {
   processVisible.value = true
   formData.value.id = 0
+  formData.value.name = ''
+  formData.value.status = ''
+  formData.value.start = ''
+  formData.value.stop = ''
+  formData.value.restart = ''
 }
 function handleEdit(data: ProjectProcessData) {
   processVisible.value = true
@@ -407,7 +444,6 @@ function handleDelete(id: number) {
       new ProjectProcessDelete({ id }).request().then(() => {
         ElMessage.success('Success')
         const foundIdPos = pinedProcessIds.value.indexOf(id)
-        console.log(foundIdPos)
         if (foundIdPos > -1) {
           pinedProcessIds.value.splice(foundIdPos, 1)
           localStorage.setItem(
@@ -487,12 +523,87 @@ function edit() {
 }
 </script>
 <style lang="scss" scoped>
+.exec-expand {
+  padding: 8px 16px;
+}
+
+.exec-empty {
+  padding: 8px 16px;
+  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+}
+
+.exec-log-terminal {
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #121921;
+  border: 1px solid #243240;
+  font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, Menlo, Monaco,
+    monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #dce4ee;
+  &.is-error {
+    border-color: rgba(245, 108, 108, 0.45);
+  }
+}
+
+.exec-log-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background-color: #0d1218;
+  border-bottom: 1px solid #1e2a36;
+  font-size: 11px;
+  &-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.exec-log-time {
+  color: #8c99a6;
+}
+
+.exec-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #8c99a6;
+  cursor: pointer;
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #f0f4f8;
+  }
+}
+
+.exec-log-output {
+  margin: 0;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #dce4ee;
+  &.is-error {
+    color: #f87171;
+  }
+}
+
 .exec-status {
+  font-weight: 600;
   &.is-success {
-    color: var(--el-color-success);
+    color: #4ade80;
   }
   &.is-fail {
-    color: var(--el-color-danger);
+    color: #f87171;
   }
 }
 </style>
