@@ -30,7 +30,7 @@
       <el-row class="nav-path" style="flex: 1">
         <el-input
           v-model="dir"
-          placeholder="Please input absolute path"
+          :placeholder="$t('projectPage.pleaseInputAbsolutePath')"
           class="input-with-select"
           @keyup.enter="dirOpen(dir)"
         >
@@ -76,7 +76,7 @@
         </el-dropdown>
         <el-input
           v-model="input"
-          placeholder="Filter file"
+          :placeholder="$t('filterFile')"
           style="flex: 1"
           @input="filterFile"
         />

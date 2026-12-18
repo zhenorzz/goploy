@@ -5,7 +5,7 @@
         <el-input
           v-model="searchProject.projectName"
           style="width: 200px"
-          placeholder="Filter the project name"
+          :placeholder="$t('filterProjectName')"
         />
         <el-select
           v-model="searchProject.label"
@@ -15,7 +15,7 @@
           clearable
           collapse-tags
           collapse-tags-tooltip
-          placeholder="Filter the project label"
+          :placeholder="$t('projectPage.filterProjectLabel')"
         >
           <el-option
             v-for="item in labelList"
@@ -29,13 +29,14 @@
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddProject]"
           @click="handleAdd"
         />
@@ -122,32 +123,28 @@
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditProject]"
               @click="handleEdit(scope.row)"
             />
             <Button
-              color="#626aef"
+              type="info"
               :icon="Files"
-              :dark="isDark"
+              :tooltip="$t('file')"
               :permissions="[pms.ManageRepository]"
               @click="handleShowFiles(scope.row)"
             />
-            <el-tooltip
-              class="item"
-              effect="dark"
-              content="Copy"
-              placement="bottom"
-            >
-              <Button
-                type="info"
-                :icon="DocumentCopy"
-                :permissions="[pms.AddProject]"
-                @click="handleCopy(scope.row)"
-              />
-            </el-tooltip>
+            <Button
+              type="info"
+              :icon="DocumentCopy"
+              :tooltip="$t('copy')"
+              :permissions="[pms.AddProject]"
+              @click="handleCopy(scope.row)"
+            />
             <Button
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[pms.DeleteProject]"
               @click="handleRemove(scope.row)"
             />
@@ -178,6 +175,7 @@
         :model="formData"
         label-width="120px"
         :label-position="appStore.isMobile ? 'top' : 'right'"
+        @submit.prevent
       >
         <el-tabs v-model="formProps.tab">
           <el-tab-pane name="base">
@@ -190,7 +188,11 @@
               :label="$t('name')"
               prop="name"
               :rules="[
-                { required: true, message: 'Name required', trigger: ['blur'] },
+                {
+                  required: true,
+                  message: $t('requiredTips', { field: $t('name') }),
+                  trigger: ['blur'],
+                },
               ]"
             >
               <el-input
@@ -205,7 +207,9 @@
               :rules="[
                 {
                   required: formData.repoType !== 'empty',
-                  message: 'Repository url required',
+                  message: $t('requiredTips', {
+                    field: $t('projectPage.repositoryUrl'),
+                  }),
                   trigger: ['blur'],
                 },
               ]"
@@ -240,7 +244,7 @@
                   v-model.trim="formData.url"
                   style="flex: 1"
                   autocomplete="off"
-                  placeholder="repository url"
+                  :placeholder="$t('projectPage.repositoryUrl')"
                   @change="formProps.branch = []"
                 />
                 <el-button
@@ -257,7 +261,11 @@
               :label="$t('projectPath')"
               prop="path"
               :rules="[
-                { required: true, message: 'Path required', trigger: ['blur'] },
+                {
+                  required: true,
+                  message: $t('requiredTips', { field: $t('projectPath') }),
+                  trigger: ['blur'],
+                },
               ]"
             >
               <el-input
@@ -273,7 +281,7 @@
               :rules="[
                 {
                   required: true,
-                  message: 'Environment required',
+                  message: $t('requiredTips', { field: $t('environment') }),
                   trigger: ['blur'],
                 },
               ]"
@@ -291,7 +299,7 @@
               :rules="[
                 {
                   required: true,
-                  message: 'Branch required',
+                  message: $t('requiredTips', { field: $t('branch') }),
                   trigger: ['blur'],
                 },
               ]"
@@ -472,7 +480,7 @@
             </el-form-item>
             <el-form-item
               v-show="formData.review"
-              label="URL"
+              :label="$t('projectPage.url')"
               label-width="60px"
             >
               <el-input
@@ -513,7 +521,10 @@
             <el-row style="margin: 0 10px 18px; white-space: pre-line">
               {{ $t('projectPage.symlinkHeaderTips') }}
             </el-row>
-            <el-form-item label="Symlink" label-width="120px">
+            <el-form-item
+              :label="$t('projectPage.symlink')"
+              label-width="120px"
+            >
               <el-radio-group
                 v-model="formProps.symlink"
                 @change="handleSymlink"
@@ -526,7 +537,7 @@
             </el-form-item>
             <el-form-item
               v-show="formProps.symlink"
-              label="Backup number"
+              :label="$t('projectPage.backupNumber')"
               label-width="120px"
             >
               <el-input-number
@@ -536,7 +547,7 @@
             </el-form-item>
             <el-form-item
               v-show="formProps.symlink"
-              label="Directory"
+              :label="$t('directory')"
               prop="symlink_path"
               label-width="120px"
             >
@@ -557,616 +568,270 @@
           </el-tab-pane>
           <el-tab-pane name="afterPullScript">
             <template #label>
-              <span style="vertical-align: middle; padding-right: 4px">
-                {{ $t('projectPage.afterPullScriptLabel') }}
+              <span class="tab-label-with-help">
+                <span>{{ $t('projectPage.afterPullScriptLabel') }}</span>
+                <el-tooltip class="item" effect="dark" placement="bottom">
+                  <template #content>
+                    <div style="white-space: pre-line">
+                      {{ $t('projectPage.afterPullScriptTips') }}
+                    </div>
+                  </template>
+                  <el-icon class="tab-help-icon" :size="14">
+                    <question-filled />
+                  </el-icon>
+                </el-tooltip>
               </span>
-              <el-tooltip class="item" effect="dark" placement="bottom">
-                <template #content>
-                  <div style="white-space: pre-line">
-                    {{ $t('projectPage.afterPullScriptTips') }}
-                  </div>
-                </template>
-                <el-icon style="vertical-align: middle" :size="16">
-                  <question-filled />
-                </el-icon>
-              </el-tooltip>
             </template>
             <el-form-item prop="afterPullScript" label-width="0px">
-              <el-row style="width: 100%">
-                <el-select
-                  v-model="formData.script.afterPull.mode"
-                  :placeholder="
-                    $t('projectPage.scriptMode') + '(Default: bash)'
-                  "
-                  style="flex: 1"
-                  @change="
-                    (mode: string) => {
-                      handleScriptModeChange(ScriptKey.AfterPull, mode)
-                    }
-                  "
-                >
-                  <el-option
-                    v-for="(item, index) in scriptLang.Option"
-                    :key="index"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-                <el-popover
-                  placement="bottom-end"
-                  :title="$t('projectPage.predefinedVar')"
-                  width="400"
-                  trigger="hover"
-                >
-                  <div>
-                    <el-row>
-                      <span>${PROJECT_ID}: </span>
-                      <span>{{
-                        formData.id > 0 ? formData.id : 'project.id'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_NAME}: </span>
-                      <span>
-                        {{
-                          formData.name !== '' ? formData.name : 'project.name'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_PATH}: </span>
-                      <span>
-                        {{
-                          formData.path !== '' ? formData.path : 'project.path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_SYMLINK_PATH}: </span>
-                      <span>
-                        {{
-                          formProps.symlink === true
-                            ? formData.symlinkPath
-                            : 'project.symlink_path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_BRANCH}: </span>
-                      <span>{{
-                        formData.branch !== ''
-                          ? formData.branch
-                          : 'project.branch'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_ENV}: </span>
-                      <span>{{
-                        formData.environment > 0
-                          ? formData.environment
-                          : 'project.environment'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_LABEL}: </span>
-                      <span>{{
-                        formData.label !== '' ? formData.label : 'project.label'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_SERVERS}: </span>
-                      <span>JSON format</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_TYPE}: </span>
-                      <span>{{
-                        formData.repoType !== ''
-                          ? formData.repoType
-                          : 'project.repoType'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_URL}: </span>
-                      <span>project.url</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_PATH}: </span>
-                      <span>project.repo_path</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PUBLISH_TOKEN}: </span>
-                      <span>project.last_publish_token</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_ID}: </span>
-                      <span>Commit ID</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_SHORT_ID}: </span>
-                      <span>Commit ID (6 char)</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_BRANCH}: </span>
-                      <span>Commit branch</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_TAG}: </span>
-                      <span>Commit tag</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_AUTHOR}: </span>
-                      <span>Commit author</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_TIMESTAMP}: </span>
-                      <span>Commit timestamp(second)</span>
-                    </el-row>
-                  </div>
-                  <template #reference>
-                    <el-button>
-                      {{ $t('projectPage.predefinedVar') }}
-                    </el-button>
-                  </template>
-                </el-popover>
-              </el-row>
-            </el-form-item>
-            <el-form-item prop="afterPullScript" label-width="0px">
-              <v-ace-editor
-                v-model:value="formData.script.afterPull.content"
+              <CodeEditor
+                v-model="formData.script.afterPull.content"
+                v-model:mode="formData.script.afterPull.mode"
                 :lang="scriptLang.getScriptLang(formData.script.afterPull.mode)"
-                :theme="isDark ? 'one_dark' : 'github'"
-                style="height: 400px; width: 100%"
-                placeholder="Already switched to project directory..."
-                :options="{
-                  newLineMode:
-                    formData.script.afterPull.mode === 'cmd'
-                      ? 'windows'
-                      : 'unix',
-                }"
+                :mode-options="scriptLang.Option"
+                :mode-placeholder="
+                  $t('projectPage.scriptMode') + '(Default: bash)'
+                "
+                :variables="afterPullVariables"
+                :placeholder="$t('projectPage.switchedToProjectDir')"
+                :new-line-mode="
+                  formData.script.afterPull.mode === 'cmd' ? 'windows' : 'unix'
+                "
+                @mode-change="
+                  (mode: string) =>
+                    handleScriptModeChange(ScriptKey.AfterPull, mode)
+                "
               />
             </el-form-item>
           </el-tab-pane>
           <el-tab-pane name="afterDeployScript">
             <template #label>
-              <span style="vertical-align: middle; padding-right: 4px">
-                {{ $t('projectPage.afterDeployScriptLabel') }}
+              <span class="tab-label-with-help">
+                <span>{{ $t('projectPage.afterDeployScriptLabel') }}</span>
+                <el-tooltip class="item" effect="dark" placement="bottom">
+                  <template #content>
+                    <div style="white-space: pre-line">
+                      {{ $t('projectPage.afterDeployScriptTips') }}
+                    </div>
+                  </template>
+                  <el-icon class="tab-help-icon" :size="14">
+                    <question-filled />
+                  </el-icon>
+                </el-tooltip>
               </span>
-              <el-tooltip class="item" effect="dark" placement="bottom">
-                <template #content>
-                  <div style="white-space: pre-line">
-                    {{ $t('projectPage.afterDeployScriptTips') }}
-                  </div>
-                </template>
-                <el-icon style="vertical-align: middle" :size="16">
-                  <question-filled />
-                </el-icon>
-              </el-tooltip>
             </template>
             <el-form-item prop="afterDeployScript" label-width="0px">
-              <el-row style="width: 100%">
-                <el-select
-                  v-model="formData.script.afterDeploy.mode"
-                  :placeholder="
-                    $t('projectPage.scriptMode') + '(Default: bash)'
-                  "
-                  style="flex: 1"
-                  @change="
-                    (mode: string) => {
-                      handleScriptModeChange(ScriptKey.AfterDeploy, mode)
-                    }
-                  "
-                >
-                  <el-option
-                    v-for="(item, index) in scriptLang.Option"
-                    :key="index"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-                <el-popover
-                  placement="bottom-end"
-                  :title="$t('projectPage.predefinedVar')"
-                  width="400"
-                  trigger="hover"
-                >
-                  <div>
-                    <el-row>
-                      <span>${PROJECT_ID}: </span>
-                      <span>{{
-                        formData.id > 0 ? formData.id : 'project.id'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_NAME}: </span>
-                      <span>
-                        {{
-                          formData.name !== '' ? formData.name : 'project.name'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_PATH}: </span>
-                      <span>
-                        {{
-                          formData.path !== '' ? formData.path : 'project.path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_SYMLINK_PATH}: </span>
-                      <span>
-                        {{
-                          formProps.symlink === true
-                            ? formData.symlinkPath
-                            : 'project.symlink_path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_BRANCH}: </span>
-                      <span>{{
-                        formData.branch !== ''
-                          ? formData.branch
-                          : 'project.branch'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_ENV}: </span>
-                      <span>{{
-                        formData.environment > 0
-                          ? formData.environment
-                          : 'project.environment'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_LABEL}: </span>
-                      <span>{{
-                        formData.label !== '' ? formData.label : 'project.label'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_TYPE}: </span>
-                      <span>{{
-                        formData.repoType !== ''
-                          ? formData.repoType
-                          : 'project.repoType'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_URL}: </span>
-                      <span>project.url</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_PATH}: </span>
-                      <span>project.repo_path</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PUBLISH_TOKEN}: </span>
-                      <span>project.last_publish_token</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_TOTAL_NUMBER}: </span>
-                      <span>{{
-                        formData.serverIds.length > 0
-                          ? formData.serverIds.length
-                          : 'server.total.number'
-                      }}</span>
-                    </el-row>
-                    <el-row v-if="formData.deployServerMode === 'serial'">
-                      <span>${SERVER_SERIAL_NUMBER}: </span>
-                      <span>start from 1</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_ID}: </span>
-                      <span>server.id</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_NAME}: </span>
-                      <span>server.name</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_IP}: </span>
-                      <span>server.ip</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_PORT}: </span>
-                      <span>server.port</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_OWNER}: </span>
-                      <span>server.owner</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_PASSWORD}: </span>
-                      <span>server.password</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_PATH}: </span>
-                      <span>server.path</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_JUMP_IP}: </span>
-                      <span>server.jump_ip</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_JUMP_PORT}: </span>
-                      <span>server.jump_port</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_JUMP_OWNER}: </span>
-                      <span>server.jump_owner</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_JUMP_PASSWORD}: </span>
-                      <span>server.jump_password</span>
-                    </el-row>
-                    <el-row>
-                      <span>${SERVER_JUMP_PATH}: </span>
-                      <span>server.jump_path</span>
-                    </el-row>
-                  </div>
-                  <template #reference>
-                    <el-button>
-                      {{ $t('projectPage.predefinedVar') }}
-                    </el-button>
-                  </template>
-                </el-popover>
-              </el-row>
-            </el-form-item>
-            <el-form-item prop="afterDeployScript" label-width="0px">
-              <v-ace-editor
-                v-model:value="formData.script.afterDeploy.content"
+              <CodeEditor
+                v-model="formData.script.afterDeploy.content"
+                v-model:mode="formData.script.afterDeploy.mode"
                 :lang="
                   scriptLang.getScriptLang(formData.script.afterDeploy.mode)
                 "
-                :theme="isDark ? 'one_dark' : 'github'"
-                style="height: 400px; width: 100%"
-                :options="{
-                  newLineMode:
-                    formData.script.afterDeploy.mode === 'cmd'
-                      ? 'windows'
-                      : 'unix',
-                }"
+                :mode-options="scriptLang.Option"
+                :mode-placeholder="
+                  $t('projectPage.scriptMode') + '(Default: bash)'
+                "
+                :variables="afterDeployVariables"
+                :new-line-mode="
+                  formData.script.afterDeploy.mode === 'cmd'
+                    ? 'windows'
+                    : 'unix'
+                "
+                @mode-change="
+                  (mode: string) =>
+                    handleScriptModeChange(ScriptKey.AfterDeploy, mode)
+                "
               />
             </el-form-item>
           </el-tab-pane>
           <el-tab-pane name="deployFinishScript">
             <template #label>
-              <span style="vertical-align: middle; padding-right: 4px">
-                {{ $t('projectPage.deployFinishScriptLabel') }}
+              <span class="tab-label-with-help">
+                <span>{{ $t('projectPage.deployFinishScriptLabel') }}</span>
+                <el-tooltip class="item" effect="dark" placement="bottom">
+                  <template #content>
+                    <div style="white-space: pre-line">
+                      {{ $t('projectPage.deployFinishScriptTips') }}
+                    </div>
+                  </template>
+                  <el-icon class="tab-help-icon" :size="14">
+                    <question-filled />
+                  </el-icon>
+                </el-tooltip>
               </span>
-              <el-tooltip class="item" effect="dark" placement="bottom">
-                <template #content>
-                  <div style="white-space: pre-line">
-                    {{ $t('projectPage.deployFinishScriptTips') }}
-                  </div>
-                </template>
-                <el-icon style="vertical-align: middle" :size="16">
-                  <question-filled />
-                </el-icon>
-              </el-tooltip>
             </template>
             <el-form-item prop="deployFinishScript" label-width="0px">
-              <el-row style="width: 100%">
-                <el-select
-                  v-model="formData.script.deployFinish.mode"
-                  :placeholder="
-                    $t('projectPage.scriptMode') + '(Default: bash)'
-                  "
-                  style="flex: 1"
-                  @change="
-                    (mode: string) => {
-                      handleScriptModeChange(ScriptKey.DeployFinish, mode)
-                    }
-                  "
-                >
-                  <el-option
-                    v-for="(item, index) in scriptLang.Option"
-                    :key="index"
-                    :label="item.label"
-                    :value="item.value"
-                  />
-                </el-select>
-                <el-popover
-                  placement="bottom-end"
-                  :title="$t('projectPage.predefinedVar')"
-                  width="400"
-                  trigger="hover"
-                >
-                  <div>
-                    <el-row>
-                      <span>${PROJECT_ID}: </span>
-                      <span>{{
-                        formData.id > 0 ? formData.id : 'project.id'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_NAME}: </span>
-                      <span>
-                        {{
-                          formData.name !== '' ? formData.name : 'project.name'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_PATH}: </span>
-                      <span>
-                        {{
-                          formData.path !== '' ? formData.path : 'project.path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_SYMLINK_PATH}: </span>
-                      <span>
-                        {{
-                          formProps.symlink === true
-                            ? formData.symlinkPath
-                            : 'project.symlink_path'
-                        }}
-                      </span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_BRANCH}: </span>
-                      <span>{{
-                        formData.branch !== ''
-                          ? formData.branch
-                          : 'project.branch'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_ENV}: </span>
-                      <span>{{
-                        formData.environment > 0
-                          ? formData.environment
-                          : 'project.environment'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_LABEL}: </span>
-                      <span>{{
-                        formData.label !== '' ? formData.label : 'project.label'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PROJECT_SERVERS}: </span>
-                      <span>JSON format</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_TYPE}: </span>
-                      <span>{{
-                        formData.repoType !== ''
-                          ? formData.repoType
-                          : 'project.repoType'
-                      }}</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_URL}: </span>
-                      <span>project.url</span>
-                    </el-row>
-                    <el-row>
-                      <span>${REPOSITORY_PATH}: </span>
-                      <span>project.repo_path</span>
-                    </el-row>
-                    <el-row>
-                      <span>${PUBLISH_TOKEN}: </span>
-                      <span>project.last_publish_token</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_ID}: </span>
-                      <span>Commit ID</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_SHORT_ID}: </span>
-                      <span>Commit ID (6 char)</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_BRANCH}: </span>
-                      <span>Commit branch</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_TAG}: </span>
-                      <span>Commit tag</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_AUTHOR}: </span>
-                      <span>Commit author</span>
-                    </el-row>
-                    <el-row>
-                      <span>${COMMIT_TIMESTAMP}: </span>
-                      <span>Commit timestamp(second)</span>
-                    </el-row>
-                  </div>
-                  <template #reference>
-                    <el-button>
-                      {{ $t('projectPage.predefinedVar') }}
-                    </el-button>
-                  </template>
-                </el-popover>
-              </el-row>
-            </el-form-item>
-            <el-form-item prop="deployFinishScript" label-width="0px">
-              <v-ace-editor
-                v-model:value="formData.script.deployFinish.content"
+              <CodeEditor
+                v-model="formData.script.deployFinish.content"
+                v-model:mode="formData.script.deployFinish.mode"
                 :lang="
                   scriptLang.getScriptLang(formData.script.deployFinish.mode)
                 "
-                :theme="isDark ? 'one_dark' : 'github'"
-                style="height: 400px; width: 100%"
-                placeholder="Already switched to project directory..."
-                :options="{
-                  newLineMode:
-                    formData.script.deployFinish.mode === 'cmd'
-                      ? 'windows'
-                      : 'unix',
-                }"
+                :mode-options="scriptLang.Option"
+                :mode-placeholder="
+                  $t('projectPage.scriptMode') + '(Default: bash)'
+                "
+                :variables="afterPullVariables"
+                :placeholder="$t('projectPage.switchedToProjectDir')"
+                :new-line-mode="
+                  formData.script.deployFinish.mode === 'cmd'
+                    ? 'windows'
+                    : 'unix'
+                "
+                @mode-change="
+                  (mode: string) =>
+                    handleScriptModeChange(ScriptKey.DeployFinish, mode)
+                "
               />
             </el-form-item>
           </el-tab-pane>
           <el-tab-pane name="customVariable">
             <template #label>
-              <span style="vertical-align: middle; padding-right: 4px">
-                {{ $t('projectPage.customVariableLabel') }}
+              <span class="tab-label-with-help">
+                <span>{{ $t('projectPage.customVariableLabel') }}</span>
+                <el-tooltip class="item" effect="dark" placement="bottom">
+                  <template #content>
+                    <div style="white-space: pre-line">
+                      {{ $t('projectPage.customVariableTips') }}
+                    </div>
+                  </template>
+                  <el-icon class="tab-help-icon" :size="14">
+                    <question-filled />
+                  </el-icon>
+                </el-tooltip>
               </span>
-              <el-tooltip class="item" effect="dark" placement="bottom">
-                <template #content>
-                  <div style="white-space: pre-line">
-                    {{ $t('projectPage.customVariableTips') }}
-                  </div>
-                </template>
-                <el-icon style="vertical-align: middle" :size="16">
-                  <question-filled />
-                </el-icon>
-              </el-tooltip>
             </template>
-            <el-row justify="end" style="margin-bottom: 10px">
-              <el-button
-                type="primary"
-                :icon="Plus"
-                @click="handleCusotmVariableAdd"
-              />
-            </el-row>
-            <el-form-item prop="customVariableScript" label-width="0px">
-              <el-row
-                v-for="(variable, index) in formData.script.customVariables"
-                :key="index"
-                style="width: 100%"
+            <div class="custom-var-editor">
+              <div
+                v-if="!formData.script.customVariables?.length"
+                class="custom-var-empty"
               >
-                <el-input
-                  v-model.trim="variable.name"
-                  style="flex: 1"
-                  autocomplete="off"
-                  placeholder="variable name"
-                >
-                  <template #prepend>${</template>
-                  <template #append>}</template>
-                </el-input>
-                <el-select v-model="variable.type" style="width: 200px">
-                  <el-option
-                    v-for="item in formProps.customVariablesType"
-                    :key="item"
-                    :label="item"
-                    :value="item"
-                  />
-                </el-select>
-                <el-input
-                  v-model.trim="variable.value"
-                  style="flex: 1"
-                  autocomplete="off"
-                  :placeholder="
-                    variable.type == 'list'
-                      ? 'value split by comma'
-                      : 'default value'
-                  "
-                />
+                <div class="custom-var-empty-badge">${}</div>
+                <div class="custom-var-empty-desc">
+                  {{ $t('projectPage.customVariableEmptyTips') }}
+                </div>
                 <el-button
-                  type="warning"
-                  :icon="Minus"
+                  type="primary"
                   plain
-                  @click="handleCusotmVariableDelete(index)"
-                />
-              </el-row>
-            </el-form-item>
+                  :icon="Plus"
+                  @click="handleCustomVariableAdd"
+                >
+                  {{ $t('projectPage.addVariable') }}
+                </el-button>
+              </div>
+              <template v-else>
+                <div class="custom-var-grid is-header">
+                  <span>{{ $t('projectPage.variableName') }}</span>
+                  <span>{{ $t('type') }}</span>
+                  <span>{{ $t('projectPage.variableValueCol') }}</span>
+                  <span />
+                </div>
+                <div class="custom-var-list">
+                  <div
+                    v-for="(variable, index) in formData.script.customVariables"
+                    :key="index"
+                    class="custom-var-item"
+                  >
+                    <div class="custom-var-grid is-row">
+                      <el-input
+                        :ref="(el) => setCustomVarNameInputRef(index, el)"
+                        v-model.trim="variable.name"
+                        class="custom-var-name-input"
+                        :class="{
+                          'is-duplicate': isDuplicateVariableName(
+                            variable.name
+                          ),
+                        }"
+                        autocomplete="off"
+                        :placeholder="$t('projectPage.variableNamePlaceholder')"
+                      >
+                        <template #prepend>${</template>
+                        <template #append>}</template>
+                      </el-input>
+
+                      <div class="var-type-switch" role="radiogroup">
+                        <button
+                          type="button"
+                          class="var-type-switch-btn"
+                          :class="{ 'is-active': variable.type !== 'list' }"
+                          @click="variable.type = 'string'"
+                        >
+                          {{ $t('projectPage.variableTypeString') }}
+                        </button>
+                        <button
+                          type="button"
+                          class="var-type-switch-btn"
+                          :class="{ 'is-active': variable.type === 'list' }"
+                          @click="variable.type = 'list'"
+                        >
+                          {{ $t('projectPage.variableTypeList') }}
+                        </button>
+                      </div>
+
+                      <el-select
+                        v-if="variable.type === 'list'"
+                        :model-value="parseVariableList(variable.value)"
+                        class="custom-var-list-select"
+                        multiple
+                        filterable
+                        allow-create
+                        default-first-option
+                        :reserve-keyword="false"
+                        :no-data-text="$t('projectPage.variableOptionsEmpty')"
+                        :placeholder="
+                          $t('projectPage.variableOptionsPlaceholder')
+                        "
+                        @update:model-value="
+                          (val: string[]) => updateVariableList(variable, val)
+                        "
+                      >
+                        <el-option
+                          v-for="opt in parseVariableList(variable.value)"
+                          :key="opt"
+                          :label="opt"
+                          :value="opt"
+                        />
+                      </el-select>
+                      <el-input
+                        v-else
+                        v-model.trim="variable.value"
+                        autocomplete="off"
+                        :placeholder="
+                          $t('projectPage.variableDefaultPlaceholder')
+                        "
+                      />
+
+                      <el-tooltip
+                        :content="$t('delete')"
+                        placement="top"
+                        :show-after="300"
+                      >
+                        <button
+                          type="button"
+                          class="custom-var-del-btn"
+                          @click="handleCustomVariableDelete(index)"
+                        >
+                          <el-icon :size="15"><Delete /></el-icon>
+                        </button>
+                      </el-tooltip>
+                    </div>
+                    <div
+                      v-if="isDuplicateVariableName(variable.name)"
+                      class="custom-var-dup-tip"
+                    >
+                      {{ $t('projectPage.variableNameDuplicate') }}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="custom-var-add-btn"
+                  @click="handleCustomVariableAdd"
+                >
+                  <el-icon :size="14"><Plus /></el-icon>
+                  <span>{{ $t('projectPage.addVariable') }}</span>
+                </button>
+              </template>
+            </div>
           </el-tab-pane>
         </el-tabs>
       </el-form>
@@ -1283,15 +948,15 @@ import {
   View,
   Link,
   Plus,
-  Minus,
   Edit,
   QuestionFilled,
   Files,
   DocumentCopy,
   Delete,
 } from '@element-plus/icons-vue'
-import { VAceEditor } from 'vue3-ace-editor'
-import * as ace from 'ace-builds/src-noconflict/ace'
+import CodeEditor, {
+  type EditorVariable,
+} from '@/components/CodeEditor/index.vue'
 import path from 'path-browserify'
 import RepoURL from '@/components/RepoURL/index.vue'
 import { isLink, hideURLPwd } from '@/utils'
@@ -1310,25 +975,14 @@ import {
   ProjectData,
   LabelList,
 } from '@/api/project'
-import type { ElRadioGroup, ElForm, FormItemRule } from 'element-plus'
-import { ref, computed } from 'vue'
-import { useDark } from '@vueuse/core'
+import type { ElRadioGroup, ElForm, ElInput, FormItemRule } from 'element-plus'
+import { ref, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/store/modules/app'
 
 defineOptions({ name: 'ProjectIndex' })
 const { t } = useI18n()
 const appStore = useAppStore()
-const isDark = useDark()
-
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
 
 const searchProject = ref({
   projectName: '',
@@ -1394,7 +1048,6 @@ const formProps = ref({
   pinging: false,
   lsBranchLoading: false,
   tab: 'base',
-  customVariablesType: ['string', 'list'],
 })
 const tempFormData = {
   id: 0,
@@ -1423,7 +1076,9 @@ const tempFormData = {
   notifyType: 0,
   notifyTarget: '',
 }
-const formData = ref(tempFormData)
+const formData = ref<typeof tempFormData>(
+  JSON.parse(JSON.stringify(tempFormData))
+)
 const notifyTargetRules: FormItemRule[] = [
   {
     trigger: 'blur',
@@ -1510,7 +1165,7 @@ function handleShowFiles(data: ProjectData) {
 }
 
 function handleEdit(data: ProjectData) {
-  formData.value = Object.assign({}, data)
+  formData.value = JSON.parse(JSON.stringify(data))
   formProps.value.symlink = formData.value.symlinkPath !== ''
   formProps.value.branch = []
   formProps.value.reviewURL = ''
@@ -1557,13 +1212,13 @@ function handleRemove(data: ProjectData) {
     .then(() => {
       tableLoading.value = true
       new ProjectRemove({ id: data.id }).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
         getTagList()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -1590,7 +1245,13 @@ function handleAutoDeploy(data: ProjectData) {
   autoDeployFormData.value.autoDeploy = data.autoDeploy
 }
 
-function handleCusotmVariableAdd() {
+const customVarNameInputs = ref<Array<InstanceType<typeof ElInput> | null>>([])
+
+function setCustomVarNameInputRef(index: number, el: unknown) {
+  customVarNameInputs.value[index] = el as InstanceType<typeof ElInput> | null
+}
+
+function handleCustomVariableAdd() {
   if (!formData.value.script.customVariables) {
     formData.value.script.customVariables = []
   }
@@ -1599,10 +1260,49 @@ function handleCusotmVariableAdd() {
     value: '',
     type: 'string',
   })
+  nextTick(() => {
+    const lastIndex = formData.value.script.customVariables.length - 1
+    customVarNameInputs.value[lastIndex]?.focus()
+  })
 }
 
-function handleCusotmVariableDelete(index: number) {
+function handleCustomVariableDelete(index: number) {
   formData.value.script.customVariables.splice(index, 1)
+  customVarNameInputs.value.splice(index, 1)
+}
+
+function parseVariableList(value: string): string[] {
+  if (!value) return []
+  return value
+    .split(/[,，]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function updateVariableList(
+  variable: { name: string; value: string; type: string },
+  values: string[]
+) {
+  const unique: string[] = []
+  for (const raw of values) {
+    for (const part of String(raw).split(/[,，]/)) {
+      const trimmed = part.trim()
+      if (trimmed && !unique.includes(trimmed)) {
+        unique.push(trimmed)
+      }
+    }
+  }
+  variable.value = unique.join(',')
+}
+
+function isDuplicateVariableName(name: string): boolean {
+  const trimmed = name.trim()
+  if (!trimmed) return false
+  return (
+    (formData.value.script.customVariables || []).filter(
+      (item) => item.name.trim() === trimmed
+    ).length > 1
+  )
 }
 
 enum ScriptKey {
@@ -1611,18 +1311,109 @@ enum ScriptKey {
   DeployFinish = 'deployFinish',
 }
 
+const commonScriptVariables = computed<EditorVariable[]>(() => [
+  {
+    name: '${PROJECT_ID}',
+    value: formData.value.id > 0 ? String(formData.value.id) : 'project.id',
+  },
+  {
+    name: '${PROJECT_NAME}',
+    value: formData.value.name !== '' ? formData.value.name : 'project.name',
+  },
+  {
+    name: '${PROJECT_PATH}',
+    value: formData.value.path !== '' ? formData.value.path : 'project.path',
+  },
+  {
+    name: '${PROJECT_SYMLINK_PATH}',
+    value:
+      formProps.value.symlink === true
+        ? formData.value.symlinkPath
+        : 'project.symlink_path',
+  },
+  {
+    name: '${PROJECT_BRANCH}',
+    value:
+      formData.value.branch !== '' ? formData.value.branch : 'project.branch',
+  },
+  {
+    name: '${PROJECT_ENV}',
+    value:
+      formData.value.environment > 0
+        ? String(formData.value.environment)
+        : 'project.environment',
+  },
+  {
+    name: '${PROJECT_LABEL}',
+    value: formData.value.label !== '' ? formData.value.label : 'project.label',
+  },
+  {
+    name: '${REPOSITORY_TYPE}',
+    value:
+      formData.value.repoType !== ''
+        ? formData.value.repoType
+        : 'project.repoType',
+  },
+  { name: '${REPOSITORY_URL}', value: 'project.url' },
+  { name: '${REPOSITORY_PATH}', value: 'project.repo_path' },
+  { name: '${PUBLISH_TOKEN}', value: 'project.last_publish_token' },
+])
+
+const customScriptVariables = computed<EditorVariable[]>(() =>
+  (formData.value.script?.customVariables || [])
+    .filter((item) => item.name.trim() !== '')
+    .map((item) => ({
+      name: `\${${item.name.trim()}}`,
+      value: item.value || item.type,
+    }))
+)
+
+const afterPullVariables = computed<EditorVariable[]>(() => [
+  ...commonScriptVariables.value,
+  { name: '${PROJECT_SERVERS}', value: t('projectPage.jsonFormat') },
+  { name: '${COMMIT_ID}', value: t('projectPage.commitID') },
+  { name: '${COMMIT_SHORT_ID}', value: t('projectPage.commitIDShort') },
+  { name: '${COMMIT_BRANCH}', value: t('projectPage.commitBranch') },
+  { name: '${COMMIT_TAG}', value: t('projectPage.commitTag') },
+  { name: '${COMMIT_AUTHOR}', value: t('projectPage.commitAuthor') },
+  { name: '${COMMIT_TIMESTAMP}', value: t('projectPage.commitTimestamp') },
+  ...customScriptVariables.value,
+])
+
+const afterDeployVariables = computed<EditorVariable[]>(() => [
+  ...commonScriptVariables.value,
+  {
+    name: '${SERVER_TOTAL_NUMBER}',
+    value:
+      formData.value.serverIds.length > 0
+        ? String(formData.value.serverIds.length)
+        : 'server.total.number',
+  },
+  ...(formData.value.deployServerMode === 'serial'
+    ? [{ name: '${SERVER_SERIAL_NUMBER}', value: 'start from 1' }]
+    : []),
+  { name: '${SERVER_ID}', value: 'server.id' },
+  { name: '${SERVER_NAME}', value: 'server.name' },
+  { name: '${SERVER_IP}', value: 'server.ip' },
+  { name: '${SERVER_PORT}', value: 'server.port' },
+  { name: '${SERVER_OWNER}', value: 'server.owner' },
+  { name: '${SERVER_PASSWORD}', value: 'server.password' },
+  { name: '${SERVER_PATH}', value: 'server.path' },
+  { name: '${SERVER_JUMP_IP}', value: 'server.jump_ip' },
+  { name: '${SERVER_JUMP_PORT}', value: 'server.jump_port' },
+  { name: '${SERVER_JUMP_OWNER}', value: 'server.jump_owner' },
+  { name: '${SERVER_JUMP_PASSWORD}', value: 'server.jump_password' },
+  { name: '${SERVER_JUMP_PATH}', value: 'server.jump_path' },
+  ...customScriptVariables.value,
+])
+
 function handleScriptModeChange(type: ScriptKey, mode: string) {
+  const content = formData.value.script[type].content
+  if (!content) return
   if (mode === 'cmd') {
-    if (
-      !formData.value.script[type].content.includes('\r\n') &&
-      formData.value.script[type].content.includes('\n')
-    ) {
-      formData.value.script[type].content = ''
-    }
+    formData.value.script[type].content = content.replace(/\r?\n/g, '\r\n')
   } else {
-    if (formData.value.script[type].content.includes('\r\n')) {
-      formData.value.script[type].content = ''
-    }
+    formData.value.script[type].content = content.replace(/\r\n/g, '\n')
   }
 }
 
@@ -1654,7 +1445,7 @@ function submit() {
     if (
       formProps.value.label.filter((p) => String(p).includes(',')).length > 0
     ) {
-      ElMessage.error('Tag is not allowed to contain , ')
+      ElMessage.error(t('projectPage.tagInvalid'))
       return
     }
     ;(formData.value.id === 0
@@ -1670,7 +1461,7 @@ function submit() {
       .request()
       .then(() => {
         dialogVisible.value = false
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
         getTagList()
       })
@@ -1688,7 +1479,7 @@ function setAutoDeploy() {
         .request()
         .then(() => {
           dialogAutoDeployVisible.value = false
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           getList()
         })
         .finally(() => {
@@ -1703,7 +1494,7 @@ function setAutoDeploy() {
 
 function pingRepos() {
   if (formData.value.url === '' && formData.value.repoType !== 'empty') {
-    ElMessage.error('url can not be blank')
+    ElMessage.error(t('projectPage.urlRequired'))
     formProps.value.branch = []
     return
   }
@@ -1714,7 +1505,7 @@ function pingRepos() {
   })
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.pinging = false
@@ -1723,7 +1514,7 @@ function pingRepos() {
 
 function getRemoteBranchList() {
   if (formData.value.url === '' && formData.value.repoType !== 'empty') {
-    ElMessage.error('url can not be blank')
+    ElMessage.error(t('projectPage.urlRequired'))
     formProps.value.branch = []
     return
   }
@@ -1739,7 +1530,7 @@ function getRemoteBranchList() {
     .request()
     .then((response) => {
       formProps.value.branch = response.data.branch
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.lsBranchLoading = false
@@ -1762,6 +1553,215 @@ function handlePageChange(page = 1) {
 }
 
 function restoreFormData() {
-  formData.value = { ...tempFormData }
+  formData.value = JSON.parse(JSON.stringify(tempFormData))
 }
 </script>
+<style lang="scss" scoped>
+.tab-label-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tab-help-icon {
+  color: var(--el-text-color-placeholder);
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--el-color-primary);
+  }
+}
+
+.custom-var-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-var-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 20px;
+  border: 1px dashed var(--el-border-color);
+  border-radius: var(--radius-lg);
+  background: var(--el-fill-color-lighter);
+  text-align: center;
+
+  &-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    background: var(--el-bg-color);
+    border: 1px solid var(--el-border-color-light);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-color-primary);
+  }
+
+  &-desc {
+    max-width: 420px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.custom-var-grid {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 112px minmax(190px, 1.35fr) 32px;
+  gap: 10px;
+  align-items: center;
+
+  &.is-header {
+    padding: 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.custom-var-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-var-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.custom-var-name-input {
+  :deep(.el-input-group__prepend),
+  :deep(.el-input-group__append) {
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-lighter);
+  }
+
+  :deep(.el-input__inner) {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  &.is-duplicate :deep(.el-input__wrapper) {
+    box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+  }
+}
+
+.var-type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 32px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
+
+  &-btn {
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--el-text-color-secondary);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:hover:not(.is-active) {
+      color: var(--el-text-color-primary);
+    }
+
+    &.is-active {
+      background: var(--el-bg-color);
+      color: var(--el-color-primary);
+      font-weight: 500;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+  }
+}
+
+.custom-var-list-select {
+  width: 100%;
+}
+
+.custom-var-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--el-color-danger-light-9);
+    color: var(--el-color-danger);
+  }
+}
+
+.custom-var-dup-tip {
+  padding-left: 2px;
+  font-size: var(--font-size-xs);
+  color: var(--el-color-danger);
+}
+
+.custom-var-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  margin-top: 2px;
+  border: 1px dashed var(--el-border-color);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--el-color-primary);
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+}
+
+@media (max-width: 640px) {
+  .custom-var-grid.is-header {
+    display: none;
+  }
+
+  .custom-var-grid.is-row {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: var(--radius-lg);
+    background: var(--el-fill-color-lighter);
+  }
+
+  .custom-var-list-select,
+  .custom-var-grid.is-row > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+</style>
