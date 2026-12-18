@@ -33,8 +33,8 @@
 
 <p align="center">
   <a href="https://docs.goploy.cn">帮助文档</a> ·
-  <a href="https://api-doc.goploy.cn">OpenAPI</a> ·
-  <a href="http://demo.goploy.cn">在线演示</a> ·
+  <a href="https://api-docs.goploy.cn">OpenAPI</a> ·
+  <a href="https://demo.goploy.cn">在线演示</a> ·
   <a href="https://hub.docker.com/r/zhenorzz/goploy">Docker Hub</a> ·
   <a href="https://github.com/zhenorzz/goploy/releases">Releases</a>
 </p>
@@ -44,7 +44,7 @@
 
 **Goploy**（`go + deploy`）将代码发布、一键回滚、服务监控和日常服务器运维整合到一个简洁的自托管 Web 平台中，让团队无需维护复杂的 CI/CD 基础设施即可高效交付。
 
-- **在线演示**：[http://demo.goploy.cn](http://demo.goploy.cn)（账号：`admin` / `admin!@#`，演示环境偶尔维护）
+- **在线演示**：[https://demo.goploy.cn](https://demo.goploy.cn)（免登录直达，纯前端交互式沙盒）
 
 ---
 

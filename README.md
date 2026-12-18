@@ -33,8 +33,8 @@
 
 <p align="center">
   <a href="https://docs.goploy.cn">Documentation</a> ·
-  <a href="https://api-doc.goploy.cn">OpenAPI</a> ·
-  <a href="http://demo.goploy.cn">Live Demo</a> ·
+  <a href="https://api-docs.goploy.cn">OpenAPI</a> ·
+  <a href="https://demo.goploy.cn">Live Demo</a> ·
   <a href="https://hub.docker.com/r/zhenorzz/goploy">Docker Hub</a> ·
   <a href="https://github.com/zhenorzz/goploy/releases">Releases</a>
 </p>
@@ -44,7 +44,7 @@
 
 **Goploy** (`go + deploy`) streamlines code release, one-click rollback, server monitoring, and everyday operations in a single self-hosted web interface—so your team can ship faster without heavy CI/CD overhead.
 
-- **Live Demo**: [http://demo.goploy.cn](http://demo.goploy.cn) (Account: `admin` / `admin!@#`, availability may vary)
+- **Live Demo**: [https://demo.goploy.cn](https://demo.goploy.cn) (No login required, interactive frontend sandbox)
 
 ---
 
