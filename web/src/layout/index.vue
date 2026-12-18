@@ -19,9 +19,9 @@ defineOptions({ name: 'Layout' })
 const app = useAppStore()
 const classObj = computed(() => {
   return {
-    openSidebar: app.sidebar.opened,
-    withoutAnimation: app.sidebar.withoutAnimation,
-    mobile: app.isMobile,
+    'is-sidebar-open': app.sidebar.opened,
+    'is-without-animation': app.sidebar.withoutAnimation,
+    'is-mobile': app.isMobile,
   }
 })
 ResizeHandler()
@@ -38,17 +38,9 @@ onBeforeUnmount(() => socket.close())
   position: relative;
   height: 100%;
   width: 100%;
-  &.mobile.openSidebar {
+  &.is-mobile.is-sidebar-open {
     position: fixed;
     top: 0;
   }
-}
-
-.hideSidebar .fixed-header {
-  width: calc(100% - 54px);
-}
-
-.mobile .fixed-header {
-  width: 100%;
 }
 </style>

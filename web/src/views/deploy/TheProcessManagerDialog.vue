@@ -20,17 +20,15 @@
           :value="item.id"
         >
           <el-row justify="space-between">
-            <span style="">{{ item.name }}</span>
+            <span>{{ item.name }}</span>
             <el-row>
               <el-button
-                style=""
                 :type="pinedProcessIds.includes(item.id) ? 'warning' : 'info'"
                 text
                 :icon="Paperclip"
                 @click.stop="handlePin(item)"
               />
               <el-button
-                style=""
                 type="primary"
                 text
                 :icon="Edit"
@@ -84,10 +82,11 @@
             <el-row>
               {{ $t('deployPage.execRes') }}:
               <span
+                class="exec-status"
                 :class="
                   commandRes[scope.row.serverId]?.execRes
-                    ? 'exec-success'
-                    : 'exec-fail'
+                    ? 'is-success'
+                    : 'is-fail'
                 "
                 style="padding-left: 5px"
               >
@@ -487,12 +486,13 @@ function edit() {
     })
 }
 </script>
-<style rel="stylesheet/scss" lang="scss" scoped>
-.exec-success {
-  color: #67c23a;
-}
-
-.exec-fail {
-  color: #f56c6c;
+<style lang="scss" scoped>
+.exec-status {
+  &.is-success {
+    color: var(--el-color-success);
+  }
+  &.is-fail {
+    color: var(--el-color-danger);
+  }
 }
 </style>

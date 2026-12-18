@@ -420,28 +420,27 @@ function handleMediaWindow(url: string) {
 }
 </script>
 
-<style lang="scss">
-/* 修复input 背景不协调 和光标变色 */
-/* Detail see https://github.com/PanJiaChen/vue-element-admin/pull/927 */
-
+<style lang="scss" scoped>
 $bg: #fff;
-$light_gray: #fff;
 $cursor: #2f2f2f;
 
-@supports (-webkit-mask: none) and (not (cater-color: $cursor)) {
-  .login-container input {
-    color: $cursor;
-  }
-}
-
-/* reset element-ui css */
 .login-container {
-  input {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  background-color: $bg;
+  background-image: url('@/assets/images/background.jpg');
+  background-position: left bottom;
+  background-size: cover;
+  overflow: hidden;
+
+  :deep(input) {
     width: 85%;
     background: $bg;
     border: none;
     padding: 12px 5px 12px 15px;
-    color: #2f2f2f;
+    color: $cursor;
     height: 40px;
     caret-color: $cursor;
 
@@ -453,32 +452,16 @@ $cursor: #2f2f2f;
       outline: none;
     }
   }
-  .el-form-item__error {
+
+  :deep(.el-form-item__error) {
     padding-top: 4px;
     z-index: 1;
   }
-  .el-form-item {
+
+  :deep(.el-form-item) {
     background: #fff;
   }
-}
-</style>
 
-<style lang="scss" scoped>
-$bg: #fff;
-$dark_gray: #889aa4;
-$light_gray: #eee;
-
-.login-container {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  width: 100%;
-  background-color: $bg;
-  background-image: url('@/assets/images/background.jpg');
-  background-position: left bottom;
-  background-size: cover;
-  width: 100%;
-  overflow: hidden;
   .login-mark {
     margin-top: 58px;
   }

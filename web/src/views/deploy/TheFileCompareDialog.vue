@@ -301,7 +301,7 @@ const handleDiff = (data: { serverId: number }) => {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
+<style lang="scss" scoped>
 @use '@/styles/mixin.scss' as *;
 .file {
   &-content {

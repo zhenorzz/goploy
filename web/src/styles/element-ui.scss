@@ -6,13 +6,8 @@
 }
 
 .el-message-box {
-	width: 98%!important;
-	max-width: 420px;
-}
-
-.el-breadcrumb__inner,
-.el-breadcrumb__inner a {
-  font-weight: 400 !important;
+  width: 98% !important;
+  max-width: 420px;
 }
 
 .el-upload {
@@ -55,9 +50,9 @@
 
 .el-table {
   th {
-    display: table-cell!important;
+    display: table-cell !important;
   }
-  &__fixed-right{
+  &__fixed-right {
     height: 100% !important;
   }
 }

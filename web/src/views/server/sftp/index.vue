@@ -7,7 +7,7 @@
             v-for="(item, index) in serverList"
             :key="item.uuid"
             class="tabs-item"
-            :class="item.uuid === currentUUID ? 'tabs-item-selected' : ''"
+            :class="{ 'is-selected': item.uuid === currentUUID }"
           >
             <el-row>
               <div class="tabs-item-serial" @click="selectTab(item)">
@@ -376,7 +376,7 @@ function transferFile() {
         white-space: nowrap;
         display: inline-block;
       }
-      &-selected {
+      &.is-selected {
         border-bottom: none;
         background-color: var(--el-bg-color);
       }
@@ -390,18 +390,12 @@ function transferFile() {
       text-align: center;
       border-bottom: 1px solid var(--el-border-color);
       border-right: 1px solid var(--el-border-color);
+      :deep(.el-select__wrapper) {
+        border-radius: 0px !important;
+        box-shadow: none;
+        height: 44px !important;
+      }
     }
-  }
-}
-</style>
-<style lang="scss">
-.tabs-plus {
-  .el-select__wrapper {
-    border-radius: 0px !important;
-    box-shadow: none;
-  }
-  .el-select__wrapper {
-    height: 44px !important;
   }
 }
 </style>

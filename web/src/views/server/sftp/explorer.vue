@@ -125,7 +125,7 @@
             v-loading="item['uploading']"
             tabindex="1"
             class="file"
-            :class="item.uuid === selectedFile['uuid'] ? 'file-selected' : ''"
+            :class="{ 'is-selected': item.uuid === selectedFile['uuid'] }"
             @dblclick="
               selectedFile['isDir'] === true &&
                 dirOpen(`${dir}/${selectedFile['name']}`)
@@ -663,7 +663,7 @@ function getIcon(filename: string) {
       height: 90px;
       width: 100px;
       cursor: pointer;
-      &-selected {
+      &.is-selected {
         outline: 1px solid var(--el-border-color);
         border-radius: 4px;
       }

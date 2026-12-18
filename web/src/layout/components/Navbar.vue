@@ -173,7 +173,7 @@
             <el-input-number v-model="qrcode.width" />
           </el-row>
           <VueQrcode
-            class="text-align:center"
+            style="text-align: center"
             :value="qrcode.text"
             :options="{ width: qrcode.width }"
           />

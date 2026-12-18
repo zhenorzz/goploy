@@ -82,10 +82,10 @@
                 row.deployState === DeployState.Uninitialized
                   ? ''
                   : row.deployState === DeployState.Deploying
-                  ? 'deploying'
+                  ? 'is-deploying'
                   : row.deployState === DeployState.Success
-                  ? 'success'
-                  : 'fail'
+                  ? 'is-success'
+                  : 'is-fail'
               "
             >
               <div style="padding: 12px">
@@ -103,7 +103,7 @@
                   >
                     <el-row
                       align="middle"
-                      class="card-title__text"
+                      class="card-title-text"
                       :style="envTitleStyle[row.environment || 0]"
                     >
                       <span style="margin-right: 4px">#{{ row.id }}</span>
@@ -112,7 +112,7 @@
                         :href="row.name"
                         target="_blank"
                         underline="never"
-                        class="card-title__link"
+                        class="card-title-link"
                         style="color: inherit"
                       >
                         {{ row.name }}
@@ -883,7 +883,7 @@ function restorePublishForm() {
     width: 1000px;
     height: 1000px;
   }
-  .card-title__text {
+  .card-title-text {
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 14px;
@@ -891,35 +891,32 @@ function restorePublishForm() {
     white-space: nowrap;
     flex: 1;
   }
-  .card-title__link {
+  .card-title-link {
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 600;
     white-space: nowrap;
   }
-}
-
-.deploying:before {
-  animation: roll linear 3s infinite;
-  background: conic-gradient(var(--el-color-warning), var(--el-bg-color));
-  left: 50%;
-  top: 50%;
-}
-
-.success:before {
-  animation: opacity 3s 1;
-  animation-fill-mode: forwards;
-  background: var(--el-color-success);
-  left: -50%;
-  top: -50%;
-}
-
-.fail:before {
-  animation: opacity linear 5s 1;
-  animation-fill-mode: forwards;
-  background: var(--el-color-danger);
-  left: -50%;
-  top: -50%;
+  &.is-deploying:before {
+    animation: roll linear 3s infinite;
+    background: conic-gradient(var(--el-color-warning), var(--el-bg-color));
+    left: 50%;
+    top: 50%;
+  }
+  &.is-success:before {
+    animation: opacity 3s 1;
+    animation-fill-mode: forwards;
+    background: var(--el-color-success);
+    left: -50%;
+    top: -50%;
+  }
+  &.is-fail:before {
+    animation: opacity linear 5s 1;
+    animation-fill-mode: forwards;
+    background: var(--el-color-danger);
+    left: -50%;
+    top: -50%;
+  }
 }
 
 @keyframes roll {

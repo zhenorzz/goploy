@@ -10,7 +10,7 @@
         v-for="(tag, index) in visitedViews"
         :ref="(el) => setTagRef(el, index)"
         :key="tag.path"
-        :class="isActive(tag) ? 'active' : ''"
+        :class="{ 'is-active': isActive(tag) }"
         :to="{ path: tag.path, query: tag.query }"
         class="tags-view-item"
         @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : ''"
@@ -285,7 +285,7 @@ function handleScroll() {
           color: #fff;
         }
       }
-      &.active {
+      &.is-active {
         background-color: var(--el-color-success);
         color: #fff;
         border-color: var(--el-color-success);
@@ -305,7 +305,7 @@ function handleScroll() {
   }
   .contextmenu {
     margin: 0;
-    background: #fff;
+    background: var(--el-bg-color-overlay);
     z-index: 3000;
     position: absolute;
     list-style-type: none;
@@ -313,14 +313,14 @@ function handleScroll() {
     border-radius: 4px;
     font-size: 12px;
     font-weight: 400;
-    color: #333;
-    box-shadow: 2px 2px 3px 0 rgba(0, 0, 0, 0.3);
+    color: var(--el-text-color-regular);
+    box-shadow: var(--el-box-shadow-light);
     li {
       margin: 0;
       padding: 7px 16px;
       cursor: pointer;
       &:hover {
-        background: #eee;
+        background: var(--el-fill-color-light);
       }
     }
   }

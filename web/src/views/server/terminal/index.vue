@@ -8,7 +8,7 @@
             :key="item.uuid"
             class="nav-item"
             :class="{
-              'nav-item-selected': item.uuid === currentTerminalUUID,
+              'is-selected': item.uuid === currentTerminalUUID,
             }"
             @click="selectTerminal(item)"
           >
@@ -220,6 +220,7 @@ function enterCommand() {
 </script>
 
 <style lang="scss" scoped>
+@use '@/styles/mixin.scss' as *;
 .terminal-page {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -313,7 +314,7 @@ function enterCommand() {
         color: #ffffff;
       }
     }
-    &-selected {
+    &.is-selected {
       color: #f0f4f8;
       background: #1d2935;
       border-top-color: #409eff;
@@ -327,6 +328,18 @@ function enterCommand() {
     align-items: center;
     padding: 0 6px;
     flex-shrink: 0;
+    :deep(.el-select__wrapper) {
+      border-radius: 4px !important;
+      box-shadow: none !important;
+      background-color: #161b22 !important;
+      border: 1px solid #243240 !important;
+      height: 30px !important;
+      min-height: 30px !important;
+    }
+    :deep(.el-select__placeholder),
+    :deep(.el-select__input) {
+      color: #c5d1de !important;
+    }
   }
 }
 
@@ -371,6 +384,10 @@ function enterCommand() {
   &-pane {
     width: 100%;
     height: 100%;
+    :deep(.xterm .xterm-viewport) {
+      overflow: auto;
+      @include scrollBar();
+    }
   }
   &-empty {
     display: flex;
@@ -417,6 +434,21 @@ function enterCommand() {
   }
 }
 
+.terminal-cmd {
+  flex: 1;
+  :deep(.el-input__wrapper) {
+    background-color: #0e0f12 !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    padding: 0 6px !important;
+  }
+  :deep(.el-input__inner) {
+    color: #f0f2f5 !important;
+    font-family: Consolas, Menlo, Monaco, monospace;
+    font-size: 13px;
+  }
+}
+
 @keyframes terminal-pulse {
   0%,
   100% {
@@ -430,48 +462,6 @@ function enterCommand() {
 @media only screen and (max-device-width: 992px) {
   .terminal {
     width: calc(100vw - 40px);
-  }
-}
-</style>
-<style lang="scss">
-@use '@/styles/mixin.scss' as *;
-.xterm .xterm-viewport {
-  overflow: auto;
-  @include scrollBar();
-}
-.nav-popover.el-popper {
-  background: #0e0f12;
-  border-color: #0e0f12;
-}
-.terminal-cmd {
-  flex: 1;
-  .el-input {
-    &__wrapper {
-      background-color: #0e0f12 !important;
-      border-color: transparent !important;
-      box-shadow: none !important;
-      padding: 0 6px !important;
-    }
-    &__inner {
-      color: #f0f2f5 !important;
-      font-family: Consolas, Menlo, Monaco, monospace;
-      font-size: 13px;
-    }
-  }
-}
-
-.nav-plus {
-  .el-select__wrapper {
-    border-radius: 4px !important;
-    box-shadow: none !important;
-    background-color: #161b22 !important;
-    border: 1px solid #243240 !important;
-    height: 30px !important;
-    min-height: 30px !important;
-  }
-  .el-select__placeholder,
-  .el-select__input {
-    color: #c5d1de !important;
   }
 }
 </style>

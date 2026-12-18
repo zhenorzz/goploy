@@ -158,7 +158,7 @@
             <el-radio class="publish-commit" :value="item.token" border>
               <el-row>
                 <span class="publish-name">{{ item.publisherName }}</span>
-                <span class="publish-commitID" :title="item['commit']">
+                <span class="publish-commit-id" :title="item['commit']">
                   {{
                     ['ftp', 'sftp'].includes(projectRow.repoType)
                       ? item['token']
@@ -898,7 +898,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
+<style lang="scss" scoped>
 @use '@/styles/mixin.scss' as *;
 .publish {
   &-filter-label {
@@ -912,8 +912,11 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
     margin-right: 5px;
     width: 279px;
     flex: 1;
+    :deep(.el-radio__label) {
+      width: 100%;
+    }
   }
-  &-commitID {
+  &-commit-id {
     flex: 1;
     min-width: 0;
     width: 0;
@@ -971,13 +974,6 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
     &:after {
       margin-left: 10px;
     }
-  }
-}
-</style>
-<style lang="scss">
-.publish-commit {
-  .el-radio__label {
-    width: 100%;
   }
 }
 </style>

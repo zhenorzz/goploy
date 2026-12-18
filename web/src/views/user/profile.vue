@@ -234,7 +234,7 @@ function generateApiKey() {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss" scoped>
+<style lang="scss" scoped>
 .show-pwd {
   position: absolute;
   left: 270px;

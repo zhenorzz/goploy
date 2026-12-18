@@ -9,7 +9,7 @@
       <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path)">
         <el-menu-item
           :index="resolvePath(onlyOneChild.path)"
-          :class="{ 'submenu-title-noDropdown': !isNest }"
+          :class="{ 'submenu-title-no-dropdown': !isNest }"
         >
           <svg-icon
             v-if="onlyOneChild.meta.icon || (item.meta && item.meta.icon)"
