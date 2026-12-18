@@ -47,7 +47,11 @@
             </RepoURL>
           </template>
         </el-table-column>
-        <el-table-column prop="commit" label="commit" width="290">
+        <el-table-column
+          prop="commit"
+          :label="$t('deployPage.commit')"
+          width="290"
+        >
           <template #default="scope">
             <RepoURL
               style="font-size: 12px"
@@ -137,7 +141,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Commit" prop="commit">
+        <el-form-item :label="$t('deployPage.commit')" prop="commit">
           <el-select
             v-model="formData.commit"
             :loading="formProps.commitLoading"
@@ -176,7 +180,11 @@
           :label="$t('date')"
           prop="date"
           :rules="[
-            { required: true, message: 'Date required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('date') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-date-picker
@@ -331,7 +339,7 @@ function submitProjectTask() {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           type.value = 'list'
           handlePageChange()
         })
@@ -368,7 +376,7 @@ function removeProjectTask(data: ProjectTaskData) {
         tableData.value[projectTaskIndex]['updateTime'] = parseTime(
           new Date().getTime()
         )
-        ElMessage.success('The task is disabled')
+        ElMessage.success(t('deployPage.taskDisabled'))
       })
     })
     .catch(() => {})

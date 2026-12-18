@@ -31,7 +31,9 @@
             width="320"
           >
             <div class="filter-popover-header">
-              <span class="filter-popover-title">Filter</span>
+              <span class="filter-popover-title">{{
+                $t('deployPage.filter')
+              }}</span>
               <el-button
                 type="primary"
                 link
@@ -56,12 +58,14 @@
               </el-select>
             </div>
             <div class="filter-row">
-              <label class="publish-filter-label">Commit</label>
+              <label class="publish-filter-label">{{
+                $t('deployPage.commit')
+              }}</label>
               <el-input
                 v-model.trim="filterParams.commit"
                 autocomplete="off"
                 style="flex: 1"
-                placeholder="Commit"
+                :placeholder="$t('deployPage.commit')"
               />
             </div>
             <div class="filter-row">
@@ -145,7 +149,7 @@
                 style="flex: 1"
                 @click="filterInpurtVisible = !filterInpurtVisible"
               >
-                Filter ({{ filterlength }})
+                {{ $t('deployPage.filter') }} ({{ filterlength }})
               </el-button>
             </template>
           </el-popover>
@@ -276,19 +280,23 @@
             >
               <div class="git-meta-grid">
                 <div class="git-meta-item">
-                  <span class="git-meta-label">Branch</span>
+                  <span class="git-meta-label">{{ $t('branch') }}</span>
                   <span class="git-meta-value is-mono">
                     {{ localTraceList[PublishTraceType.Pull][0]['branch'] }}
                   </span>
                 </div>
                 <div class="git-meta-item">
-                  <span class="git-meta-label">Author</span>
+                  <span class="git-meta-label">{{
+                    $t('deployPage.author')
+                  }}</span>
                   <span class="git-meta-value">
                     {{ localTraceList[PublishTraceType.Pull][0]['author'] }}
                   </span>
                 </div>
                 <div class="git-meta-item is-full">
-                  <span class="git-meta-label">Commit</span>
+                  <span class="git-meta-label">{{
+                    $t('deployPage.commit')
+                  }}</span>
                   <span class="git-meta-value is-mono">
                     <RepoURL
                       :url="projectRow.url"
@@ -300,14 +308,14 @@
                   </span>
                 </div>
                 <div class="git-meta-item">
-                  <span class="git-meta-label">Message</span>
+                  <span class="git-meta-label">{{ $t('message') }}</span>
                   <span class="git-meta-value">
                     {{ localTraceList[PublishTraceType.Pull][0]['message'] }}
                   </span>
                 </div>
                 <div class="git-meta-item">
-                  <span class="git-meta-label">Datetime</span>
-                  <span class="git-meta-value is-mono">
+                  <span class="git-meta-label">{{ $t('time') }}</span>
+                  <span class="git-meta-value is-mono is-nowrap">
                     {{
                       localTraceList[PublishTraceType.Pull][0]['timestamp']
                         ? parseTime(
@@ -325,7 +333,7 @@
                 class="log-terminal"
               >
                 <div class="log-terminal-bar">
-                  <span>Diff</span>
+                  <span>{{ $t('deployPage.diff') }}</span>
                   <button
                     type="button"
                     class="log-copy-btn"
@@ -352,7 +360,7 @@
             </template>
             <div v-else class="log-terminal is-error">
               <div class="log-terminal-bar">
-                <span>Error</span>
+                <span>{{ $t('error') }}</span>
                 <button
                   type="button"
                   class="log-copy-btn"
@@ -392,7 +400,7 @@
                     : '✕'
                 }}
               </span>
-              <span class="step-title">After Pull</span>
+              <span class="step-title">{{ $t('deployPage.afterPull') }}</span>
               <span class="step-duration">
                 {{
                   getStageDuration(localTraceList[PublishTraceType.AfterPull])
@@ -498,7 +506,9 @@
                         >
                           {{ isStageSuccess(traceList) ? '✓' : '✕' }}
                         </span>
-                        <span class="step-title">Before Deploy</span>
+                        <span class="step-title">{{
+                          $t('deployPage.beforeDeploy')
+                        }}</span>
                         <span class="step-duration">
                           {{ getStageDuration(traceList) }}
                         </span>
@@ -650,7 +660,9 @@
                         >
                           {{ isStageSuccess(traceList) ? '✓' : '✕' }}
                         </span>
-                        <span class="step-title">After Deploy</span>
+                        <span class="step-title">{{
+                          $t('deployPage.afterDeploy')
+                        }}</span>
                         <span class="step-duration">
                           {{ getStageDuration(traceList) }}
                         </span>
@@ -739,7 +751,9 @@
                     : '✕'
                 }}
               </span>
-              <span class="step-title">Deploy Finish</span>
+              <span class="step-title">{{
+                $t('deployPage.deployFinish')
+              }}</span>
               <span class="step-duration">
                 {{
                   getStageDuration(
@@ -1213,7 +1227,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
         .request()
         .then((response) => {
           if (response.data.type === 'symlink') {
-            ElMessage.success('Success')
+            ElMessage.success(t('success'))
           } else {
             props.onRebuilt?.()
           }
@@ -1252,26 +1266,29 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 .env-badge {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   height: 20px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 500;
-  &.is-prod {
-    color: var(--el-color-danger);
-    background-color: var(--el-color-danger-light-9);
+  color: var(--el-text-color-regular);
+  background-color: var(--el-fill-color);
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--el-border-color-darker);
   }
-  &.is-pre {
-    color: var(--el-color-warning);
-    background-color: var(--el-color-warning-light-9);
+  &.is-prod::before {
+    background-color: var(--el-color-danger);
   }
-  &.is-test {
-    color: var(--el-color-primary);
-    background-color: var(--el-color-primary-light-9);
+  &.is-pre::before {
+    background-color: var(--el-color-warning);
   }
-  &.is-dev {
-    color: var(--el-text-color-secondary);
-    background-color: var(--el-fill-color);
+  &.is-test::before {
+    background-color: var(--el-color-primary);
   }
 }
 
@@ -1352,7 +1369,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 
 .history-item {
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--el-border-color-lighter);
   background-color: var(--el-bg-color);
   cursor: pointer;
@@ -1444,7 +1461,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--el-text-color-secondary);
   cursor: pointer;
@@ -1489,7 +1506,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 
 .step-card {
   border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background-color: var(--el-bg-color);
   overflow: hidden;
   flex-shrink: 0;
@@ -1543,7 +1560,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   font-family: Consolas, Menlo, Monaco, monospace;
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--el-fill-color);
   color: var(--el-text-color-secondary);
 }
@@ -1579,7 +1596,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 }
 
 .git-meta-label {
-  width: 64px;
+  width: 56px;
   flex-shrink: 0;
   font-size: 12px;
   color: var(--el-text-color-secondary);
@@ -1591,6 +1608,10 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   &.is-mono {
     font-family: Consolas, Menlo, Monaco, monospace;
     font-size: 12px;
+  }
+  &.is-nowrap {
+    white-space: nowrap;
+    word-break: normal;
   }
 }
 
@@ -1611,7 +1632,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 }
 
 .log-terminal {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   background-color: #121921;
   border: 1px solid #243240;
@@ -1686,7 +1707,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: #8c99a6;
   cursor: pointer;

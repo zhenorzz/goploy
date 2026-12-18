@@ -69,7 +69,7 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="type == types.tag" prop="tag" label="tag">
+      <el-table-column v-if="type == types.tag" prop="tag" :label="$t('tag')">
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -83,10 +83,14 @@
       <el-table-column
         prop="message"
         min-width="220"
-        label="message"
+        :label="$t('message')"
         show-overflow-tooltip
       />
-      <el-table-column prop="commit" label="commit" width="100">
+      <el-table-column
+        prop="commit"
+        :label="$t('deployPage.commit')"
+        width="100"
+      >
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -100,10 +104,10 @@
       <el-table-column
         prop="author"
         width="130"
-        label="author"
+        :label="$t('deployPage.author')"
         show-overflow-tooltip
       />
-      <el-table-column label="time" width="160" align="center">
+      <el-table-column :label="$t('time')" width="160" align="center">
         <template #default="scope">
           {{ parseTime(scope.row.timestamp) }}
         </template>
@@ -272,7 +276,7 @@ function cancel() {
 .commit-diff-block {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background-color: #121921;
   border: 1px solid #243240;
   font-family: 'JetBrains Mono', 'Cascadia Mono', Consolas, Menlo, Monaco,

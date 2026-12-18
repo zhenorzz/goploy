@@ -38,7 +38,11 @@
           </RepoURL>
         </template>
       </el-table-column>
-      <el-table-column prop="commitId" label="commit" width="115">
+      <el-table-column
+        prop="commitId"
+        :label="$t('deployPage.commit')"
+        width="115"
+      >
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -184,7 +188,7 @@ const handleProjectReview = (data: { id: number }, state: number) => {
           })
       })
       .catch(() => {
-        ElMessage.info('Cancel')
+        ElMessage.info(t('cancel'))
       })
   } else {
     new DeployReview({ projectReviewId: data.id, state }).request().then(() => {

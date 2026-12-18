@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="Tag"
+    :title="$t('tag')"
     :fullscreen="appStore.isMobile"
     :show-close="false"
     :close-on-press-escape="false"
@@ -22,7 +22,7 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="tag" label="tag">
+      <el-table-column prop="tag" :label="$t('tag')">
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -33,7 +33,11 @@
           </RepoURL>
         </template>
       </el-table-column>
-      <el-table-column prop="commit" label="commit" width="80">
+      <el-table-column
+        prop="commit"
+        :label="$t('deployPage.commit')"
+        width="80"
+      >
         <template #default="scope">
           <RepoURL
             style="font-size: 12px"
@@ -46,17 +50,17 @@
       </el-table-column>
       <el-table-column
         prop="author"
-        label="author"
+        :label="$t('deployPage.author')"
         width="100"
         show-overflow-tooltip
       />
       <el-table-column
         prop="message"
-        label="message"
+        :label="$t('message')"
         width="200"
         show-overflow-tooltip
       />
-      <el-table-column label="time" width="160" align="center">
+      <el-table-column :label="$t('time')" width="160" align="center">
         <template #default="scope">
           {{ parseTime(scope.row.timestamp) }}
         </template>

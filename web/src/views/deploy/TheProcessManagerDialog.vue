@@ -125,10 +125,10 @@
               >
             </div>
           </div>
-          <div v-else class="exec-empty">not run</div>
+          <div v-else class="exec-empty">{{ $t('runOption[0]') }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Server">
+      <el-table-column :label="$t('server')">
         <template #default="scope"> {{ scope.row.server.name }} </template>
       </el-table-column>
       <el-table-column
@@ -215,16 +215,16 @@
       <el-form-item :label="$t('name')" prop="name" required>
         <el-input v-model="formData.name" autocomplete="off" />
       </el-form-item>
-      <el-form-item label="Status">
+      <el-form-item :label="$t('state')">
         <el-input v-model="formData.status" autocomplete="off" />
       </el-form-item>
-      <el-form-item label="Start">
+      <el-form-item :label="$t('start')">
         <el-input v-model="formData.start" autocomplete="off" />
       </el-form-item>
-      <el-form-item label="Stop">
+      <el-form-item :label="$t('stop')">
         <el-input v-model="formData.stop" autocomplete="off" />
       </el-form-item>
-      <el-form-item label="Restart">
+      <el-form-item :label="$t('deployPage.restart')">
         <el-input v-model="formData.restart" autocomplete="off" />
       </el-form-item>
     </el-form>
@@ -390,7 +390,7 @@ const handleProcessCmd = (data: ProjectServerData, command: string) => {
         })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -442,7 +442,7 @@ function handleDelete(id: number) {
   })
     .then(() => {
       new ProjectProcessDelete({ id }).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         const foundIdPos = pinedProcessIds.value.indexOf(id)
         if (foundIdPos > -1) {
           pinedProcessIds.value.splice(foundIdPos, 1)
@@ -455,7 +455,7 @@ function handleDelete(id: number) {
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 function handlePin(data: ProjectProcessData) {
@@ -500,7 +500,7 @@ function add() {
     .request()
     .then(() => {
       processVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
       getList()
     })
     .finally(() => {
@@ -514,7 +514,7 @@ function edit() {
     .request()
     .then(() => {
       processVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
       getList()
     })
     .finally(() => {
@@ -534,7 +534,7 @@ function edit() {
 }
 
 .exec-log-terminal {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   background-color: #121921;
   border: 1px solid #243240;
@@ -576,7 +576,7 @@ function edit() {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: #8c99a6;
   cursor: pointer;

@@ -68,46 +68,71 @@
           <el-option :label="$t('envOption[3]')" :value="3" />
           <el-option :label="$t('envOption[4]')" :value="4" />
         </el-select>
-        <el-select
-          v-model="searchProject.label"
-          :max-collapse-tags="1"
-          style="width: 170px"
-          multiple
-          collapse-tags
-          collapse-tags-tooltip
-          :placeholder="$t('deployPage.filterLabelPlaceholder')"
-          clearable
-        >
-          <el-option
-            v-for="item in labelList"
-            :key="item"
-            :label="item"
-            :value="item"
-          />
-        </el-select>
-        <el-select
-          v-model="searchProject.pin"
-          style="width: 108px"
-          :placeholder="$t('deployPage.pinPlaceholder')"
-          clearable
-        >
-          <el-option :label="$t('deployPage.pin')" :value="true" />
-          <el-option :label="$t('deployPage.unpinned')" :value="false" />
-        </el-select>
-        <el-select
-          v-model="searchProject.sort"
-          style="width: 115px"
-          :placeholder="$t('deployPage.sortPlaceholder')"
-          clearable
-          @change="sortChange"
-        >
-          <el-option :label="$t('deployPage.sortIdAsc')" value="idAsc" />
-          <el-option :label="$t('deployPage.sortIdDesc')" value="idDesc" />
-          <el-option :label="$t('deployPage.sortNameAsc')" value="nameAsc" />
-          <el-option :label="$t('deployPage.sortNameDesc')" value="nameDesc" />
-          <el-option :label="$t('deployPage.sortEnvAsc')" value="envAsc" />
-          <el-option :label="$t('deployPage.sortEnvDesc')" value="envDesc" />
-        </el-select>
+        <el-popover placement="bottom-end" :width="220" trigger="click">
+          <template #reference>
+            <el-button
+              class="filter-btn"
+              :class="{ 'is-active': activeFilterCount > 0 }"
+            >
+              <el-icon><Filter /></el-icon>
+              <span>{{ $t('deployPage.filter') }}</span>
+              <span v-if="activeFilterCount" class="filter-count">
+                {{ activeFilterCount }}
+              </span>
+            </el-button>
+          </template>
+          <div class="filter-panel">
+            <el-select
+              v-model="searchProject.label"
+              :teleported="false"
+              :max-collapse-tags="1"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              :placeholder="$t('deployPage.filterLabelPlaceholder')"
+              clearable
+            >
+              <el-option
+                v-for="item in labelList"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
+            </el-select>
+            <el-select
+              v-model="searchProject.pin"
+              :teleported="false"
+              :placeholder="$t('deployPage.pinPlaceholder')"
+              clearable
+            >
+              <el-option :label="$t('deployPage.pin')" :value="true" />
+              <el-option :label="$t('deployPage.unpinned')" :value="false" />
+            </el-select>
+            <el-select
+              v-model="searchProject.sort"
+              :teleported="false"
+              :placeholder="$t('deployPage.sortPlaceholder')"
+              clearable
+              @change="sortChange"
+            >
+              <el-option :label="$t('deployPage.sortIdAsc')" value="idAsc" />
+              <el-option :label="$t('deployPage.sortIdDesc')" value="idDesc" />
+              <el-option
+                :label="$t('deployPage.sortNameAsc')"
+                value="nameAsc"
+              />
+              <el-option
+                :label="$t('deployPage.sortNameDesc')"
+                value="nameDesc"
+              />
+              <el-option :label="$t('deployPage.sortEnvAsc')" value="envAsc" />
+              <el-option
+                :label="$t('deployPage.sortEnvDesc')"
+                value="envDesc"
+              />
+            </el-select>
+          </div>
+        </el-popover>
         <el-tooltip :content="$t('serverPage.refresh')" placement="bottom">
           <el-button
             :loading="listLoading"
@@ -367,37 +392,42 @@
         <el-row v-if="selectedItem.deployState === DeployState.Uninitialized">
           {{ $t('initial') }}
         </el-row>
-        <el-row
-          v-for="(variable, index) in publishFormProps.customVariables"
-          :key="variable.name || index"
-          align="middle"
-          style="width: 100%; margin-bottom: 10px"
+        <div
+          v-if="publishFormProps.customVariables?.length"
+          class="publish-var-list"
         >
-          <el-row style="margin-right: 10px">
-            <span>${</span>{{ variable.name }}<span>}</span>
-          </el-row>
-          <el-select
-            v-if="variable.type == 'list'"
-            v-model="variable.value"
-            style="flex: 1"
+          <div
+            v-for="(variable, index) in publishFormProps.customVariables"
+            :key="variable.name || index"
+            class="publish-var-item"
           >
-            <el-option
-              v-for="item in selectedItem.script.customVariables[
-                index
-              ].value.split(',')"
-              :key="item"
-              :label="item"
-              :value="item"
+            <code class="publish-var-item-name"
+              >${{ '{' + variable.name + '}' }}</code
+            >
+            <el-select
+              v-if="variable.type == 'list'"
+              v-model="variable.value"
+              class="publish-var-item-control"
+            >
+              <el-option
+                v-for="item in selectedItem.script.customVariables[index].value
+                  .split(/[,，]/)
+                  .map((v) => v.trim())
+                  .filter(Boolean)"
+                :key="item"
+                :label="item"
+                :value="item"
+              />
+            </el-select>
+            <el-input
+              v-else
+              v-model.trim="variable.value"
+              class="publish-var-item-control"
+              autocomplete="off"
+              :placeholder="$t('deployPage.variablePlaceholder')"
             />
-          </el-select>
-          <el-input
-            v-else
-            v-model.trim="variable.value"
-            style="flex: 1"
-            autocomplete="off"
-            :placeholder="$t('deployPage.variablePlaceholder')"
-          />
-        </el-row>
+          </div>
+        </div>
         <el-row
           v-if="selectedItem.deployState !== DeployState.Uninitialized"
           style="width: 100%"
@@ -489,6 +519,7 @@ import {
   Search,
   Promotion,
   Document,
+  Filter,
 } from '@element-plus/icons-vue'
 import {
   DeployState,
@@ -572,7 +603,7 @@ function createDefaultPublishForm() {
     selectServer: false,
     serverOption: [] as ProjectServerList['datagram']['list'],
     func: () => {
-      ElMessage.error('Undefined function')
+      ElMessage.error(t('deployPage.undefinedFunction'))
     },
   }
 }
@@ -595,6 +626,12 @@ const statusSummary = computed(() => {
     fail,
   }
 })
+
+const activeFilterCount = computed(
+  () =>
+    (searchProject.value.label.length > 0 ? 1 : 0) +
+    (typeof searchProject.value.pin === 'boolean' ? 1 : 0)
+)
 
 const tablePage = computed(() => {
   let _tableData = tableData.value
@@ -1027,7 +1064,7 @@ function restorePublishForm() {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background-color: var(--el-fill-color);
   border: 1px solid var(--el-border-color-lighter);
 }
@@ -1039,7 +1076,7 @@ function restorePublishForm() {
   height: 26px;
   padding: 0 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--el-text-color-regular);
   font-size: 12px;
@@ -1068,6 +1105,30 @@ function restorePublishForm() {
   gap: 8px;
 }
 
+.filter-btn.is-active {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary-light-5);
+}
+
+.filter-count {
+  min-width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--el-color-primary);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .deploy-empty {
   width: 100%;
   height: 100%;
@@ -1088,7 +1149,7 @@ function restorePublishForm() {
   display: flex;
   flex-direction: column;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-xl);
   background-color: var(--el-bg-color);
   border: 1px solid var(--el-border-color-lighter);
   transition: border-color 0.18s ease, box-shadow 0.18s ease,
@@ -1168,27 +1229,30 @@ function restorePublishForm() {
 .env-badge {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   height: 20px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 500;
+  color: var(--el-text-color-regular);
+  background-color: var(--el-fill-color);
   flex-shrink: 0;
-  &.is-prod {
-    color: var(--el-color-danger);
-    background-color: var(--el-color-danger-light-9);
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--el-border-color-darker);
   }
-  &.is-pre {
-    color: var(--el-color-warning);
-    background-color: var(--el-color-warning-light-9);
+  &.is-prod::before {
+    background-color: var(--el-color-danger);
   }
-  &.is-test {
-    color: var(--el-color-primary);
-    background-color: var(--el-color-primary-light-9);
+  &.is-pre::before {
+    background-color: var(--el-color-warning);
   }
-  &.is-dev {
-    color: var(--el-text-color-secondary);
-    background-color: var(--el-fill-color);
+  &.is-test::before {
+    background-color: var(--el-color-primary);
   }
 }
 
@@ -1200,7 +1264,7 @@ function restorePublishForm() {
   height: 26px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--el-text-color-placeholder);
   cursor: pointer;
@@ -1232,7 +1296,7 @@ function restorePublishForm() {
   max-width: 100%;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background-color: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color-extra-light);
   font-family: Consolas, Menlo, Monaco, monospace;
@@ -1273,7 +1337,7 @@ function restorePublishForm() {
   white-space: nowrap;
   font-size: 11px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--el-fill-color-light);
   color: var(--el-text-color-secondary);
 }
@@ -1298,7 +1362,7 @@ function restorePublishForm() {
 }
 
 .card-btn {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-weight: 500;
   transition: background-color 0.15s ease, border-color 0.15s ease,
     color 0.15s ease, box-shadow 0.15s ease;
@@ -1361,7 +1425,7 @@ function restorePublishForm() {
   gap: 6px;
   height: 24px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 500;
   max-width: 120px;
@@ -1395,6 +1459,38 @@ function restorePublishForm() {
   font-weight: 600;
   font-size: 15px;
   color: var(--el-text-color-primary);
+}
+
+.publish-var-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.publish-var-item {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+
+  &-name {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-primary);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+
+  &-control {
+    width: 100%;
+  }
 }
 
 @keyframes deploy-shimmer {

@@ -34,12 +34,12 @@
       style="margin-top: 10px; width: 100%"
       :data="tableData"
     >
-      <el-table-column label="server">
+      <el-table-column :label="$t('server')">
         <template #default="scope"> {{ scope.row.serverName }} </template>
       </el-table-column>
       <el-table-column
         prop="status"
-        label="Status"
+        :label="$t('state')"
         width="200"
         show-overflow-tooltip
       />
@@ -105,7 +105,7 @@
           {{ humanSize(scope.row.size) }}
         </template>
       </el-table-column>
-      <el-table-column prop="mode" label="mode" width="100" />
+      <el-table-column prop="mode" :label="$t('deployPage.mode')" width="100" />
       <el-table-column
         prop="modTime"
         :label="$t('modifiedTime')"
