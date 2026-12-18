@@ -1,4 +1,4 @@
-import { Request, ID } from './types'
+import { Request } from './types'
 
 export interface NotificationData {
   id: number

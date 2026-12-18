@@ -1,11 +1,10 @@
-export function md5(e: string): string {
-  function h(a, b) {
-    let c, d, e, f, g
-    e = a & 2147483648
-    f = b & 2147483648
-    c = a & 1073741824
-    d = b & 1073741824
-    g = (a & 1073741823) + (b & 1073741823)
+export function md5(input: string): string {
+  function h(a: number, b: number) {
+    const e = a & 2147483648
+    const f = b & 2147483648
+    const c = a & 1073741824
+    const d = b & 1073741824
+    const g = (a & 1073741823) + (b & 1073741823)
     return c & d
       ? g ^ 2147483648 ^ e ^ f
       : c | d
@@ -15,89 +14,84 @@ export function md5(e: string): string {
       : g ^ e ^ f
   }
 
-  function k(a, b, c, d, e, f, g) {
+  function k(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+    g: number
+  ) {
     a = h(a, h(h((b & c) | (~b & d), e), g))
     return h((a << f) | (a >>> (32 - f)), b)
   }
 
-  function l(a, b, c, d, e, f, g) {
+  function l(
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+    g: number
+  ) {
     a = h(a, h(h((b & d) | (c & ~d), e), g))
     return h((a << f) | (a >>> (32 - f)), b)
   }
 
-  function m(a, b, d, c, e, f, g) {
+  function m(
+    a: number,
+    b: number,
+    d: number,
+    c: number,
+    e: number,
+    f: number,
+    g: number
+  ) {
     a = h(a, h(h(b ^ d ^ c, e), g))
     return h((a << f) | (a >>> (32 - f)), b)
   }
 
-  function n(a, b, d, c, e, f, g) {
+  function n(
+    a: number,
+    b: number,
+    d: number,
+    c: number,
+    e: number,
+    f: number,
+    g: number
+  ) {
     a = h(a, h(h(d ^ (b | ~c), e), g))
     return h((a << f) | (a >>> (32 - f)), b)
   }
 
-  function p(a) {
+  function p(a: number) {
     let b = ''
-    let d = ''
-    let c
-    for (c = 0; c <= 3; c++) {
-      d = (a >>> (8 * c)) & 255
-      d = '0' + d.toString(16)
-      b += d.substr(d.length - 2, 2)
+    for (let c = 0; c <= 3; c++) {
+      const byte = (a >>> (8 * c)) & 255
+      b += byte.toString(16).padStart(2, '0')
     }
     return b
   }
-  let f = []
-  let q
-  let r
-  let s
-  let t
-  let a
-  let b
-  let c
-  let d
-  e = (function (a) {
-    a = a.replace(/\r\n/g, '\n')
-    for (var b = '', d = 0; d < a.length; d++) {
-      const c = a.charCodeAt(d)
-      c < 128
-        ? (b += String.fromCharCode(c))
-        : (c > 127 && c < 2048
-            ? (b += String.fromCharCode((c >> 6) | 192))
-            : ((b += String.fromCharCode((c >> 12) | 224)),
-              (b += String.fromCharCode(((c >> 6) & 63) | 128))),
-          (b += String.fromCharCode((c & 63) | 128)))
-    }
-    return b
-  })(e)
-  f = (function (b) {
-    let a
-    const c = b.length
-    a = c + 8
-    for (
-      var d = 16 * ((a - (a % 64)) / 64 + 1), e = Array(d - 1), f = 0, g = 0;
-      g < c;
-
-    ) {
-      a = (g - (g % 4)) / 4
-      f = (g % 4) * 8
-      e[a] |= b.charCodeAt(g) << f
-      g++
-    }
-    a = (g - (g % 4)) / 4
-    e[a] |= 128 << ((g % 4) * 8)
-    e[d - 2] = c << 3
-    e[d - 1] = c >>> 29
-    return e
-  })(e)
-  a = 1732584193
-  b = 4023233417
-  c = 2562383102
-  d = 271733878
-  for (e = 0; e < f.length; e += 16) {
-    q = a
-    r = b
-    s = c
-    t = d
+  const bytes = new TextEncoder().encode(input.replace(/\r\n/g, '\n'))
+  const length = bytes.length
+  const f = new Uint32Array(16 * (Math.floor((length + 8) / 64) + 1))
+  for (let i = 0; i < length; i++) {
+    f[i >>> 2] |= bytes[i] << ((i % 4) * 8)
+  }
+  f[length >>> 2] |= 128 << ((length % 4) * 8)
+  f[f.length - 2] = length << 3
+  f[f.length - 1] = length >>> 29
+  let a = 1732584193
+  let b = 4023233417
+  let c = 2562383102
+  let d = 271733878
+  for (let e = 0; e < f.length; e += 16) {
+    const q = a
+    const r = b
+    const s = c
+    const t = d
     a = k(a, b, c, d, f[e + 0], 7, 3614090360)
     d = k(d, a, b, c, f[e + 1], 12, 3905402710)
     c = k(c, d, a, b, f[e + 2], 17, 606105819)

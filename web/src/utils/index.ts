@@ -29,8 +29,7 @@ export function empty(mixedVar: any): boolean {
   //   example 5: empty({'aFunc' : function () { alert('humpty'); } })
   //   returns 5: false
 
-  let undef
-  const emptyValues = [undef, null, false, 0, '', '0']
+  const emptyValues = [undefined, null, false, 0, '', '0']
 
   for (let i = 0, len = emptyValues.length; i < len; i++) {
     if (mixedVar === emptyValues[i]) {
@@ -185,11 +184,8 @@ export function deepClone(item: any): any {
   })
 
   if (typeof result === 'undefined') {
-    if (Object.prototype.toString.call(item) === '[object Array]') {
-      result = []
-      item.forEach(function (child, index) {
-        result[index] = deepClone(child)
-      })
+    if (Array.isArray(item)) {
+      result = item.map(deepClone)
     } else if (typeof item === 'object') {
       // testing that this is DOM
       if (item.nodeType && typeof item.cloneNode === 'function') {
@@ -200,10 +196,11 @@ export function deepClone(item: any): any {
           result = new Date(item)
         } else {
           // it is an object literal
-          result = {}
+          const clone: Record<string, unknown> = {}
           for (const i in item) {
-            result[i] = deepClone(item[i])
+            clone[i] = deepClone(item[i])
           }
+          result = clone
         }
       } else {
         result = item
@@ -232,7 +229,7 @@ export function isLink(url: string): boolean {
   try {
     new URL(url)
     return true
-  } catch (error) {
+  } catch {
     return false
   }
 }
@@ -258,24 +255,30 @@ export function hideURLPwd(url: string): string {
   return url
 }
 
-export function copy(content: string): void {
+function fallbackCopy(content: string): void {
   const el = document.createElement('textarea')
   el.value = content
   el.setAttribute('readonly', '')
   el.style.position = 'absolute'
   el.style.left = '-9999px'
   document.body.appendChild(el)
-  const selected =
-    document.getSelection().rangeCount > 0
-      ? document.getSelection().getRangeAt(0)
-      : false
+  const selection = document.getSelection()
+  const selected = selection?.rangeCount ? selection.getRangeAt(0) : null
   el.select()
   document.execCommand('copy')
   document.body.removeChild(el)
-  if (selected) {
-    document.getSelection().removeAllRanges()
-    document.getSelection().addRange(selected)
+  if (selection && selected) {
+    selection.removeAllRanges()
+    selection.addRange(selected)
   }
+}
+
+export function copy(content: string): void {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(content).catch(() => fallbackCopy(content))
+    return
+  }
+  fallbackCopy(content)
 }
 
 export function repoURLToHref(url: string, suffix: string): string {
@@ -305,14 +308,12 @@ export function repoURLToHref(url: string, suffix: string): string {
   }
 }
 
-export function getTimeDiff(s1: string,s2: string): string {
-  let D1 = new Date(s1);
-  let D2 = new Date(s2);
-  if (D1 <= D2) {
-    return "00:00"
-  }
-  let seconds =  (D1.getTime()-D2.getTime())/1000
-  var minutes = Math.floor(seconds / 60);
-  seconds = seconds % 60;
-  return (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+export function getTimeDiff(s1: string, s2: string): string {
+  const duration = (new Date(s1).getTime() - new Date(s2).getTime()) / 1000
+  if (duration <= 0) return '00:00'
+  const minutes = Math.floor(duration / 60)
+  const seconds = duration % 60
+  return `${minutes < 10 ? '0' : ''}${minutes}:${
+    seconds < 10 ? '0' : ''
+  }${seconds}`
 }

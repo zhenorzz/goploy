@@ -1,4 +1,4 @@
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 export default () => {
   const tableHeight = ref(window.innerHeight - 160)
   const adjustTableHeight = () => {
@@ -7,7 +7,7 @@ export default () => {
         document.getElementsByClassName('app-bar')[0].clientHeight + 180 // 除了table外 查询与按钮的高度 + 其他的高度150
       const maxHeight = window.innerHeight - outHeight
       tableHeight.value = maxHeight
-    } catch (e) {
+    } catch {
       console.log('缺少节点app-bar')
     }
   }
@@ -15,5 +15,6 @@ export default () => {
     adjustTableHeight()
     window.addEventListener('resize', adjustTableHeight)
   })
+  onUnmounted(() => window.removeEventListener('resize', adjustTableHeight))
   return { tableHeight, adjustTableHeight }
 }

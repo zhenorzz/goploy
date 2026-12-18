@@ -12,7 +12,7 @@ export function getNamespace(): Namespace {
 
   try {
     return n ? JSON.parse(n) : { id: 0, name: '', roleId: -1 }
-  } catch (e) {
+  } catch {
     return { id: 0, name: '', roleId: -1 }
   }
 }
