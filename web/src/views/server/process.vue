@@ -4,18 +4,19 @@
       <el-input
         v-model="name"
         style="width: 180px"
-        placeholder="Filter the name"
+        :placeholder="$t('filterName')"
       />
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddServerProcess]"
           @click="handleAdd"
         />
@@ -70,22 +71,29 @@
           :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
-            <el-button :icon="CaretRight" @click="handleProcess(scope.row)" />
+            <el-button
+              :icon="CaretRight"
+              :title="$t('run')"
+              @click="handleProcess(scope.row)"
+            />
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditServerProcess]"
               @click="handleEdit(scope.row)"
             />
             <Button
               type="info"
               :icon="DocumentCopy"
+              :tooltip="$t('copy')"
               :permissions="[pms.AddServerProcess]"
               @click="handleCopy(scope.row)"
             />
             <Button
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[pms.DeleteServerProcess]"
               @click="handleRemove(scope.row)"
             />
@@ -118,7 +126,11 @@
           :label="$t('name')"
           prop="name"
           :rules="[
-            { required: true, message: 'Name required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('name') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.name" />
@@ -135,7 +147,7 @@
           <el-row style="width: 100%">
             <el-row style="flex: 1">
               <el-input v-model="item.name">
-                <template #prepend>Alias</template>
+                <template #prepend>{{ $t('serverPage.alias') }}</template>
               </el-input>
               <el-input v-model="item.command" type="textarea" />
             </el-row>
@@ -168,14 +180,14 @@
     >
       <el-select
         v-model="serverIds"
-        placeholder="Select server"
+        :placeholder="$t('serverPage.selectServer')"
         placement="top"
         style="width: 100%"
         filterable
         multiple
         @change="serverChange"
       >
-        <el-option :value="0" label="Select all" />
+        <el-option :value="0" :label="$t('serverPage.selectAll')" />
         <el-option
           v-for="server in serverOption"
           :key="server.id"
@@ -363,18 +375,18 @@ function handleRemove(data: ServerProcessData) {
     .then(() => {
       new ServerProcessDelete({ id: data.id }).request().then(() => {
         getList()
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 const processExecRes = ref<Record<number, ServerExecProcess['datagram']>>({})
 
 const handleProcessCmd = async (item: { name: string; command: string }) => {
   if (serverIds.value.length === 0) {
-    ElMessage.error('Select server')
+    ElMessage.error(t('serverPage.selectServer'))
     return
   }
   try {
@@ -447,7 +459,7 @@ function add() {
     .then(() => {
       getList()
       dialogVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = false
@@ -464,7 +476,7 @@ function edit() {
     .then(() => {
       getList()
       dialogVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = false
@@ -490,10 +502,10 @@ function restoreFormData() {
 }
 
 .exec-success {
-  color: #67c23a;
+  color: var(--el-color-success);
 }
 
 .exec-fail {
-  color: #f56c6c;
+  color: var(--el-color-danger);
 }
 </style>

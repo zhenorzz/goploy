@@ -4,7 +4,7 @@
       <el-col :span="16">
         <el-select
           v-model="serverId"
-          placeholder="Select server"
+          :placeholder="$t('serverPage.selectServer')"
           style="width: 160px"
           filterable
           @change="selectServer"
@@ -19,15 +19,15 @@
       </el-col>
       <el-col v-if="serverId !== ''" :span="8" style="text-align: right">
         <el-button
-          style="margin-left: 10px"
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddCron]"
           @click="handleAdd"
         />
@@ -52,16 +52,30 @@
           min-width="140"
           show-overflow-tooltip
         />
-        <el-table-column prop="singleMode" label="Single mode" width="110">
+        <el-table-column
+          prop="singleMode"
+          :label="$t('serverPage.singleMode')"
+          width="110"
+        >
           <template #default="scope">
-            <span v-if="scope.row.singleMode === 0">no</span>
-            <span v-else>yes</span>
+            <span v-if="scope.row.singleMode === 0">{{
+              $t('boolOption[0]')
+            }}</span>
+            <span v-else>{{ $t('boolOption[1]') }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="logLevel" label="Log level" width="90">
+        <el-table-column
+          prop="logLevel"
+          :label="$t('serverPage.logLevel')"
+          width="90"
+        >
           <template #default="scope">
-            <span v-if="scope.row.logLevel === 0">none</span>
-            <span v-else-if="scope.row.logLevel === 1">stdout</span>
+            <span v-if="scope.row.logLevel === 0">{{
+              $t('serverPage.none')
+            }}</span>
+            <span v-else-if="scope.row.logLevel === 1">{{
+              $t('serverPage.stdout')
+            }}</span>
             <span v-else-if="scope.row.logLevel === 2">stdout+stderr</span>
           </template>
         </el-table-column>
@@ -93,16 +107,22 @@
           :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
-            <el-button :icon="Tickets" @click="handleShowLogs(scope.row)" />
+            <el-button
+              :icon="Tickets"
+              :title="$t('route.log')"
+              @click="handleShowLogs(scope.row)"
+            />
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditCron]"
               @click="handleEdit(scope.row)"
             />
             <Button
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[pms.DeleteCron]"
               @click="handleRemove(scope.row)"
             />
@@ -148,21 +168,25 @@
           :label="$t('command')"
           prop="command"
           :rules="[
-            { required: true, message: 'Command required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('command') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.command" autocomplete="off" />
         </el-form-item>
-        <el-form-item label="Single mode">
+        <el-form-item :label="$t('serverPage.singleMode')">
           <el-radio-group v-model="formData.singleMode">
-            <el-radio :value="0">no</el-radio>
-            <el-radio :value="1">yes</el-radio>
+            <el-radio :value="0">{{ $t('boolOption[0]') }}</el-radio>
+            <el-radio :value="1">{{ $t('boolOption[1]') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="Log level">
+        <el-form-item :label="$t('serverPage.logLevel')">
           <el-radio-group v-model="formData.logLevel">
-            <el-radio :value="0">none</el-radio>
-            <el-radio :value="1">stdout</el-radio>
+            <el-radio :value="0">{{ $t('serverPage.none') }}</el-radio>
+            <el-radio :value="1">{{ $t('serverPage.stdout') }}</el-radio>
             <el-radio :value="2">stdout+stderr</el-radio>
           </el-radio-group>
         </el-form-item>
@@ -200,14 +224,25 @@
         max-height="447px"
         :data="cronTableData"
       >
-        <el-table-column prop="reportTime" label="Report time" width="160" />
-        <el-table-column prop="message" label="Message" />
-        <el-table-column prop="result" label="Result" width="120">
+        <el-table-column
+          prop="reportTime"
+          :label="$t('serverPage.reportTime')"
+          width="160"
+        />
+        <el-table-column prop="message" :label="$t('message')" />
+        <el-table-column
+          prop="result"
+          :label="$t('serverPage.result')"
+          width="120"
+        >
           <template #default="scope">
-            <span v-if="scope.row.execCode > 0" style="color: #f56c6c">
+            <span
+              v-if="scope.row.execCode > 0"
+              style="color: var(--el-color-danger)"
+            >
               {{ $t('fail') }} ({{ scope.row.execCode }})
             </span>
-            <span v-else style="color: #67c23a">
+            <span v-else style="color: var(--el-color-success)">
               {{ $t('success') }}
             </span>
           </template>
@@ -364,11 +399,11 @@ function handleRemove(data: CronData) {
     .then(() => {
       new CronRemove({ id: data.id }).request().then(() => {
         getList()
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -407,7 +442,7 @@ function add() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false
@@ -420,7 +455,7 @@ function edit() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false

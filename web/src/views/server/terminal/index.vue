@@ -276,14 +276,14 @@ function enterCommand() {
       border-radius: 50%;
       flex-shrink: 0;
       &.is-connected {
-        background: #67c23a;
+        background: var(--el-color-success);
       }
       &.is-connecting {
-        background: #e6a23c;
+        background: var(--el-color-warning);
         animation: terminal-pulse 1.2s ease-in-out infinite;
       }
       &.is-disconnected {
-        background: #f56c6c;
+        background: var(--el-color-danger);
       }
     }
     &-serial {

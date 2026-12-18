@@ -5,18 +5,17 @@
         <el-input
           v-model="serverName"
           style="width: 200px"
-          placeholder="Filter the name"
+          :placeholder="$t('filterName')"
         />
         <el-input
           v-model="serverHost"
           style="width: 200px"
-          placeholder="Filter the host"
+          :placeholder="$t('serverPage.filterHost')"
         />
       </el-row>
       <el-row>
         <Button
-          type="primary"
-          style="margin-right: 10px"
+          style="margin-right: 8px"
           :permissions="[pms.InstallAgent]"
           @click="handleInstallAgent"
         >
@@ -30,24 +29,21 @@
           :on-success="handleUploadSuccess"
           :on-error="handleUploadError"
         >
-          <Button
-            type="primary"
-            :loading="uploading"
-            :permissions="[pms.ImportCSV]"
-          >
+          <Button :loading="uploading" :permissions="[pms.ImportCSV]">
             {{ $t('serverPage.importCSV') }}
           </Button>
         </el-upload>
         <el-button
-          style="margin-left: 10px"
+          style="margin-left: 8px"
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddServer]"
           @click="handleAdd"
         />
@@ -64,7 +60,12 @@
         <el-table-column type="selection" width="55" />
         <el-table-column prop="id" label="ID" width="100" />
         <el-table-column prop="name" :label="$t('name')" min-width="140" />
-        <el-table-column prop="ip" label="Host" min-width="150" sortable>
+        <el-table-column
+          prop="ip"
+          :label="$t('serverPage.host')"
+          min-width="150"
+          sortable
+        >
           <template #default="scope">
             {{ scope.row.ip }}:{{ scope.row.port }}
           </template>
@@ -75,7 +76,11 @@
           width="140"
           show-overflow-tooltip
         />
-        <el-table-column label="OS" min-width="100" show-overflow-tooltip>
+        <el-table-column
+          :label="$t('serverPage.os')"
+          min-width="100"
+          show-overflow-tooltip
+        >
           <template #default="scope">
             <svg-icon
               v-if="scope.row.osInfo !== ''"
@@ -101,8 +106,8 @@
             <Switch
               :model-value="scope.row.state === 1"
               style="
-                --el-switch-on-color: #13ce66;
-                --el-switch-off-color: #ff4949;
+                --el-switch-on-color: var(--el-color-success);
+                --el-switch-off-color: var(--el-color-danger);
               "
               :permissions="[pms.SwitchServerState]"
               @change="onSwitchState($event, scope.$index)"
@@ -131,27 +136,31 @@
           <template #default="scope">
             <Button
               :icon="DataAnalysis"
+              :tooltip="$t('route.serverAgent')"
               :permissions="[pms.ShowServerMonitorPage]"
               @click="handleMonitor(scope.row)"
             />
             <Button
               type="info"
               :icon="DocumentCopy"
+              :tooltip="$t('copy')"
               :permissions="[pms.AddServer]"
               @click="handleCopy(scope.row)"
             />
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditServer]"
               @click="handleEdit(scope.row)"
             />
-            <el-button
-              color="#626aef"
-              :dark="isDark"
-              :icon="Files"
-              @click="handleProject(scope.row)"
-            />
+            <el-tooltip
+              effect="dark"
+              :content="$t('serverPage.bindProject')"
+              placement="bottom"
+            >
+              <el-button :icon="Files" @click="handleProject(scope.row)" />
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -182,7 +191,11 @@
           :label="$t('namespace')"
           prop="namespaceId"
           :rules="[
-            { required: true, message: 'Namespace required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('namespace') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-radio-group v-model="formData.namespaceId">
@@ -192,7 +205,7 @@
             <el-radio :value="0">{{ $t('unlimited') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="OS">
+        <el-form-item :label="$t('serverPage.os')">
           <el-radio-group v-model="formData.os">
             <el-radio value="linux">linux</el-radio>
             <el-radio value="windows">windows</el-radio>
@@ -202,20 +215,30 @@
           :label="$t('name')"
           prop="name"
           :rules="[
-            { required: true, message: 'Name required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('name') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.name" autocomplete="off" />
         </el-form-item>
         <el-form-item
-          label="Host"
+          :label="$t('serverPage.host')"
           prop="ip"
-          :rules="[{ required: true, message: 'IP required', trigger: 'blur' }]"
+          :rules="[
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('serverPage.ip') }),
+              trigger: 'blur',
+            },
+          ]"
         >
           <el-input v-model="formData.ip" autocomplete="off" />
         </el-form-item>
         <el-form-item
-          label="Port"
+          :label="$t('serverPage.port')"
           prop="port"
           :rules="[
             {
@@ -245,7 +268,9 @@
           :rules="[
             {
               required: true,
-              message: 'SSH-KEY owner required',
+              message: $t('requiredTips', {
+                field: $t('serverPage.sshKeyOwner'),
+              }),
               trigger: 'blur',
             },
           ]"
@@ -263,7 +288,9 @@
           :rules="[
             {
               required: true,
-              message: 'SSH-KEY path required',
+              message: $t('requiredTips', {
+                field: $t('serverPage.sshKeyPath'),
+              }),
               trigger: 'blur',
             },
           ]"
@@ -297,7 +324,11 @@
           :label="$t('description')"
           prop="description"
           :rules="[
-            { max: 255, message: 'Max 255 characters', trigger: 'blur' },
+            {
+              max: 255,
+              message: $t('maxLengthTips', { max: 255 }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input
@@ -390,38 +421,50 @@
         :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item
-          label="Install path"
+          :label="$t('serverPage.installPath')"
           prop="installPath"
           :rules="[
             {
               required: true,
-              message: 'Install path required',
+              message: $t('requiredTips', {
+                field: $t('serverPage.installPath'),
+              }),
               trigger: 'blur',
             },
           ]"
         >
           <el-input v-model="agentFormData.installPath" autocomplete="off" />
         </el-form-item>
-        <el-form-item label="Use" prop="tool">
+        <el-form-item :label="$t('serverPage.use')" prop="tool">
           <el-radio v-model="agentFormData.tool" value="wget">wget</el-radio>
           <el-radio v-model="agentFormData.tool" value="curl">curl</el-radio>
         </el-form-item>
         <el-form-item
-          label="Report URL"
+          :label="$t('serverPage.reportURL')"
           prop="reportURL"
           :rules="[
-            { required: true, message: 'Report url required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', {
+                field: $t('serverPage.reportURL'),
+              }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="agentFormData.reportURL" autocomplete="off" />
         </el-form-item>
-        <el-form-item label="Turn on web" prop="webState">
-          <el-radio v-model="agentFormData.webState" :value="1"> Yes </el-radio>
-          <el-radio v-model="agentFormData.webState" :value="0"> No </el-radio>
+        <el-form-item :label="$t('serverPage.turnOnWeb')" prop="webState">
+          <el-radio v-model="agentFormData.webState" :value="1">{{
+            $t('boolOption[1]')
+          }}</el-radio>
+          <el-radio v-model="agentFormData.webState" :value="0">{{
+            $t('boolOption[0]')
+          }}</el-radio>
         </el-form-item>
         <el-form-item
           v-show="agentFormData.webState === 1"
-          label="Web port"
+          :label="$t('serverPage.webPort')"
           prop="webPort"
         >
           <el-input v-model="agentFormData.webPort" autocomplete="off" />
@@ -517,14 +560,12 @@ import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import { ref, computed } from 'vue'
 import { copy, humanSize } from '@/utils'
 import { useRouter } from 'vue-router'
-import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { ProjectServerData } from '@/api/project'
 import { useAppStore } from '@/store/modules/app'
 defineOptions({ name: 'ServerIndex' })
 const appStore = useAppStore()
 const { t } = useI18n()
-const isDark = useDark()
 const router = useRouter()
 const dialogVisible = ref(false)
 const projectDialogVisible = ref(false)
@@ -640,7 +681,7 @@ function getPublicKey() {
 }
 function handleInstallAgent() {
   if (selectedItems.value.length === 0) {
-    ElMessage.warning('Please, select the item')
+    ElMessage.warning(t('serverPage.selectItem'))
   } else {
     agentDialogVisible.value = true
   }
@@ -662,9 +703,9 @@ function beforeUpload() {
 
 function handleUploadSuccess(response: HttpResponse<string>) {
   if (response.code > 0) {
-    ElMessage.error(`upload failed, detail: ${response.message}`)
+    ElMessage.error(t('serverPage.uploadFailed', { detail: response.message }))
   } else {
-    ElMessage.success('Success')
+    ElMessage.success(t('success'))
   }
   getList()
   uploading.value = false
@@ -727,12 +768,12 @@ function handleUnbindProject() {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           projectDialogVisible.value = false
         })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -747,7 +788,7 @@ function onSwitchState(value: boolean, index: number) {
     new ServerToggle({ id: data.id, state: value ? 1 : 0 })
       .request()
       .then(() => {
-        ElMessage.success('Need to bind project again')
+        ElMessage.success(t('serverPage.rebindProject'))
         tableData.value[index].state = value ? 1 : 0
       })
   } else {
@@ -764,7 +805,7 @@ function onSwitchState(value: boolean, index: number) {
           })
       })
       .catch(() => {
-        ElMessage.info('Cancel')
+        ElMessage.info(t('cancel'))
       })
   }
 }
@@ -777,7 +818,7 @@ function check() {
       new ServerCheck(formData.value)
         .request()
         .then(() => {
-          ElMessage.success('Connected')
+          ElMessage.success(t('serverPage.connected'))
         })
         .finally(() => {
           formProps.value.loading = false
@@ -815,7 +856,7 @@ function add() {
     .then(() => {
       getList()
       dialogVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = false
@@ -829,7 +870,7 @@ function edit() {
     .then(() => {
       getList()
       dialogVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = false

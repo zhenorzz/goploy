@@ -66,14 +66,18 @@
           :label="$t('serverPage.item')"
           prop="item"
           :rules="[
-            { required: true, message: 'Target required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('target') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-select
             v-model="formData.item"
             style="width: 100%"
             filterable
-            placeholder="Please start goploy agent"
+            :placeholder="$t('serverPage.pleaseStartAgent')"
           >
             <el-option
               v-for="item in itemOptions"
@@ -87,7 +91,11 @@
           :label="$t('serverPage.formula')"
           prop="value"
           :rules="[
-            { required: true, message: 'Value required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('serverPage.value') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-row>
@@ -116,7 +124,10 @@
               </el-select>
             </el-col>
             <el-col :span="8">
-              <el-input v-model="formData.value" placeholder="value" />
+              <el-input
+                v-model="formData.value"
+                :placeholder="$t('serverPage.value')"
+              />
             </el-col>
           </el-row>
         </el-form-item>
@@ -141,16 +152,12 @@
                 style="width: 100%"
                 filterable
               >
-                <el-option label="Last 1 cycle" :value="1" />
-                <el-option label="Last 3 cycles" :value="3" />
-                <el-option label="Last 5 cycles" :value="5" />
-                <el-option label="Last 10 cycles" :value="10" />
-                <el-option label="Last 15 cycles" :value="15" />
-                <el-option label="Last 30 cycles" :value="30" />
-                <el-option label="Last 60 cycles" :value="60" />
-                <el-option label="Last 90 cycles" :value="90" />
-                <el-option label="Last 120 cycles" :value="120" />
-                <el-option label="Last 180 cycles" :value="180" />
+                <el-option
+                  v-for="n in [1, 3, 5, 10, 15, 30, 60, 90, 120, 180]"
+                  :key="n"
+                  :label="$t('serverPage.lastNCycles', { n })"
+                  :value="n"
+                />
               </el-select>
             </el-col>
           </el-row>
@@ -161,7 +168,7 @@
               <el-time-select
                 v-model="formData.startTime"
                 style="width: 100%"
-                placeholder="Start time"
+                :placeholder="$t('startTime')"
                 start="00:00"
                 step="01:00"
                 end="23:00"
@@ -173,7 +180,7 @@
                 v-model="formData.endTime"
                 :min-time="formData.startTime"
                 style="width: 100%"
-                placeholder="End time"
+                :placeholder="$t('endTime')"
                 start="00:59"
                 step="01:00"
                 end="23:59"
@@ -202,7 +209,12 @@
         <el-form-item
           :label="$t('notice')"
           prop="notifyTarget"
-          :rules="[{ required: true, message: 'Webhook required' }]"
+          :rules="[
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('webhook') }),
+            },
+          ]"
         >
           <el-row>
             <el-col :span="8">
@@ -344,7 +356,6 @@ import Button from '@/components/Permission/Button.vue'
 import { Refresh, Bell, Tickets, Edit, Delete } from '@element-plus/icons-vue'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
-import 'echarts/theme/dark-mushroom.js'
 import { CanvasRenderer } from 'echarts/renderers'
 import {
   TitleComponent,
@@ -362,7 +373,7 @@ import {
   ServerMonitorDelete,
 } from '@/api/server'
 import dayjs from 'dayjs'
-import { ref, onActivated, ComponentPublicInstance } from 'vue'
+import { ref, watch, onActivated, ComponentPublicInstance } from 'vue'
 import { deepClone, parseTime } from '@/utils'
 import { useI18n } from 'vue-i18n'
 import { useDark } from '@vueuse/core'
@@ -388,6 +399,7 @@ echarts.use([
   LegendComponent,
 ])
 const chartRefs = ref<Record<string, Element | ComponentPublicInstance>>({})
+const chartOptionsCache: Record<string, any> = {}
 const chartNameMap: Record<
   string,
   { type: number; title: string; subtitle: string }
@@ -557,12 +569,12 @@ function handleDelete(data: ServerMonitorData) {
   })
     .then(() => {
       new ServerMonitorDelete({ id: data.id }).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -586,7 +598,7 @@ function add() {
   new ServerMonitorAdd(formData.value)
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = monitorDialogVisible.value = false
@@ -598,7 +610,7 @@ function edit() {
   new ServerMonitorEdit(formData.value)
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
       getList()
     })
     .finally(() => {
@@ -626,6 +638,50 @@ function getList() {
     })
 }
 
+watch(isDark, () => {
+  for (const chartName in chartOptionsCache) {
+    renderChart(chartName)
+  }
+})
+
+function renderChart(chartName: string) {
+  const el = chartRefs.value[chartName] as HTMLDivElement | undefined
+  const option = chartOptionsCache[chartName]
+  if (!el || !option) return
+  echarts.dispose(el)
+  const chart = echarts.init(el)
+  const dark = isDark.value
+  const themedOption = deepClone(option)
+  themedOption.backgroundColor = 'transparent'
+  themedOption.title = {
+    ...themedOption.title,
+    textStyle: {
+      ...themedOption.title?.textStyle,
+      color: dark ? '#e5eaf3' : '#303133',
+    },
+    subtextStyle: {
+      color: dark ? '#a3a6ad' : '#909399',
+    },
+  }
+  themedOption.legend = {
+    ...themedOption.legend,
+    textStyle: {
+      color: dark ? '#cfd3dc' : '#606266',
+    },
+  }
+  themedOption.xAxis = {
+    ...themedOption.xAxis,
+    axisLine: { lineStyle: { color: dark ? '#4c4d4f' : '#dcdfe6' } },
+    axisLabel: { color: dark ? '#a3a6ad' : '#606266' },
+  }
+  themedOption.yAxis = {
+    ...themedOption.yAxis,
+    axisLabel: { color: dark ? '#a3a6ad' : '#606266' },
+    splitLine: { lineStyle: { color: dark ? '#363637' : '#ebeef5' } },
+  }
+  chart.setOption(themedOption)
+}
+
 function report(chartName: string, values: Date[]) {
   new ServerReport({
     serverId,
@@ -634,18 +690,7 @@ function report(chartName: string, values: Date[]) {
   })
     .request()
     .then((response) => {
-      echarts.dispose(chartRefs.value[chartName] as HTMLDivElement)
-      let chart
-      if (isDark.value) {
-        chart = echarts.init(
-          chartRefs.value[chartName] as HTMLDivElement,
-          'dark-mushroom'
-        )
-      } else {
-        chart = echarts.init(chartRefs.value[chartName] as HTMLDivElement)
-      }
-
-      let chartOption = deepClone(chartBaseOption)
+      const chartOption = deepClone(chartBaseOption)
       chartOption.title.text = chartNameMap[chartName].title
       chartOption.title.subtext = chartNameMap[chartName].subtitle
       for (const key in response.data.map) {
@@ -668,7 +713,8 @@ function report(chartName: string, values: Date[]) {
         }
         chartOption.series.push(series)
       }
-      chart.setOption(chartOption)
+      chartOptionsCache[chartName] = chartOption
+      renderChart(chartName)
     })
 }
 
