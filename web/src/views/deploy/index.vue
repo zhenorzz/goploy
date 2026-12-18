@@ -1,262 +1,324 @@
 <template>
   <el-row class="app-container">
-    <el-row class="app-bar" align="middle">
-      <el-select
-        v-model="searchProject.sort"
-        style="width: 130px"
-        placeholder="Sort"
-        clearable
-        @change="sortChange"
-      >
-        <el-option :label="'ID Asc'" value="idAsc" />
-        <el-option :label="'ID Desc'" value="idDesc" />
-        <el-option :label="'Name Asc'" value="nameAsc" />
-        <el-option :label="'Name Desc'" value="nameDesc" />
-        <el-option :label="'Env Asc'" value="envAsc" />
-        <el-option :label="'Env Desc'" value="envDesc" />
-      </el-select>
-      <el-select
-        v-model="searchProject.pin"
-        style="width: 130px"
-        placeholder="Show pin"
-        clearable
-      >
-        <el-option label="Pin" :value="true" />
-        <el-option label="Unpin" :value="false" />
-      </el-select>
-      <el-select
-        v-model="searchProject.environment"
-        style="width: 130px"
-        placeholder="Environment"
-        clearable
-      >
-        <el-option :label="$t('envOption[1]')" :value="1" />
-        <el-option :label="$t('envOption[2]')" :value="2" />
-        <el-option :label="$t('envOption[3]')" :value="3" />
-        <el-option :label="$t('envOption[4]')" :value="4" />
-      </el-select>
-      <el-select
-        v-model="searchProject.label"
-        :max-collapse-tags="1"
-        style="width: 300px"
-        multiple
-        collapse-tags
-        collapse-tags-tooltip
-        placeholder="Filter the project label"
-        clearable
-      >
-        <el-option
-          v-for="item in labelList"
-          :key="item"
-          :label="item"
-          :value="item"
-        />
-      </el-select>
-      <el-input
-        v-model="searchProject.name"
-        style="width: 300px"
-        placeholder="Filter the project name"
-      />
-    </el-row>
-    <el-row class="app-table">
-      <el-scrollbar style="width: 100%" @end-reached="load">
-        <el-row style="width: 100%" :gutter="10">
-          <el-col
-            v-for="(row, index) in tablePage.list"
-            :key="index"
-            style="margin-bottom: 10px"
-            :sm="12"
-            :md="8"
-            :lg="8"
-            :xl="6"
-          >
-            <el-card
-              shadow="hover"
-              :body-style="{
-                padding: '0px',
-                backgroundColor: 'var(--el-bg-color)',
-                position: 'relative',
-              }"
-              class="card"
-              :class="
-                row.deployState === DeployState.Uninitialized
-                  ? ''
-                  : row.deployState === DeployState.Deploying
-                  ? 'is-deploying'
-                  : row.deployState === DeployState.Success
-                  ? 'is-success'
-                  : 'is-fail'
-              "
-            >
-              <div style="padding: 12px">
-                <el-row justify="space-between">
-                  <svg-icon
-                    v-if="row['pin'] === true"
-                    style="margin-right: 5px; color: var(--el-color-warning)"
-                    icon-class="pin"
-                  />
-                  <el-tooltip
-                    :disabled="row.label == ''"
-                    effect="dark"
-                    :content="row.label"
-                    placement="bottom"
-                  >
-                    <el-row
-                      align="middle"
-                      class="card-title-text"
-                      :style="envTitleStyle[row.environment || 0]"
-                    >
-                      <span style="margin-right: 4px">#{{ row.id }}</span>
-                      <el-link
-                        v-if="isLink(row.name)"
-                        :href="row.name"
-                        target="_blank"
-                        underline="never"
-                        class="card-title-link"
-                        style="color: inherit"
-                      >
-                        {{ row.name }}
-                        <el-icon>
-                          <Link />
-                        </el-icon>
-                      </el-link>
-                      <span v-else>{{ row.name }}</span>
-                      <span style="margin-left: 4px">
-                        - {{ $t(`envOption[${row.environment || 0}]`) }}
-                      </span>
-                    </el-row>
-                  </el-tooltip>
+    <div class="app-bar deploy-toolbar">
+      <div class="status-tabs">
+        <button
+          type="button"
+          class="status-tab"
+          :class="{ 'is-active': searchProject.deployState === undefined }"
+          @click="searchProject.deployState = undefined"
+        >
+          <span>{{ $t('deployPage.all') }}</span>
+          <span class="status-tab-count">{{ statusSummary.total }}</span>
+        </button>
+        <button
+          type="button"
+          class="status-tab"
+          :class="{
+            'is-active': searchProject.deployState === DeployState.Deploying,
+          }"
+          @click="toggleStateFilter(DeployState.Deploying)"
+        >
+          <span class="status-dot is-deploying" />
+          <span>{{ $t('deployPage.deploying') }}</span>
+          <span class="status-tab-count">{{ statusSummary.deploying }}</span>
+        </button>
+        <button
+          type="button"
+          class="status-tab"
+          :class="{
+            'is-active': searchProject.deployState === DeployState.Success,
+          }"
+          @click="toggleStateFilter(DeployState.Success)"
+        >
+          <span class="status-dot is-success" />
+          <span>{{ $t('success') }}</span>
+          <span class="status-tab-count">{{ statusSummary.success }}</span>
+        </button>
+        <button
+          type="button"
+          class="status-tab"
+          :class="{
+            'is-active': searchProject.deployState === DeployState.Fail,
+          }"
+          @click="toggleStateFilter(DeployState.Fail)"
+        >
+          <span class="status-dot is-fail" />
+          <span>{{ $t('fail') }}</span>
+          <span class="status-tab-count">{{ statusSummary.fail }}</span>
+        </button>
+      </div>
 
-                  <el-dropdown
-                    trigger="click"
-                    @command="(funcName: string) => cardMoreFunc[funcName](row)"
-                  >
-                    <el-button link :icon="More" />
-                    <template #dropdown>
-                      <el-dropdown-menu>
-                        <el-dropdown-item :command="'handlePinCard'">
-                          Pin
-                        </el-dropdown-item>
-                        <el-dropdown-item :command="'handleUnpinCard'">
-                          Unpin
-                        </el-dropdown-item>
-                      </el-dropdown-menu>
-                    </template>
-                  </el-dropdown>
-                </el-row>
-                <el-row style="margin-top: 8px" align="middle">
-                  <svg-icon style="margin-right: 5px" icon-class="branch" />
-                  <RepoURL
-                    style="font-size: 14px"
-                    :url="row['url']"
-                    :suffix="'/tree/' + row['branch'].split('/').pop()"
-                    :text="row.branch"
-                  >
-                  </RepoURL>
-                  <svg-icon style="margin: 0 5px" icon-class="gitCommit" />
-                  <RepoURL
-                    style="font-size: 14px"
-                    :url="row['url']"
-                    :suffix="'/commit/' + row['commit']"
-                    :text="row['commit'] ? row['commit'].substring(0, 6) : ''"
-                  >
-                  </RepoURL>
-                </el-row>
-                <el-row style="margin-top: 10px" align="middle">
-                  <svg-icon icon-class="publishTime" />
-                  <span style="margin: 0 5px; font-size: 14px">
-                    {{ row.updateTime }}
-                  </span>
-                </el-row>
-                <el-row style="margin-top: 10px" justify="space-between">
-                  <div>
-                    <Button
-                      v-if="row.deployState === DeployState.Deploying"
-                      :permissions="[pms.DeployResetState]"
-                      type="primary"
-                      size="small"
-                      @click="resetState(row)"
-                    >
-                      {{ $t('deployPage.resetState') }}
-                    </Button>
-                    <Button
-                      v-else
-                      :permissions="[pms.DeployProject]"
-                      type="primary"
-                      size="small"
-                      @click="publish(row)"
-                    >
-                      {{ $t('deploy') }}
-                    </Button>
-                    <el-dropdown
-                      trigger="click"
-                      style="margin-left: 5px"
-                      @command="(funcName) => commandFunc[funcName](row)"
-                    >
-                      <el-button size="small" type="warning">
-                        {{ $t('func') }}
-                        <el-icon class="el-icon--right">
-                          <arrow-down />
-                        </el-icon>
-                      </el-button>
-                      <template #dropdown>
-                        <el-dropdown-menu
-                          style="min-width: 84px; text-align: center"
-                        >
-                          <DropdownItem
-                            :permissions="[pms.DeployTask]"
-                            :command="'handleTaskCommand'"
-                          >
-                            {{ $t('deployPage.taskDeploy') }}
-                          </DropdownItem>
-                          <DropdownItem
-                            :permissions="[pms.FileCompare]"
-                            :command="'handleFileCompareCommand'"
-                          >
-                            {{ $t('deployPage.fileCompare') }}
-                          </DropdownItem>
-                          <DropdownItem
-                            :permissions="[pms.FileSync]"
-                            :command="'handleFileSyncCommand'"
-                          >
-                            {{ $t('deployPage.fileSync') }}
-                          </DropdownItem>
-                          <DropdownItem
-                            :permissions="[pms.ProcessManager]"
-                            :command="'handleProcessManagerCommand'"
-                          >
-                            {{ $t('deployPage.processManager') }}
-                          </DropdownItem>
-                          <DropdownItem
-                            v-if="row.review === 1"
-                            :permissions="[pms.DeployReview]"
-                            :command="'handleReviewCommand'"
-                          >
-                            {{ $t('deployPage.reviewDeploy') }}
-                          </DropdownItem>
-                        </el-dropdown-menu>
-                      </template>
-                    </el-dropdown>
-                    <Button
-                      type="success"
-                      size="small"
-                      style="margin-left: 5px"
-                      :permissions="[pms.DeployDetail]"
-                      @click="handleDetail(row)"
-                    >
-                      {{ $t('detail') }}
-                    </Button>
-                  </div>
-                  <el-tag :type="row.tagType" effect="plain">
-                    {{ row.tagText }}
-                  </el-tag>
-                </el-row>
+      <div class="deploy-filters">
+        <el-input
+          v-model="searchProject.name"
+          clearable
+          :prefix-icon="Search"
+          style="width: 200px"
+          :placeholder="$t('deployPage.filterNamePlaceholder')"
+        />
+        <el-select
+          v-model="searchProject.environment"
+          style="width: 112px"
+          :placeholder="$t('environment')"
+          clearable
+        >
+          <el-option :label="$t('envOption[1]')" :value="1" />
+          <el-option :label="$t('envOption[2]')" :value="2" />
+          <el-option :label="$t('envOption[3]')" :value="3" />
+          <el-option :label="$t('envOption[4]')" :value="4" />
+        </el-select>
+        <el-select
+          v-model="searchProject.label"
+          :max-collapse-tags="1"
+          style="width: 170px"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          :placeholder="$t('deployPage.filterLabelPlaceholder')"
+          clearable
+        >
+          <el-option
+            v-for="item in labelList"
+            :key="item"
+            :label="item"
+            :value="item"
+          />
+        </el-select>
+        <el-select
+          v-model="searchProject.pin"
+          style="width: 108px"
+          :placeholder="$t('deployPage.pinPlaceholder')"
+          clearable
+        >
+          <el-option :label="$t('deployPage.pin')" :value="true" />
+          <el-option :label="$t('deployPage.unpinned')" :value="false" />
+        </el-select>
+        <el-select
+          v-model="searchProject.sort"
+          style="width: 115px"
+          :placeholder="$t('deployPage.sortPlaceholder')"
+          clearable
+          @change="sortChange"
+        >
+          <el-option :label="$t('deployPage.sortIdAsc')" value="idAsc" />
+          <el-option :label="$t('deployPage.sortIdDesc')" value="idDesc" />
+          <el-option :label="$t('deployPage.sortNameAsc')" value="nameAsc" />
+          <el-option :label="$t('deployPage.sortNameDesc')" value="nameDesc" />
+          <el-option :label="$t('deployPage.sortEnvAsc')" value="envAsc" />
+          <el-option :label="$t('deployPage.sortEnvDesc')" value="envDesc" />
+        </el-select>
+        <el-tooltip :content="$t('serverPage.refresh')" placement="bottom">
+          <el-button
+            :loading="listLoading"
+            :icon="Refresh"
+            @click="refreshList"
+          />
+        </el-tooltip>
+      </div>
+    </div>
+
+    <el-row v-loading="listLoading" class="app-table">
+      <div
+        v-if="!listLoading && tablePage.list.length === 0"
+        class="deploy-empty"
+      >
+        <el-empty :description="$t('serverPage.sftpNoResult')" />
+      </div>
+      <el-scrollbar v-else style="width: 100%" @end-reached="load">
+        <div class="deploy-grid">
+          <div
+            v-for="row in tablePage.list"
+            :key="row.id"
+            class="deploy-card"
+            :class="[
+              getCardStateClass(row.deployState),
+              { 'is-pinned': row.pin },
+            ]"
+          >
+            <div class="card-header">
+              <div class="card-title">
+                <el-link
+                  v-if="isLink(row.name)"
+                  :href="row.name"
+                  target="_blank"
+                  underline="never"
+                  class="card-title-link"
+                >
+                  {{ row.name }}
+                  <el-icon><Link /></el-icon>
+                </el-link>
+                <span v-else class="card-title-text" :title="row.name">
+                  {{ row.name }}
+                </span>
+                <span class="card-title-id">#{{ row.id }}</span>
+                <span
+                  class="env-badge"
+                  :class="getEnvClass(row.environment || 0)"
+                >
+                  {{ $t(`envOption[${row.environment || 0}]`) }}
+                </span>
               </div>
-            </el-card>
-          </el-col>
-        </el-row>
+
+              <el-tooltip
+                :content="
+                  row.pin ? $t('deployPage.unpin') : $t('deployPage.pin')
+                "
+                placement="top"
+              >
+                <button
+                  type="button"
+                  class="card-pin-btn"
+                  :class="{ 'is-pinned': row.pin }"
+                  @click="togglePinCard(row)"
+                >
+                  <svg-icon icon-class="pin" />
+                </button>
+              </el-tooltip>
+            </div>
+
+            <div class="card-git">
+              <span class="git-pill">
+                <svg-icon class="git-pill-icon" icon-class="branch" />
+                <RepoURL
+                  style="font-size: 12px"
+                  :url="row.url"
+                  :suffix="'/tree/' + row.branch.split('/').pop()"
+                  :text="row.branch"
+                />
+              </span>
+              <span v-if="row.commit" class="git-pill">
+                <svg-icon class="git-pill-icon" icon-class="gitCommit" />
+                <RepoURL
+                  style="font-size: 12px"
+                  :url="row.url"
+                  :suffix="'/commit/' + row.commit"
+                  :text="row.commit.substring(0, 6)"
+                />
+              </span>
+            </div>
+
+            <div class="card-meta">
+              <span class="card-time">
+                <svg-icon class="card-time-icon" icon-class="publishTime" />
+                <span>{{ row.updateTime }}</span>
+              </span>
+              <el-tooltip
+                v-if="row.label"
+                effect="dark"
+                :content="row.label"
+                placement="top"
+              >
+                <span class="card-label">{{ row.label }}</span>
+              </el-tooltip>
+            </div>
+
+            <div class="card-footer">
+              <div class="card-actions">
+                <Button
+                  v-if="row.deployState === DeployState.Deploying"
+                  :permissions="[pms.DeployResetState]"
+                  type="danger"
+                  plain
+                  size="small"
+                  class="card-btn"
+                  @click="resetState(row)"
+                >
+                  {{ $t('deployPage.resetState') }}
+                </Button>
+                <Button
+                  v-else
+                  :permissions="[pms.DeployProject]"
+                  size="small"
+                  :icon="Promotion"
+                  class="card-btn is-primary-soft"
+                  @click="publish(row)"
+                >
+                  {{ $t('deploy') }}
+                </Button>
+                <Button
+                  size="small"
+                  :icon="Document"
+                  class="card-btn is-secondary"
+                  :permissions="[pms.DeployDetail]"
+                  @click="handleDetail(row)"
+                >
+                  {{ $t('detail') }}
+                </Button>
+                <el-dropdown
+                  trigger="click"
+                  @command="(funcName) => commandFunc[funcName](row)"
+                >
+                  <el-button size="small" class="card-btn is-ghost">
+                    {{ $t('func') }}
+                    <el-icon class="el-icon--right">
+                      <ArrowDown />
+                    </el-icon>
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu
+                      style="min-width: 100px; text-align: center"
+                    >
+                      <DropdownItem
+                        :permissions="[pms.DeployTask]"
+                        command="handleTaskCommand"
+                      >
+                        {{ $t('deployPage.taskDeploy') }}
+                      </DropdownItem>
+                      <DropdownItem
+                        :permissions="[pms.FileCompare]"
+                        command="handleFileCompareCommand"
+                      >
+                        {{ $t('deployPage.fileCompare') }}
+                      </DropdownItem>
+                      <DropdownItem
+                        :permissions="[pms.FileSync]"
+                        command="handleFileSyncCommand"
+                      >
+                        {{ $t('deployPage.fileSync') }}
+                      </DropdownItem>
+                      <DropdownItem
+                        :permissions="[pms.ProcessManager]"
+                        command="handleProcessManagerCommand"
+                      >
+                        {{ $t('deployPage.processManager') }}
+                      </DropdownItem>
+                      <DropdownItem
+                        v-if="row.review === 1"
+                        :permissions="[pms.DeployReview]"
+                        command="handleReviewCommand"
+                      >
+                        {{ $t('deployPage.reviewDeploy') }}
+                      </DropdownItem>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+
+              <el-tooltip
+                :disabled="!row.liveMessage"
+                :content="row.liveMessage"
+                placement="top"
+              >
+                <span
+                  class="status-pill"
+                  :class="getStatusPillClass(row.deployState)"
+                >
+                  <span
+                    class="status-dot"
+                    :class="getStatusPillClass(row.deployState)"
+                  />
+                  <span class="status-pill-text">
+                    {{ getDeployTagText(row) }}
+                  </span>
+                </span>
+              </el-tooltip>
+            </div>
+          </div>
+        </div>
       </el-scrollbar>
     </el-row>
+
     <TheDetailDialog
       v-model="dialogVisible"
       :project-row="selectedItem"
@@ -270,6 +332,7 @@
       <template #tableOP="scope">
         <Button
           type="primary"
+          size="small"
           :permissions="[pms.DeployProject]"
           @click="selectCommit(scope.row)"
         >
@@ -286,17 +349,19 @@
       :title="publishFormProps.title"
       class="publish-dialog"
       align-center
-      width="450px"
+      width="460px"
       :fullscreen="appStore.isMobile"
     >
       <template #header>
-        <el-row style="white-space: pre-wrap">
+        <div class="publish-dialog-title">
+          <span>{{ selectedItem.name }}</span>
           <span
-            :style="envTitleStyle[selectedItem.environment] ?? envTitleStyle[0]"
-            style="font-weight: 600; font-size: 15px"
-            >{{ publishFormProps.title }}</span
+            class="env-badge"
+            :class="getEnvClass(selectedItem.environment || 0)"
           >
-        </el-row>
+            {{ $t(`envOption[${selectedItem.environment || 0}]`) }}
+          </span>
+        </div>
       </template>
       <el-row>
         <el-row v-if="selectedItem.deployState === DeployState.Uninitialized">
@@ -304,7 +369,7 @@
         </el-row>
         <el-row
           v-for="(variable, index) in publishFormProps.customVariables"
-          :key="index"
+          :key="variable.name || index"
           align="middle"
           style="width: 100%; margin-bottom: 10px"
         >
@@ -330,9 +395,8 @@
             v-model.trim="variable.value"
             style="flex: 1"
             autocomplete="off"
-            placeholder="variable value"
-          >
-          </el-input>
+            :placeholder="$t('deployPage.variablePlaceholder')"
+          />
         </el-row>
         <el-row
           v-if="selectedItem.deployState !== DeployState.Uninitialized"
@@ -340,15 +404,17 @@
         >
           <el-checkbox
             v-model="publishFormProps.selectCommit"
-            :label="`Select Commit (default lastest ${selectedItem.branch})`"
+            :label="
+              $t('deployPage.selectCommit', { branch: selectedItem.branch })
+            "
             @change="handleSelectCommit"
           />
           <el-row
-            v-show="publishFormProps.selectCommit"
-            style="width: 100%; padding-left: 20px"
+            v-show="publishFormProps.selectCommit && publishFormProps.commit"
+            style="width: 100%; padding-left: 24px; font-size: 12px"
           >
             {{ publishFormProps.branch }}
-            {{ publishFormProps.commit }}
+            {{ publishFormProps.commit.substring(0, 8) }}
           </el-row>
         </el-row>
         <el-row
@@ -357,20 +423,25 @@
         >
           <el-checkbox
             v-model="publishFormProps.selectServer"
-            :label="`Select Server (default all)`"
+            :label="$t('deployPage.selectServer')"
             @change="handleSelectServer"
           />
           <el-row
             v-show="publishFormProps.selectServer"
-            style="width: 100%; padding-left: 20px"
+            style="width: 100%; padding-left: 24px"
           >
             <el-checkbox-group v-model="publishFormProps.serverIds">
               <el-checkbox
-                v-for="(item, index) in publishFormProps.serverOption"
-                :key="index"
+                v-for="item in publishFormProps.serverOption"
+                :key="item.serverId"
                 :value="item.serverId"
               >
-                {{ item.server.name + '(' + item.server.description + ')' }}
+                {{
+                  item.server.name +
+                  (item.server.description
+                    ? `(${item.server.description})`
+                    : '')
+                }}
               </el-checkbox>
             </el-checkbox-group>
           </el-row>
@@ -381,7 +452,7 @@
           {{ $t('cancel') }}
         </el-button>
         <el-button
-          :disabled="publishFormProps.disabled"
+          :loading="publishFormProps.disabled"
           type="primary"
           @click="publishFormProps.func"
         >
@@ -407,10 +478,18 @@
     />
   </el-row>
 </template>
+
 <script lang="ts" setup>
 import pms from '@/permission'
 import { Button, DropdownItem } from '@/components/Permission'
-import { Link, More, ArrowDown } from '@element-plus/icons-vue'
+import {
+  Link,
+  ArrowDown,
+  Refresh,
+  Search,
+  Promotion,
+  Document,
+} from '@element-plus/icons-vue'
 import {
   DeployState,
   DeployList,
@@ -433,7 +512,17 @@ import { CommitData } from '@/api/repository'
 import { useAppStore } from '@/store/modules/app'
 import { useWebsocketStore } from '@/store/modules/websocket'
 import { useI18n } from 'vue-i18n'
+
 defineOptions({ name: 'DeployIndex' })
+
+interface DeployCardItem extends ProjectData {
+  pin?: boolean
+  liveMessage: string
+  commit?: string
+  progressPercentage?: number
+  [key: string]: any
+}
+
 const { t } = useI18n()
 const appStore = useAppStore()
 const websocketStore = useWebsocketStore()
@@ -445,60 +534,74 @@ const processManagerDialogVisible = ref(false)
 const reviewListDialogVisible = ref(false)
 const publishDialogVisible = ref(false)
 const dialogVisible = ref(false)
+const listLoading = ref(false)
 const stickList = ref(getStick())
-const searchProject = ref({
+const searchProject = ref<{
+  sort: string
+  name: string
+  environment: number | undefined
+  label: string[]
+  pin: boolean | undefined
+  deployState: number | undefined
+}>({
   sort: getSort(),
   name: '',
   environment: undefined,
-  label: [] as string[],
+  label: [],
   pin: undefined,
+  deployState: undefined,
 })
-const envTitleStyle = [
-  {
-    color: 'var(--el-color-info)',
-  },
-  {
-    color: 'var(--el-color-danger)',
-  },
-  {
-    color: 'var(--el-color-info)',
-  },
-  {
-    color: 'var(--el-color-warning)',
-  },
-  {
-    color: 'var(--el-color-info)',
-  },
-]
+
 const selectedItem = ref({} as ProjectData)
 const noMore = computed(
   () => tablePage.value.total === tablePage.value.list.length
 )
-const tableData = ref<any[]>([])
+const tableData = ref<DeployCardItem[]>([])
 const labelList = ref<string[]>([])
 const pagination = ref({ page: 1, rows: 24 })
 
-const tempPublishFormProps = {
-  disabled: false,
-  title: '',
-  customVariables: [] as ProjectData['script']['customVariables'],
-  commit: '',
-  branch: '',
-  serverIds: [] as number[],
-  selectCommit: false,
-  selectServer: false,
-  serverOption: [] as ProjectServerList['datagram']['list'],
-  func: () => {
-    ElMessage.error('Undefined function')
-  },
+function createDefaultPublishForm() {
+  return {
+    disabled: false,
+    title: '',
+    customVariables: [] as ProjectData['script']['customVariables'],
+    commit: '',
+    branch: '',
+    serverIds: [] as number[],
+    selectCommit: false,
+    selectServer: false,
+    serverOption: [] as ProjectServerList['datagram']['list'],
+    func: () => {
+      ElMessage.error('Undefined function')
+    },
+  }
 }
-const publishFormProps = ref(tempPublishFormProps)
+
+const publishFormProps = ref(createDefaultPublishForm())
+
+const statusSummary = computed(() => {
+  let deploying = 0
+  let success = 0
+  let fail = 0
+  for (const item of tableData.value) {
+    if (item.deployState === DeployState.Deploying) deploying++
+    else if (item.deployState === DeployState.Success) success++
+    else if (item.deployState === DeployState.Fail) fail++
+  }
+  return {
+    total: tableData.value.length,
+    deploying,
+    success,
+    fail,
+  }
+})
 
 const tablePage = computed(() => {
   let _tableData = tableData.value
-  if (searchProject.value.name) {
-    _tableData = _tableData.filter(
-      (item) => item.name.indexOf(searchProject.value.name) !== -1
+  const keyword = searchProject.value.name.trim().toLowerCase()
+  if (keyword) {
+    _tableData = _tableData.filter((item) =>
+      item.name.toLowerCase().includes(keyword)
     )
   }
   if (searchProject.value.environment) {
@@ -506,23 +609,67 @@ const tablePage = computed(() => {
       (item) => item.environment === Number(searchProject.value.environment)
     )
   }
-  if (searchProject.value.pin) {
+  if (typeof searchProject.value.pin === 'boolean') {
     _tableData = _tableData.filter(
-      (item) => item.pin === searchProject.value.pin
+      (item) => Boolean(item.pin) === searchProject.value.pin
+    )
+  }
+  if (searchProject.value.deployState !== undefined) {
+    _tableData = _tableData.filter(
+      (item) => item.deployState === searchProject.value.deployState
     )
   }
   if (searchProject.value.label.length > 0) {
-    _tableData = _tableData.filter((item) =>
-      item.label
+    _tableData = _tableData.filter((item) => {
+      if (!item.label) return false
+      return item.label
         .split(',')
-        .find((p: string) => searchProject.value.label.indexOf(p) > -1)
-    )
+        .some((p: string) => searchProject.value.label.includes(p))
+    })
   }
   return {
     list: _tableData.slice(0, pagination.value.page * pagination.value.rows),
     total: _tableData.length,
   }
 })
+
+function toggleStateFilter(state: number) {
+  searchProject.value.deployState =
+    searchProject.value.deployState === state ? undefined : state
+}
+
+function getCardStateClass(state: number) {
+  if (state === DeployState.Deploying) return 'is-deploying'
+  if (state === DeployState.Success) return 'is-success'
+  if (state === DeployState.Fail) return 'is-fail'
+  return ''
+}
+
+function getStatusPillClass(state: number) {
+  if (state === DeployState.Deploying) return 'is-deploying'
+  if (state === DeployState.Success) return 'is-success'
+  if (state === DeployState.Fail) return 'is-fail'
+  return 'is-idle'
+}
+
+function getEnvClass(env: number) {
+  if (env === 1) return 'is-prod'
+  if (env === 2) return 'is-pre'
+  if (env === 3) return 'is-test'
+  return 'is-dev'
+}
+
+function getDeployTagText(row: DeployCardItem) {
+  if (row.deployState === DeployState.Deploying && row.liveMessage) {
+    return row.liveMessage
+  }
+  if (row.deployState === DeployState.Success) return t('success')
+  if (row.deployState === DeployState.Deploying)
+    return t('deployPage.deploying')
+  if (row.deployState === DeployState.Fail) return t('fail')
+  return t('deployPage.notDeploy')
+}
+
 watch(
   () => websocketStore.message,
   function (response) {
@@ -530,59 +677,56 @@ watch(
       return
     }
     const data = response.message
-    const message = enterToBR(data.message)
+    const cleanMessage = sanitizeMessage(data.message)
     const projectIndex = tableData.value.findIndex(
       (element) => element.id === data.projectId
     )
     if (projectIndex !== -1) {
-      tableData.value[projectIndex].tagText = message
-      tableData.value[projectIndex].deployState = data['state']
-      if (data['state'] === 2) {
-        tableData.value[projectIndex].tagType = 'success'
-      } else if (data['state'] === 3) {
-        tableData.value[projectIndex].tagType = 'danger'
-        tableData.value[projectIndex].tagText = 'Fail'
-      } else {
-        tableData.value[projectIndex].tagType = 'warning'
-      }
+      const target = tableData.value[projectIndex]
+      target.deployState = data['state']
+      target.liveMessage =
+        data['state'] === DeployState.Deploying ? cleanMessage : ''
 
       if (data['ext']) {
-        Object.assign(tableData.value[projectIndex], data['ext'])
+        Object.assign(target, data['ext'])
       }
-      tableData.value[projectIndex].publisherName = data.username
-      tableData.value[projectIndex].updateTime = parseTime(new Date().getTime())
+      target.publisherName = data.username
+      target.updateTime = parseTime(new Date().getTime())
     }
   }
 )
 
-getList()
-getLabelList()
+refreshList()
+
+function refreshList() {
+  getList()
+  getLabelList()
+}
 
 function getList() {
-  new DeployList().request().then((response) => {
-    tableData.value = response.data.list.map((item) => {
-      let element: any = item
-      element.tagType = 'info'
-      element.tagText = 'Not deploy'
-      if (element.deployState === 2) {
-        element.tagType = 'success'
-        element.tagText = 'Success'
-      } else if (element.deployState === 1) {
-        element.tagType = 'warning'
-        element.tagText = 'Deploying'
-      } else if (element.deployState === 3) {
-        element.tagType = 'danger'
-        element.tagText = 'Fail'
-      }
-      try {
-        Object.assign(element, JSON.parse(element.publishExt))
-      } catch {
-        console.log('Project not deploy')
-      }
-      return element
+  listLoading.value = true
+  new DeployList()
+    .request()
+    .then((response) => {
+      tableData.value = response.data.list.map((item) => {
+        const element: DeployCardItem = {
+          ...item,
+          liveMessage: '',
+        }
+        if (element.publishExt) {
+          try {
+            Object.assign(element, JSON.parse(element.publishExt))
+          } catch {
+            // ignore non-json publishExt for uninitialized projects
+          }
+        }
+        return element
+      })
+      sortChange(searchProject.value.sort)
     })
-    sortChange(searchProject.value.sort)
-  })
+    .finally(() => {
+      listLoading.value = false
+    })
 }
 
 function getLabelList() {
@@ -642,7 +786,7 @@ function sortChange(sort: string) {
       break
   }
   tableData.value = tableData.value.sort(
-    (row1: ProjectData, row2: ProjectData): number => {
+    (row1: DeployCardItem, row2: DeployCardItem): number => {
       let val1 = row1[prop]
       let val2 = row2[prop]
       if (order === 'desc') {
@@ -658,7 +802,6 @@ function sortChange(sort: string) {
       }
     }
   )
-  // custom stick
   stickChange()
 }
 
@@ -678,7 +821,9 @@ function handleRebuilt() {
   const projectIndex = tableData.value.findIndex(
     (element) => element.id === selectedItem.value.id
   )
-  tableData.value[projectIndex].deployState = 1
+  if (projectIndex !== -1) {
+    tableData.value[projectIndex].deployState = DeployState.Deploying
+  }
 }
 
 function handleSelectCommit() {
@@ -691,6 +836,10 @@ function handleSelectCommit() {
 }
 
 function handleSelectServer() {
+  if (!publishFormProps.value.selectServer) {
+    publishFormProps.value.serverIds = []
+    return
+  }
   new ProjectServerList({ id: selectedItem.value.id })
     .request()
     .then((response) => {
@@ -704,22 +853,15 @@ function handleCancelSelectCommit() {
   publishFormProps.value.selectCommit = false
 }
 
-const cardMoreFunc: { [K: string]: (data: ProjectData) => void } = {
-  handlePinCard,
-  handleUnpinCard,
-}
-
-function handlePinCard(data: ProjectData) {
-  let tmp = stickList.value
-  tmp = tmp.filter((id) => id != data.id)
-  tmp.unshift(data.id)
-  stickList.value = tmp
-  setStick(JSON.stringify(stickList.value))
-  stickChange()
-}
-
-function handleUnpinCard(data: ProjectData) {
-  stickList.value = stickList.value.filter((id) => id != data.id)
+function togglePinCard(data: DeployCardItem) {
+  if (data.pin) {
+    stickList.value = stickList.value.filter((id) => id != data.id)
+  } else {
+    stickList.value = [
+      data.id,
+      ...stickList.value.filter((id) => id != data.id),
+    ]
+  }
   setStick(JSON.stringify(stickList.value))
   stickChange()
 }
@@ -792,7 +934,9 @@ function publish(data: ProjectData) {
         const projectIndex = tableData.value.findIndex(
           (element) => element.id === data.id
         )
-        tableData.value[projectIndex].deployState = 1
+        if (projectIndex !== -1) {
+          tableData.value[projectIndex].deployState = DeployState.Deploying
+        }
       })
       .finally(() => {
         publishFormProps.value.disabled = false
@@ -811,37 +955,36 @@ function resetState(data: ProjectData) {
         const projectIndex = tableData.value.findIndex(
           (element) => element.id === data.id
         )
-        tableData.value[projectIndex].deployState = 0
-        tableData.value[projectIndex].progressPercentage = 0
-        tableData.value[projectIndex].tagType = 'info'
-        tableData.value[projectIndex].tagText = 'Not deploy'
+        if (projectIndex !== -1) {
+          tableData.value[projectIndex].deployState = DeployState.Uninitialized
+          tableData.value[projectIndex].progressPercentage = 0
+          tableData.value[projectIndex].liveMessage = ''
+        }
       })
     })
-    .catch(() => {
-      ElMessage.info('Cancel')
-    })
+    .catch(() => {})
 }
 
-function enterToBR(detail: string) {
-  return detail ? detail.replace(/\n|(\r\n)/g, '<br>') : ''
+function sanitizeMessage(detail: string) {
+  return detail ? detail.replace(/\r?\n+/g, ' ').trim() : ''
 }
 
 function getSort(): string {
-  const sortStr = localStorage.getItem('deploy-sort')
-  if (sortStr) {
-    return sortStr
-  }
-  return 'idDesc'
+  return localStorage.getItem('deploy-sort') || 'idDesc'
 }
 
 function setSort(value: string) {
-  localStorage.setItem('deploy-sort', value)
+  localStorage.setItem('deploy-sort', value || 'idDesc')
 }
 
 function getStick(): number[] {
   const stickStr = localStorage.getItem('deploy-stick')
   if (stickStr) {
-    return JSON.parse(stickStr)
+    try {
+      return JSON.parse(stickStr)
+    } catch {
+      return []
+    }
   }
   return []
 }
@@ -851,89 +994,425 @@ function setStick(value: string) {
 }
 
 function restorePublishForm() {
-  publishFormProps.value = { ...tempPublishFormProps }
-  console.log(publishFormProps.value)
+  publishFormProps.value = createDefaultPublishForm()
 }
 </script>
+
 <style lang="scss">
 .publish-dialog {
   .el-dialog__header {
-    padding: 20px 15px 10px 15px;
-    margin-right: 0px;
+    padding: 18px 18px 10px 18px;
+    margin-right: 0;
   }
   .el-dialog__body {
-    padding-top: 10px;
-    padding-left: 15px;
-    padding-bottom: 10px;
+    padding: 10px 18px;
   }
   .el-dialog__footer {
-    padding: 10px 15px;
+    padding: 10px 18px 16px;
   }
 }
 </style>
+
 <style lang="scss" scoped>
-.card {
-  border: none;
+.deploy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   padding: 3px;
+  border-radius: 8px;
+  background-color: var(--el-fill-color);
+  border: 1px solid var(--el-border-color-lighter);
+}
+
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+  &:hover {
+    color: var(--el-text-color-primary);
+  }
+  &.is-active {
+    background-color: var(--el-bg-color);
+    color: var(--el-text-color-primary);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  &-count {
+    font-family: Consolas, Menlo, Monaco, monospace;
+    font-size: 11px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.deploy-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.deploy-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deploy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+  padding: 2px 2px 14px;
+}
+
+.deploy-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease,
+    transform 0.18s ease;
   overflow: hidden;
-  &:before {
-    content: '';
-    position: absolute;
-    width: 1000px;
-    height: 1000px;
+  &:hover {
+    border-color: var(--el-border-color);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    .card-pin-btn {
+      opacity: 1;
+    }
   }
-  .card-title-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    flex: 1;
+  &.is-deploying {
+    border-color: var(--el-color-warning-light-5);
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        var(--el-color-warning),
+        transparent
+      );
+      background-size: 200% 100%;
+      animation: deploy-shimmer 1.6s linear infinite;
+    }
   }
-  .card-title-link {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  &.is-deploying:before {
-    animation: roll linear 3s infinite;
-    background: conic-gradient(var(--el-color-warning), var(--el-bg-color));
-    left: 50%;
-    top: 50%;
-  }
-  &.is-success:before {
-    animation: opacity 3s 1;
-    animation-fill-mode: forwards;
-    background: var(--el-color-success);
-    left: -50%;
-    top: -50%;
-  }
-  &.is-fail:before {
-    animation: opacity linear 5s 1;
-    animation-fill-mode: forwards;
-    background: var(--el-color-danger);
-    left: -50%;
-    top: -50%;
+  &.is-fail {
+    border-color: var(--el-color-danger-light-7);
+    &:hover {
+      border-color: var(--el-color-danger-light-5);
+    }
   }
 }
 
-@keyframes roll {
-  from {
-    transform: translate(-50%, -50%) rotateZ(0deg);
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  &-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
   }
-  to {
-    transform: translate(-50%, -50%) rotateZ(-360deg);
+  &-link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  &-id {
+    font-family: Consolas, Menlo, Monaco, monospace;
+    font-size: 12px;
+    color: var(--el-text-color-placeholder);
+    flex-shrink: 0;
   }
 }
 
-@keyframes opacity {
-  from {
+.env-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  flex-shrink: 0;
+  &.is-prod {
+    color: var(--el-color-danger);
+    background-color: var(--el-color-danger-light-9);
+  }
+  &.is-pre {
+    color: var(--el-color-warning);
+    background-color: var(--el-color-warning-light-9);
+  }
+  &.is-test {
+    color: var(--el-color-primary);
+    background-color: var(--el-color-primary-light-9);
+  }
+  &.is-dev {
+    color: var(--el-text-color-secondary);
+    background-color: var(--el-fill-color);
+  }
+}
+
+.card-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--el-text-color-placeholder);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+  &:hover {
+    background-color: var(--el-fill-color-light);
+    color: var(--el-color-warning);
+  }
+  &.is-pinned {
+    opacity: 1;
+    color: var(--el-color-warning);
+  }
+}
+
+.card-git {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.git-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-extra-light);
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+  &-icon {
+    color: var(--el-text-color-secondary);
+    flex-shrink: 0;
+  }
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  line-height: 1.4;
+}
+
+.card-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: Consolas, Menlo, Monaco, monospace;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  &-icon {
+    color: var(--el-text-color-placeholder);
+    flex-shrink: 0;
+  }
+}
+
+.card-label {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background-color: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+}
+
+.card-btn {
+  border-radius: 6px;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease;
+  &.is-primary-soft {
+    --el-button-bg-color: var(--el-color-primary-light-9);
+    --el-button-border-color: var(--el-color-primary-light-7);
+    --el-button-text-color: var(--el-color-primary);
+    --el-button-hover-bg-color: var(--el-color-primary);
+    --el-button-hover-border-color: var(--el-color-primary);
+    --el-button-hover-text-color: #ffffff;
+    --el-button-active-bg-color: var(--el-color-primary-dark-2);
+    --el-button-active-border-color: var(--el-color-primary-dark-2);
+    --el-button-active-text-color: #ffffff;
+  }
+  &.is-secondary {
+    --el-button-bg-color: var(--el-bg-color);
+    --el-button-border-color: var(--el-border-color);
+    --el-button-text-color: var(--el-text-color-primary);
+    --el-button-hover-bg-color: var(--el-fill-color-light);
+    --el-button-hover-border-color: var(--el-border-color-darker);
+    --el-button-hover-text-color: var(--el-text-color-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  &.is-ghost {
+    padding: 0 7px;
+    --el-button-bg-color: transparent;
+    --el-button-border-color: transparent;
+    --el-button-text-color: var(--el-text-color-regular);
+    --el-button-hover-bg-color: var(--el-fill-color-light);
+    --el-button-hover-border-color: transparent;
+    --el-button-hover-text-color: var(--el-text-color-primary);
+    --el-button-active-bg-color: var(--el-fill-color);
+    --el-button-active-border-color: transparent;
+  }
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  &.is-idle {
+    background-color: var(--el-text-color-placeholder);
+  }
+  &.is-deploying {
+    background-color: var(--el-color-warning);
+    animation: deploy-pulse 1.2s ease-in-out infinite;
+  }
+  &.is-success {
+    background-color: var(--el-color-success);
+  }
+  &.is-fail {
+    background-color: var(--el-color-danger);
+  }
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 120px;
+  &-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.is-idle {
+    color: var(--el-text-color-secondary);
+    background-color: var(--el-fill-color-light);
+  }
+  &.is-deploying {
+    color: var(--el-color-warning);
+    background-color: var(--el-color-warning-light-9);
+  }
+  &.is-success {
+    color: var(--el-color-success);
+    background-color: var(--el-color-success-light-9);
+  }
+  &.is-fail {
+    color: var(--el-color-danger);
+    background-color: var(--el-color-danger-light-9);
+  }
+}
+
+.publish-dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--el-text-color-primary);
+}
+
+@keyframes deploy-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes deploy-pulse {
+  0%,
+  100% {
     opacity: 1;
   }
-  to {
-    opacity: 0;
+  50% {
+    opacity: 0.3;
   }
 }
 </style>
