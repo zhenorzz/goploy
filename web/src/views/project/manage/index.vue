@@ -1357,6 +1357,12 @@ const commonScriptVariables = computed<EditorVariable[]>(() => [
   { name: '${REPOSITORY_URL}', value: 'project.url' },
   { name: '${REPOSITORY_PATH}', value: 'project.repo_path' },
   { name: '${PUBLISH_TOKEN}', value: 'project.last_publish_token' },
+  { name: '${COMMIT_ID}', value: t('projectPage.commitID') },
+  { name: '${COMMIT_SHORT_ID}', value: t('projectPage.commitIDShort') },
+  { name: '${COMMIT_BRANCH}', value: t('projectPage.commitBranch') },
+  { name: '${COMMIT_TAG}', value: t('projectPage.commitTag') },
+  { name: '${COMMIT_AUTHOR}', value: t('projectPage.commitAuthor') },
+  { name: '${COMMIT_TIMESTAMP}', value: t('projectPage.commitTimestamp') },
 ])
 
 const customScriptVariables = computed<EditorVariable[]>(() =>
@@ -1371,12 +1377,6 @@ const customScriptVariables = computed<EditorVariable[]>(() =>
 const afterPullVariables = computed<EditorVariable[]>(() => [
   ...commonScriptVariables.value,
   { name: '${PROJECT_SERVERS}', value: t('projectPage.jsonFormat') },
-  { name: '${COMMIT_ID}', value: t('projectPage.commitID') },
-  { name: '${COMMIT_SHORT_ID}', value: t('projectPage.commitIDShort') },
-  { name: '${COMMIT_BRANCH}', value: t('projectPage.commitBranch') },
-  { name: '${COMMIT_TAG}', value: t('projectPage.commitTag') },
-  { name: '${COMMIT_AUTHOR}', value: t('projectPage.commitAuthor') },
-  { name: '${COMMIT_TIMESTAMP}', value: t('projectPage.commitTimestamp') },
   ...customScriptVariables.value,
 ])
 

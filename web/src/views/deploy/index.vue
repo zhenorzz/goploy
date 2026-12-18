@@ -150,7 +150,12 @@
       >
         <el-empty :description="$t('serverPage.sftpNoResult')" />
       </div>
-      <el-scrollbar v-else style="width: 100%" @end-reached="load">
+      <el-scrollbar
+        v-else
+        ref="scrollbarRef"
+        style="width: 100%"
+        @end-reached="load"
+      >
         <div class="deploy-grid">
           <div
             v-for="row in tablePage.list"
@@ -537,8 +542,8 @@ import TheReviewListDialog from './TheReviewListDialog.vue'
 import TheProcessManagerDialog from './TheProcessManagerDialog.vue'
 import TheFileCompareDialog from './TheFileCompareDialog.vue'
 import TheFileSyncDialog from './TheFileSyncDialog.vue'
-import { computed, watch, ref } from 'vue'
-import type { ScrollbarDirection } from 'element-plus'
+import { computed, nextTick, onMounted, watch, ref } from 'vue'
+import type { ScrollbarDirection, ScrollbarInstance } from 'element-plus'
 import { CommitData } from '@/api/repository'
 import { useAppStore } from '@/store/modules/app'
 import { useWebsocketStore } from '@/store/modules/websocket'
@@ -584,6 +589,7 @@ const searchProject = ref<{
 })
 
 const selectedItem = ref({} as ProjectData)
+const scrollbarRef = ref<ScrollbarInstance>()
 const noMore = computed(
   () => tablePage.value.total === tablePage.value.list.length
 )
@@ -707,6 +713,19 @@ function getDeployTagText(row: DeployCardItem) {
   return t('deployPage.notDeploy')
 }
 
+watch(
+  searchProject,
+  () => {
+    pagination.value.page = 1
+  },
+  { deep: true }
+)
+watch(
+  () => [tablePage.value.list.length, tablePage.value.total],
+  fillScrollbar,
+  { flush: 'post' }
+)
+onMounted(fillScrollbar)
 watch(
   () => websocketStore.message,
   function (response) {
@@ -847,6 +866,27 @@ function load(direction: ScrollbarDirection) {
     return
   }
   pagination.value.page++
+}
+
+let fillScheduled = false
+function fillScrollbar() {
+  if (fillScheduled) {
+    return
+  }
+  fillScheduled = true
+  nextTick(() => {
+    fillScheduled = false
+    const wrap = scrollbarRef.value?.wrapRef
+    if (
+      !wrap ||
+      wrap.clientHeight === 0 ||
+      noMore.value ||
+      wrap.scrollHeight > wrap.clientHeight
+    ) {
+      return
+    }
+    pagination.value.page++
+  })
 }
 
 function handleDetail(data: ProjectData) {
