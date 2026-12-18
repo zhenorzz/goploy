@@ -35,6 +35,18 @@ func (w *xtermBufferWriter) Write(p []byte) (int, error) {
 	return w.buffer.Write(p)
 }
 
+func (w *xtermBufferWriter) Flush() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.buffer.Len() == 0 {
+		return nil
+	}
+	data := make([]byte, w.buffer.Len())
+	copy(data, w.buffer.Bytes())
+	w.buffer.Reset()
+	return data
+}
+
 func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 	upgrader := websocket.Upgrader{
 		CheckOrigin: func(r *http.Request) bool {
@@ -104,7 +116,7 @@ func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 	session.Stdout = comboWriter
 	session.Stderr = comboWriter
 	// Request pseudo terminal
-	if err := session.RequestPty("xterm", rows, cols, ssh.TerminalModes{}); err != nil {
+	if err := session.RequestPty("xterm-256color", rows, cols, ssh.TerminalModes{}); err != nil {
 		_ = c.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, err.Error()))
 		return response.Empty{}
 	}
@@ -129,7 +141,7 @@ func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 	}
 
 	var recorder *pkg.Recorder
-	recorder, err = pkg.NewRecorder(config.GetTerminalLogPath(tlID), "xterm", rows, cols)
+	recorder, err = pkg.NewRecorder(config.GetTerminalLogPath(tlID), "xterm-256color", rows, cols)
 	if err != nil {
 		log.Error(err.Error())
 	} else {
@@ -153,18 +165,17 @@ func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 					return
 				}
 			case <-flushMessageTick.C:
-				if comboWriter.buffer.Len() != 0 {
-					err := c.WriteMessage(websocket.BinaryMessage, comboWriter.buffer.Bytes())
+				if data := comboWriter.Flush(); len(data) != 0 {
+					err := c.WriteMessage(websocket.BinaryMessage, data)
 					if err != nil {
 						c.Close()
 						return
 					}
 					if recorder != nil {
-						if err := recorder.WriteData(comboWriter.buffer.String()); err != nil {
+						if err := recorder.WriteData(string(data)); err != nil {
 							log.Error(err.Error())
 						}
 					}
-					comboWriter.buffer.Reset()
 				}
 			case <-stop:
 				return
