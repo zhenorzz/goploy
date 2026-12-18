@@ -15,7 +15,7 @@
             <span
               class="nav-item-status"
               :class="`is-${item.status}`"
-              :title="item.status"
+              :title="$t(`serverPage.${item.status}`)"
             />
             <span class="nav-item-serial">{{ index + 1 }}</span>
             <span class="nav-item-name" :title="item.server.label">
@@ -24,7 +24,7 @@
             <button
               type="button"
               class="nav-item-close"
-              title="Close"
+              :title="$t('close')"
               @click.stop="deleteTerminal(item, index)"
             >
               <el-icon :size="12"><Close /></el-icon>
@@ -50,7 +50,7 @@
         </div>
       </el-scrollbar>
       <div v-if="currentTerminal" class="toolbar">
-        <el-tooltip content="Reconnect" placement="bottom">
+        <el-tooltip :content="$t('serverPage.reconnect')" placement="bottom">
           <button
             type="button"
             class="toolbar-btn"
@@ -62,7 +62,7 @@
             <el-icon :size="14"><RefreshRight /></el-icon>
           </button>
         </el-tooltip>
-        <el-tooltip content="Clear" placement="bottom">
+        <el-tooltip :content="$t('clear')" placement="bottom">
           <button type="button" class="toolbar-btn" @click="clearCurrent">
             <el-icon :size="14"><Delete /></el-icon>
           </button>
@@ -72,9 +72,11 @@
     <div class="terminal">
       <div v-if="terminalList.length === 0" class="terminal-empty">
         <el-icon :size="36" class="terminal-empty-icon"><Monitor /></el-icon>
-        <div class="terminal-empty-title">Web SSH Terminal</div>
+        <div class="terminal-empty-title">
+          {{ $t('serverPage.terminalEmptyTitle') }}
+        </div>
         <div class="terminal-empty-desc">
-          Select a server from the top bar to open a new terminal session
+          {{ $t('serverPage.terminalEmptyDesc') }}
         </div>
       </div>
       <div
@@ -96,7 +98,7 @@
       <el-input
         v-model="command"
         :disabled="terminalList.length === 0"
-        placeholder="Click here to broadcast command to all open terminals (Enter to send)"
+        :placeholder="$t('serverPage.terminalBroadcastPlaceholder')"
         class="terminal-cmd"
         @keyup.enter="enterCommand"
       />

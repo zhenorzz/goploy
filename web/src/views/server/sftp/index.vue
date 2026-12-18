@@ -1,41 +1,44 @@
 <template>
-  <el-row class="app-container">
-    <el-row class="tabs-container">
-      <el-scrollbar style="width: 100%">
-        <el-row class="tabs" justify="start" align="middle">
+  <el-row class="app-container sftp-page">
+    <div class="tabs-header">
+      <el-scrollbar class="tabs-scrollbar">
+        <div class="tabs">
           <div
             v-for="(item, index) in serverList"
             :key="item.uuid"
             class="tabs-item"
             :class="{ 'is-selected': item.uuid === currentUUID }"
+            @click="selectTab(item)"
           >
-            <el-row>
-              <div class="tabs-item-serial" @click="selectTab(item)">
-                {{ index + 1 }}
-              </div>
-              <div
-                class="tabs-item-name"
-                :title="`${item.server.name} : ${item.dir}`"
-                @click="selectTab(item)"
-              >
-                {{ item.server.name }} : {{ item.dir }}
-              </div>
-              <el-button
-                link
-                style="font-size: 14px; padding-left: 8px"
-                @click="deleteTab(item, index)"
-              >
-                x
-              </el-button>
-            </el-row>
+            <span
+              class="tabs-item-status"
+              :class="`is-${item.status}`"
+              :title="$t(`serverPage.${item.status}`)"
+            />
+            <span class="tabs-item-serial">{{ index + 1 }}</span>
+            <span
+              class="tabs-item-name"
+              :title="`${item.server.name} : ${item.dir || '/'}`"
+            >
+              {{ item.server.name }} : {{ item.dir || '/' }}
+            </span>
+            <button
+              type="button"
+              class="tabs-item-close"
+              :title="$t('close')"
+              @click.stop="deleteTab(item, index)"
+            >
+              <el-icon :size="12"><Close /></el-icon>
+            </button>
           </div>
 
           <div class="tabs-plus">
             <el-select
               v-model="serverId"
-              style="width: 200px"
+              style="width: 210px"
               filterable
               clearable
+              :placeholder="`+ ${$t('server')}`"
               @change="selectServer"
             >
               <el-option
@@ -46,19 +49,50 @@
               />
             </el-select>
           </div>
-          <div class="tabs-placeholder"></div>
-        </el-row>
+        </div>
       </el-scrollbar>
-    </el-row>
-    <explorer
+
+      <div v-if="selectedSFTP" class="tabs-toolbar">
+        <el-tooltip :content="$t('serverPage.reconnect')" placement="bottom">
+          <button
+            type="button"
+            class="toolbar-btn"
+            :class="{ 'is-warning': selectedSFTP.status === 'disconnected' }"
+            @click="reconnectCurrent"
+          >
+            <el-icon :size="14"><RefreshRight /></el-icon>
+          </button>
+        </el-tooltip>
+      </div>
+    </div>
+
+    <div v-if="serverList.length === 0" class="sftp-empty">
+      <el-icon :size="36" class="sftp-empty-icon"><FolderOpened /></el-icon>
+      <div class="sftp-empty-title">{{ $t('serverPage.sftpEmptyTitle') }}</div>
+      <div class="sftp-empty-desc">
+        {{ $t('serverPage.sftpEmptyDesc') }}
+      </div>
+    </div>
+
+    <SFTPExplorer
       v-for="item in serverList"
       v-show="item.uuid === currentUUID"
       :key="item.uuid"
+      :ref="
+        (el) => {
+          if (el) {
+            explorerRefs[item.uuid] = el as InstanceType<typeof SFTPExplorer>
+          }
+        }
+      "
+      :uuid="item.uuid"
       :server="item.server"
-      @dir-change="handleDirChange"
-      @edit-file="handleEditFile"
-      @transfer-file="handleTransferFile"
-    ></explorer>
+      @dir-change="(dir) => handleDirChange(item.uuid, dir)"
+      @status-change="(status) => handleStatusChange(item.uuid, status)"
+      @edit-file="(file) => handleEditFile(item, file)"
+      @transfer-file="(file) => handleTransferFile(item, file)"
+    />
+
     <el-dialog
       v-model="transferFileDialogVisible"
       :fullscreen="appStore.isMobile"
@@ -72,7 +106,7 @@
         :label-position="appStore.isMobile ? 'top' : 'right'"
       >
         <el-form-item label="Source server">
-          {{ selectedSFTP.server['name'] }}
+          {{ activeDialogTab?.server.name }}
         </el-form-item>
         <el-form-item
           :label="selectedFile['isDir'] ? 'Source dir' : 'Source file'"
@@ -129,6 +163,7 @@
         </el-button>
       </template>
     </el-dialog>
+
     <el-dialog
       v-model="fileEditorDialogVisible"
       :fullscreen="appStore.isMobile"
@@ -139,9 +174,9 @@
         ref="fileEditor"
         v-model:value="fileContent"
         v-loading="formProps.disabled"
-        :lang="getModeForPath(selectedFile['name']).name"
+        :lang="getModeForPath(selectedFile['name'] || '').name"
         :theme="isDark ? 'one_dark' : 'github'"
-        style="height: 360px; width: 100%"
+        style="height: 420px; width: 100%"
       />
       <template #footer>
         <el-button
@@ -163,7 +198,8 @@
 </template>
 
 <script lang="ts" setup>
-import explorer from './explorer.vue'
+import SFTPExplorer, { type SFTPStatus } from './explorer.vue'
+import { Close, FolderOpened, RefreshRight } from '@element-plus/icons-vue'
 import path from 'path-browserify'
 import type { ElForm } from 'element-plus'
 import { VAceEditor } from 'vue3-ace-editor'
@@ -178,15 +214,19 @@ import {
   ServerTransferFile,
 } from '@/api/server'
 import { useDark } from '@vueuse/core'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
+
 defineOptions({ name: 'ServerSFTP' })
-const appStore = useAppStore()
-interface sftp {
+
+interface SftpTab {
   uuid: number
   server: ServerData
   dir: string
+  status: SFTPStatus
 }
+
+const appStore = useAppStore()
 ace.config.set(
   'basePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
@@ -195,27 +235,33 @@ ace.config.set(
   'themePath',
   'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
 )
+
 const isDark = useDark()
 const currentUUID = ref(0)
 const transferFileDialogVisible = ref(false)
 const fileEditorDialogVisible = ref(false)
 const serverOption = ref<ServerOption['datagram']['list']>([])
 const serverId = ref('')
-const serverList = ref<sftp[]>([])
+const serverList = ref<SftpTab[]>([])
 const selectedFile = ref<ServerSFTPFile>({} as ServerSFTPFile)
-const selectedSFTP = ref<sftp>({} as sftp)
+const activeDialogTab = ref<SftpTab | null>(null)
+const explorerRefs: Record<number, InstanceType<typeof SFTPExplorer>> = {}
+
 const form = ref<InstanceType<typeof ElForm>>()
 const formData = ref({
   sourceFile: '',
-  destServerIds: [],
+  destServerIds: [] as number[],
   destDir: '',
 })
 const formProps = ref({
   disabled: false,
   errorLog: '',
 })
-
 const fileContent = ref('')
+
+const selectedSFTP = computed(() =>
+  serverList.value.find((item) => item.uuid === currentUUID.value)
+)
 
 getServerOption()
 
@@ -225,51 +271,70 @@ function getServerOption() {
   })
 }
 
-function selectTab(sftp: sftp) {
-  currentUUID.value = sftp.uuid
-  selectedSFTP.value = sftp
+function selectTab(tab: SftpTab) {
+  currentUUID.value = tab.uuid
 }
 
-function deleteTab(sftp: sftp, index: number) {
+function deleteTab(tab: SftpTab, index: number) {
+  delete explorerRefs[tab.uuid]
   serverList.value.splice(index, 1)
-  if (currentUUID.value === sftp.uuid) {
-    currentUUID.value =
-      serverList.value.length === 0
-        ? 0
-        : serverList.value[serverList.value.length - 1].uuid
+  if (currentUUID.value === tab.uuid) {
+    const next = serverList.value[serverList.value.length - 1]
+    currentUUID.value = next ? next.uuid : 0
   }
 }
 
 function selectServer(value: number) {
-  const server =
-    serverOption.value.find((_) => _.id === value) || ({} as ServerData)
-  if (serverList.value.length === 0) {
-    currentUUID.value = 0
-  } else {
-    currentUUID.value = serverList.value[serverList.value.length - 1].uuid + 1
+  if (!value) return
+  const server = serverOption.value.find((_) => _.id === value)
+  if (!server) return
+  const uuid =
+    serverList.value.length === 0
+      ? 1
+      : serverList.value[serverList.value.length - 1].uuid + 1
+  const serverTab: SftpTab = {
+    uuid,
+    server,
+    dir: '',
+    status: 'connecting',
   }
-  const serverTab = { uuid: currentUUID.value, server, dir: '' }
   serverList.value.push(serverTab)
-  selectTab(serverTab)
+  currentUUID.value = uuid
   serverId.value = ''
 }
 
-function handleDirChange(dir: string) {
-  selectedSFTP.value.dir = dir
+function reconnectCurrent() {
+  if (!selectedSFTP.value) return
+  explorerRefs[selectedSFTP.value.uuid]?.reconnect()
 }
 
-function handleEditFile(file: ServerSFTPFile) {
+function handleDirChange(uuid: number, dir: string) {
+  const tab = serverList.value.find((item) => item.uuid === uuid)
+  if (tab) {
+    tab.dir = dir
+  }
+}
+
+function handleStatusChange(uuid: number, status: SFTPStatus) {
+  const tab = serverList.value.find((item) => item.uuid === uuid)
+  if (tab) {
+    tab.status = status
+  }
+}
+
+function handleEditFile(tab: SftpTab, file: ServerSFTPFile) {
+  activeDialogTab.value = tab
   selectedFile.value = file
   fileContent.value = ''
   fileEditorDialogVisible.value = true
   formProps.value.disabled = true
-  const f = path.normalize(`${selectedSFTP.value.dir}/${file.name}`)
+  const f = path.normalize(`${tab.dir}/${file.name}`)
   fetch(
     `${
       import.meta.env.VITE_APP_BASE_API
     }/server/previewFile?${NamespaceKey}=${getNamespaceId()}&id=${
-      selectedSFTP.value.server.id
-    }&file=${f}`
+      tab.server.id
+    }&file=${encodeURIComponent(f)}`
   )
     .then((response) => response.text())
     .then((content) => {
@@ -281,12 +346,12 @@ function handleEditFile(file: ServerSFTPFile) {
 }
 
 function editFile() {
+  const tab = activeDialogTab.value
+  if (!tab) return
   formProps.value.disabled = true
   new ServerEditFile({
-    serverId: selectedSFTP.value.server.id,
-    file: path.normalize(
-      `${selectedSFTP.value.dir}/${selectedFile.value.name}`
-    ),
+    serverId: tab.server.id,
+    file: path.normalize(`${tab.dir}/${selectedFile.value.name}`),
     content: fileContent.value,
   })
     .request()
@@ -298,22 +363,23 @@ function editFile() {
     })
 }
 
-function handleTransferFile(file: ServerSFTPFile) {
-  formData.value.destDir = selectedSFTP.value.dir
-  formData.value.sourceFile = path.normalize(
-    `${selectedSFTP.value.dir}/${file['name']}`
-  )
+function handleTransferFile(tab: SftpTab, file: ServerSFTPFile) {
+  activeDialogTab.value = tab
+  formData.value.destDir = tab.dir
+  formData.value.sourceFile = path.normalize(`${tab.dir}/${file.name}`)
   formProps.value.errorLog = ''
   selectedFile.value = file
   transferFileDialogVisible.value = true
 }
 
 function transferFile() {
+  const tab = activeDialogTab.value
+  if (!tab) return
   form.value?.validate((valid) => {
     if (valid) {
       formProps.value.disabled = true
       new ServerTransferFile({
-        sourceServerId: selectedSFTP.value.server.id,
+        sourceServerId: tab.server.id,
         sourceIsDir: selectedFile.value.isDir,
         ...formData.value,
       })
@@ -322,7 +388,6 @@ function transferFile() {
           ElMessage.success('Success')
         })
         .catch((err) => {
-          console.log(err.data)
           const data = err.data
           formProps.value.errorLog = data.data.serverName + ': ' + data.message
         })
@@ -336,66 +401,185 @@ function transferFile() {
   })
 }
 </script>
+
 <style lang="scss" scoped>
-@use '@/styles/mixin.scss' as *;
-.app-container {
+.sftp-page {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  border-radius: 4px;
   background-color: var(--el-bg-color);
   border: 1px solid var(--el-border-color);
 }
-.tabs-container {
+
+.tabs-header {
+  display: flex;
+  align-items: center;
   width: 100%;
-  height: 46px;
-  .tabs {
-    height: auto;
-    flex-wrap: nowrap;
-    &-item {
-      font-size: 14px;
+  height: 44px;
+  flex-shrink: 0;
+  background-color: var(--el-fill-color-lighter);
+  border-bottom: 1px solid var(--el-border-color-light);
+}
+
+.tabs-scrollbar {
+  flex: 1;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  height: 43px;
+  flex-wrap: nowrap;
+  &-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    flex-shrink: 0;
+    width: 210px;
+    height: 43px;
+    padding: 0 10px;
+    cursor: pointer;
+    border-right: 1px solid var(--el-border-color-light);
+    border-top: 2px solid transparent;
+    transition: background-color 0.15s, color 0.15s;
+    &:hover {
+      color: var(--el-text-color-primary);
+      background-color: var(--el-fill-color-light);
+    }
+    &-status {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
       flex-shrink: 0;
-      width: 195px;
-      height: 46px;
-      line-height: 46px;
-      padding: 0 10px;
-      border-bottom: 1px solid var(--el-border-color);
-      background-color: var(--el-disabled-bg-color);
-      &:not(:last-child) {
-        border-right: 1px solid var(--el-border-color);
+      &.is-connected {
+        background-color: var(--el-color-success);
       }
-      &-serial {
-        cursor: pointer;
-        color: var(--el-text-color-secondary);
-        text-align: center;
-        font-weight: 600;
-        width: 20px;
+      &.is-connecting {
+        background-color: var(--el-color-warning);
+        animation: sftp-pulse 1.2s ease-in-out infinite;
       }
-      &-name {
-        flex: 1;
-        cursor: pointer;
-        text-overflow: ellipsis;
-        overflow: hidden;
-        padding-left: 5px;
-        white-space: nowrap;
-        display: inline-block;
+      &.is-disconnected {
+        background-color: var(--el-color-danger);
       }
-      &.is-selected {
-        border-bottom: none;
+    }
+    &-serial {
+      color: var(--el-text-color-placeholder);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    &-name {
+      flex: 1;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    &-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--el-text-color-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      &:hover {
+        background-color: var(--el-fill-color);
+        color: var(--el-text-color-primary);
+      }
+    }
+    &.is-selected {
+      color: var(--el-text-color-primary);
+      background-color: var(--el-bg-color);
+      border-top-color: var(--el-color-primary);
+      &:hover {
         background-color: var(--el-bg-color);
       }
     }
-    &-placeholder {
-      height: 46px;
-      flex: 1;
-      border-bottom: 1px solid var(--el-border-color);
+  }
+  &-plus {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    flex-shrink: 0;
+    :deep(.el-select__wrapper) {
+      height: 30px !important;
+      min-height: 30px !important;
     }
-    &-plus {
-      text-align: center;
-      border-bottom: 1px solid var(--el-border-color);
-      border-right: 1px solid var(--el-border-color);
-      :deep(.el-select__wrapper) {
-        border-radius: 0px !important;
-        box-shadow: none;
-        height: 44px !important;
-      }
-    }
+  }
+}
+
+.tabs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--el-border-color-light);
+}
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+  &:hover {
+    background-color: var(--el-fill-color);
+    color: var(--el-text-color-primary);
+  }
+  &.is-warning {
+    color: var(--el-color-warning);
+    background-color: var(--el-color-warning-light-9);
+  }
+}
+
+.sftp-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-text-color-secondary);
+  user-select: none;
+  &-icon {
+    color: var(--el-text-color-placeholder);
+    margin-bottom: 12px;
+  }
+  &-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    margin-bottom: 6px;
+  }
+  &-desc {
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+@keyframes sftp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
   }
 }
 </style>
