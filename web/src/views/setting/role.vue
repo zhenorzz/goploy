@@ -5,19 +5,20 @@
         <el-input
           v-model="roleName"
           style="width: 200px"
-          placeholder="Filter the name"
+          :placeholder="$t('filterName')"
         />
       </el-row>
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddRole]"
           @click="handleAdd"
         />
@@ -60,17 +61,20 @@
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditRole]"
               @click="handleEdit(scope.row)"
             />
             <Button
               :icon="Setting"
+              :tooltip="$t('permission')"
               :permissions="[pms.EditPermission]"
               @click="handlePermission(scope.row)"
             />
             <Button
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[pms.DeleteRole]"
               @click="handleRemove(scope.row)"
             />
@@ -102,7 +106,11 @@
           :label="$t('name')"
           prop="name"
           :rules="[
-            { required: true, message: 'Name required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('name') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.name" autocomplete="off" />
@@ -330,12 +338,12 @@ function handleRemove(data: RoleData) {
   })
     .then(() => {
       new RoleRemove(data).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -372,7 +380,7 @@ function edit() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false
@@ -386,7 +394,7 @@ function changePermission() {
   }
 
   if (permissionIds.length === 0) {
-    ElMessage.warning('Please select permission item')
+    ElMessage.warning(t('selectPermission'))
     return
   }
 
@@ -397,7 +405,7 @@ function changePermission() {
   })
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       rolePermissionLoading.value = permissionDialogVisible.value = false

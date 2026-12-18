@@ -11,14 +11,32 @@
         style="width: 100%"
       >
         <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="useBy" :label="'Use By'" width="100" />
-        <el-table-column prop="title" :label="$t('title')" width="200" />
+        <el-table-column
+          prop="useBy"
+          :label="$t('notificationPage.usedBy')"
+          width="120"
+        >
+          <template #default="scope">
+            {{ getUseByText(scope.row.useBy) }}
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="title"
+          :label="$t('title')"
+          width="200"
+          show-overflow-tooltip
+        />
         <el-table-column prop="type" :label="$t('type')" width="100">
           <template #default="scope">
             {{ $t(`webhookOption[${scope.row.type || 0}]`) }}
           </template>
         </el-table-column>
-        <el-table-column prop="template" :label="$t('template')" />
+        <el-table-column
+          prop="template"
+          :label="$t('template')"
+          min-width="320"
+          show-overflow-tooltip
+        />
         <el-table-column
           prop="insertTime"
           :label="$t('insertTime')"
@@ -42,6 +60,7 @@
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[permission.EditNotification]"
               @click="handleEdit(scope.row)"
             />
@@ -51,7 +70,7 @@
     </el-row>
     <el-dialog
       v-model="dialogVisible"
-      :title="$t('setting')"
+      :title="$t('notificationPage.editTitle')"
       :fullscreen="appStore.isMobile"
     >
       <el-form
@@ -64,7 +83,11 @@
           :label="$t('title')"
           prop="title"
           :rules="[
-            { required: true, message: 'Title required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('title') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.title" autocomplete="off" />
@@ -73,7 +96,11 @@
           :label="$t('template')"
           prop="template"
           :rules="[
-            { required: true, message: 'Template required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('template') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input
@@ -110,8 +137,10 @@ import getTableHeight from '@/composables/tableHeight'
 import type { ElForm } from 'element-plus'
 import { ref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'NotificationSetting' })
+const { t } = useI18n()
 const appStore = useAppStore()
 const { tableHeight } = getTableHeight()
 const dialogVisible = ref(false)
@@ -136,6 +165,15 @@ function getList() {
     })
 }
 
+function getUseByText(useBy: string) {
+  const map: Record<string, string> = {
+    deploy: 'notificationPage.useByDeploy',
+    monitor: 'notificationPage.useByMonitor',
+    server_monitor: 'notificationPage.useByServerMonitor',
+  }
+  return map[useBy] ? t(map[useBy]) : useBy
+}
+
 function handleEdit(data: NotificationData) {
   formData.value = Object.assign({}, data)
   dialogVisible.value = true
@@ -158,7 +196,7 @@ function edit() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false

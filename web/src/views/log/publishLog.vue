@@ -5,12 +5,12 @@
         <el-input
           v-model="searchParam.username"
           style="width: 200px"
-          placeholder="Filter the username"
+          :placeholder="$t('logPage.filterUsername')"
         />
         <el-input
           v-model="searchParam.projectName"
           style="width: 200px"
-          placeholder="Filter the project name"
+          :placeholder="$t('filterProjectName')"
         />
         <el-button
           :loading="tableLoading"
@@ -27,19 +27,49 @@
         height="100%"
         :data="tableData"
       >
-        <el-table-column prop="token" label="Token" width="300" />
-        <el-table-column prop="publisherName" label="Username" width="100" />
-        <el-table-column prop="projectName" label="Project Name" width="160" />
-        <el-table-column prop="state" label="State" align="center" width="80">
+        <el-table-column
+          prop="token"
+          :label="$t('logPage.token')"
+          width="300"
+        />
+        <el-table-column
+          prop="publisherName"
+          :label="$t('userName')"
+          width="100"
+        />
+        <el-table-column
+          prop="projectName"
+          :label="$t('projectName')"
+          width="160"
+        />
+        <el-table-column
+          prop="state"
+          :label="$t('state')"
+          align="center"
+          width="80"
+        >
           <template #default="scope">
-            <span v-if="scope.row.state === 1" style="color: #67c23a">
+            <span
+              v-if="scope.row.state === 1"
+              style="color: var(--el-color-success)"
+            >
               {{ $t('success') }}
             </span>
-            <span v-else style="color: #f56c6c">{{ $t('fail') }}</span>
+            <span v-else style="color: var(--el-color-danger)">{{
+              $t('fail')
+            }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="detail" label="Reason" show-overflow-tooltip />
-        <el-table-column prop="insertTime" label="insertTime" width="160" />
+        <el-table-column
+          prop="detail"
+          :label="$t('logPage.reason')"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="insertTime"
+          :label="$t('insertTime')"
+          width="160"
+        />
         <el-table-column
           prop="operation"
           :label="$t('op')"
@@ -138,7 +168,7 @@ function handleDetail(data: PublishLogData) {
 <style scoped lang="scss">
 @use '@/styles/mixin.scss' as *;
 .icon-success {
-  color: #67c23a;
+  color: var(--el-color-success);
   font-size: 15px;
   &::before {
     content: '\2713';
@@ -146,7 +176,7 @@ function handleDetail(data: PublishLogData) {
 }
 
 .icon-fail {
-  color: #f56c6c;
+  color: var(--el-color-danger);
   font-size: 15px;
   &::before {
     content: '\2717';

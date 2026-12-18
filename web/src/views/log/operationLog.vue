@@ -5,17 +5,17 @@
         <el-input
           v-model="searchParam.username"
           style="width: 200px"
-          placeholder="Filter the username"
+          :placeholder="$t('logPage.filterUsername')"
         />
         <el-input
           v-model="searchParam.router"
           style="width: 200px"
-          placeholder="Filter the router"
+          :placeholder="$t('logPage.filterRouter')"
         />
         <el-input
           v-model="searchParam.api"
           style="width: 200px"
-          placeholder="Filter the api"
+          :placeholder="$t('logPage.filterApi')"
         />
         <el-button
           :loading="tableLoading"
@@ -34,14 +34,26 @@
         :data="tableData"
       >
         <el-table-column prop="id" label="ID" width="100" />
-        <el-table-column prop="username" label="Username" width="150" />
-        <el-table-column prop="routerName" label="Router" min-width="230">
+        <el-table-column prop="username" :label="$t('userName')" width="150" />
+        <el-table-column
+          prop="routerName"
+          :label="$t('logPage.router')"
+          min-width="230"
+        >
           <template #default="scope">
             {{ scope.row.routerName }}({{ scope.row.router }})
           </template>
         </el-table-column>
-        <el-table-column prop="api" label="API" min-width="200" />
-        <el-table-column label="Request Data" width="160" align="center">
+        <el-table-column
+          prop="api"
+          :label="$t('logPage.api')"
+          min-width="200"
+        />
+        <el-table-column
+          :label="$t('logPage.requestData')"
+          width="160"
+          align="center"
+        >
           <template #default="scope">
             <el-button
               type="primary"
@@ -52,7 +64,11 @@
             </el-button>
           </template>
         </el-table-column>
-        <el-table-column label="Response Data" width="160" align="center">
+        <el-table-column
+          :label="$t('logPage.responseData')"
+          width="160"
+          align="center"
+        >
           <template #default="scope">
             <el-button
               type="primary"
@@ -65,13 +81,13 @@
         </el-table-column>
         <el-table-column
           prop="requestTime"
-          label="Request time"
+          :label="$t('logPage.requestTime')"
           width="160"
           align="center"
         />
         <el-table-column
           prop="responseTime"
-          label="Response time"
+          :label="$t('logPage.responseTime')"
           width="160"
           align="center"
         />
@@ -220,6 +236,6 @@ function unmarkAll() {
 
 function copyAll() {
   copy(json.tree.toSourceJSON())
-  ElMessage.success('Success')
+  ElMessage.success(t('success'))
 }
 </script>

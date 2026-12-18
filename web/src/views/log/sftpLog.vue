@@ -5,12 +5,12 @@
         <el-input
           v-model="searchParam.username"
           style="width: 200px"
-          placeholder="Filter the username"
+          :placeholder="$t('logPage.filterUsername')"
         />
         <el-input
           v-model="searchParam.serverName"
           style="width: 200px"
-          placeholder="Filter the server name"
+          :placeholder="$t('logPage.filterServerName')"
         />
         <el-button
           :loading="tableLoading"
@@ -28,19 +28,35 @@
         :data="tableData"
       >
         <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="username" label="Username" width="100" />
-        <el-table-column prop="serverName" label="Server Name" width="160" />
-        <el-table-column prop="remoteAddr" label="Remote addr" width="160" />
+        <el-table-column prop="username" :label="$t('userName')" width="100" />
+        <el-table-column
+          prop="serverName"
+          :label="$t('serverName')"
+          width="160"
+        />
+        <el-table-column
+          prop="remoteAddr"
+          :label="$t('logPage.remoteAddr')"
+          width="160"
+        />
         <el-table-column
           prop="userAgent"
-          label="User agent"
+          :label="$t('logPage.userAgent')"
           width="160"
           show-overflow-tooltip
         />
-        <el-table-column prop="type" label="Type" width="110" />
-        <el-table-column prop="path" label="Path" show-overflow-tooltip />
-        <el-table-column prop="reason" label="Reason" show-overflow-tooltip />
-        <el-table-column prop="insertTime" label="Time" width="160" />
+        <el-table-column prop="type" :label="$t('type')" width="110" />
+        <el-table-column
+          prop="path"
+          :label="$t('logPage.path')"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="reason"
+          :label="$t('logPage.reason')"
+          show-overflow-tooltip
+        />
+        <el-table-column prop="insertTime" :label="$t('time')" width="160" />
       </el-table>
     </el-row>
     <el-row justify="end" class="app-page">

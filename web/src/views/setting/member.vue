@@ -5,19 +5,20 @@
         <el-input
           v-model="userName"
           style="width: 200px"
-          placeholder="Filter the name"
+          :placeholder="$t('filterName')"
         />
       </el-row>
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[permission.AddMember]"
           @click="handleAdd"
         />
@@ -71,6 +72,7 @@
               v-if="scope.row.id !== 1 && scope.row.id !== userStore.id"
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[permission.EditMember]"
               @click="handleEdit(scope.row)"
             />
@@ -78,6 +80,7 @@
               v-if="scope.row.id !== 1 && scope.row.id !== userStore.id"
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[permission.DeleteMember]"
               @click="handleRemove(scope.row)"
             />
@@ -233,7 +236,7 @@ const formRules: InstanceType<typeof ElForm>['rules'] = {
   name: [
     {
       required: true,
-      message: 'Name required',
+      message: t('requiredTips', { field: t('name') }),
       trigger: 'blur',
     },
   ],
@@ -298,12 +301,12 @@ function handleRemove(data: UserData) {
   })
     .then(() => {
       new UserRemove(data).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -327,7 +330,7 @@ function add() {
   new UserAdd(formData.value)
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
       getList()
       dialogVisible.value = false
     })
@@ -341,7 +344,7 @@ function edit() {
   new UserEdit(formData.value)
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
       getList()
       dialogVisible.value = false
     })

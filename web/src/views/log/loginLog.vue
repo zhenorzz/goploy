@@ -5,7 +5,7 @@
         <el-input
           v-model="account"
           style="width: 200px"
-          placeholder="Filter the account"
+          :placeholder="$t('logPage.filterAccount')"
         />
         <el-button
           :loading="tableLoading"
@@ -24,17 +24,33 @@
         :data="tableData"
       >
         <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column prop="account" label="Account" width="110" />
-        <el-table-column prop="remoteAddr" label="Remote addr" width="160" />
-        <el-table-column prop="referer" label="Referer" width="200" />
+        <el-table-column prop="account" :label="$t('account')" width="110" />
+        <el-table-column
+          prop="remoteAddr"
+          :label="$t('logPage.remoteAddr')"
+          width="160"
+        />
+        <el-table-column
+          prop="referer"
+          :label="$t('logPage.referer')"
+          width="200"
+        />
         <el-table-column
           prop="userAgent"
-          label="User agent"
+          :label="$t('logPage.userAgent')"
           width="160"
           show-overflow-tooltip
         />
-        <el-table-column prop="reason" label="Reason" show-overflow-tooltip />
-        <el-table-column prop="loginTime" label="Login time" width="160" />
+        <el-table-column
+          prop="reason"
+          :label="$t('logPage.reason')"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="loginTime"
+          :label="$t('logPage.loginTime')"
+          width="160"
+        />
       </el-table>
     </el-row>
     <el-row justify="end" class="app-page">

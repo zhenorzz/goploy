@@ -5,19 +5,20 @@
         <el-input
           v-model="namespaceName"
           style="width: 200px"
-          placeholder="Filter the name"
+          :placeholder="$t('filterName')"
         />
       </el-row>
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[permission.AddNamespace]"
           @click="handleAdd"
         />
@@ -70,6 +71,7 @@
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[permission.EditNamespace]"
               @click="handleEdit(scope.row)"
             />
@@ -101,7 +103,11 @@
           :label="$t('name')"
           prop="name"
           :rules="[
-            { required: true, message: 'Name required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('name') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.name" autocomplete="off" />
@@ -139,8 +145,10 @@ import type { ElForm } from 'element-plus'
 import TheUserDialog from './components/TheUserDialog.vue'
 import { ref, computed } from 'vue'
 import { useAppStore } from '@/store/modules/app'
+import { useI18n } from 'vue-i18n'
 
 defineOptions({ name: 'NamespaceSetting' })
+const { t } = useI18n()
 const appStore = useAppStore()
 const { tableHeight } = getTableHeight()
 const dialogVisible = ref(false)
@@ -243,7 +251,7 @@ function edit() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false

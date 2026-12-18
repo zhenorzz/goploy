@@ -27,7 +27,7 @@
               {
                 type: 'array',
                 required: true,
-                message: 'User required',
+                message: $t('requiredTips', { field: $t('user') }),
                 trigger: 'change',
               },
             ]"
@@ -56,7 +56,11 @@
             prop="roleId"
             style="margin-bottom: 5px"
             :rules="[
-              { required: true, message: 'Role required', trigger: 'change' },
+              {
+                required: true,
+                message: $t('requiredTips', { field: $t('role') }),
+                trigger: 'change',
+              },
             ]"
           >
             <el-select
@@ -232,7 +236,7 @@ function add() {
         .request()
         .then(() => {
           showAddView.value = false
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           getBindUserList(formData.value.namespaceId)
         })
         .finally(() => {
@@ -255,12 +259,12 @@ function remove(data: NamespaceUserData) {
       new NamespaceUserRemove({ namespaceUserId: data.id })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           getBindUserList(props.namespaceId)
         })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 </script>
