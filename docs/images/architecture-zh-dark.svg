@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="Goploy 系统架构图">
+  <defs>
+    <linearGradient id="arch-bg-zh-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1117" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="core-stroke-zh-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#F472B6" />
+    </linearGradient>
+    <linearGradient id="core-header-zh-d" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0369A1" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <pattern id="arch-dots-zh-d" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#334155" opacity="0.55" />
+    </pattern>
+    <marker id="arrow-blue-zh-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
+    </marker>
+    <marker id="arrow-pink-zh-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F472B6" />
+    </marker>
+    <marker id="arrow-slate-zh-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
+    </marker>
+    <clipPath id="arch-clip-zh-d">
+      <rect width="1200" height="620" rx="18" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#arch-clip-zh-d)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Canvas -->
+    <rect width="1200" height="620" fill="url(#arch-bg-zh-d)" />
+    <rect width="1200" height="620" fill="url(#arch-dots-zh-d)" />
+
+    <!-- Header -->
+    <text x="40" y="42" font-size="20" font-weight="800" fill="#F8FAFC">Goploy 系统架构</text>
+    <text x="40" y="64" font-size="13" font-weight="500" fill="#94A3B8">自托管单二进制核心，统一连接多端入口、代码仓库、MySQL、通知渠道与目标服务器集群</text>
+
+    <!-- Column 1: Clients & Triggers -->
+    <rect x="40" y="88" width="230" height="352" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+    <text x="60" y="116" font-size="12.5" font-weight="700" fill="#38BDF8" letter-spacing="0.5">多端入口与触发方式</text>
+
+    <g>
+      <rect x="56" y="132" width="198" height="64" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="72" y="158" font-size="14" font-weight="700" fill="#F8FAFC">Web 管理端</text>
+      <text x="72" y="179" font-size="12" fill="#94A3B8">Vue 3 · Element Plus</text>
+
+      <rect x="56" y="208" width="198" height="64" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="72" y="234" font-size="14" font-weight="700" fill="#F8FAFC">IDE 插件</text>
+      <text x="72" y="255" font-size="12" fill="#94A3B8">VS Code · JetBrains</text>
+
+      <rect x="56" y="284" width="198" height="64" rx="10" fill="#2A1221" stroke="#831843" stroke-width="1" />
+      <text x="72" y="310" font-size="14" font-weight="700" fill="#FBCFE8">CLI 与 AI Agent</text>
+      <text x="72" y="331" font-size="12" fill="#F472B6">Goploy-CLI · MCP 服务端</text>
+
+      <rect x="56" y="360" width="198" height="64" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="72" y="386" font-size="14" font-weight="700" fill="#F8FAFC">Git Webhook</text>
+      <text x="72" y="407" font-size="12" fill="#94A3B8">Push / Tag 自动触发发布</text>
+    </g>
+
+    <!-- Column 2: Goploy Server Core -->
+    <rect x="355" y="88" width="470" height="352" rx="14" fill="#161B22" stroke="url(#core-stroke-zh-d)" stroke-width="2" />
+    <path d="M 355 102 Q 355 88 369 88 L 811 88 Q 825 88 825 102 L 825 130 L 355 130 Z" fill="url(#core-header-zh-d)" />
+    <text x="375" y="114" font-size="14" font-weight="700" fill="#FFFFFF">Goploy 核心服务</text>
+    <text x="805" y="114" font-size="12" font-weight="600" fill="#BAE6FD" text-anchor="end">Go 单二进制 · HTTP / WebSocket</text>
+
+    <!-- Core 2x2 Modules -->
+    <g>
+      <rect x="375" y="148" width="208" height="106" rx="10" fill="#0C2233" stroke="#075985" stroke-width="1" />
+      <text x="391" y="174" font-size="14" font-weight="700" fill="#7DD3FC">认证与权限治理</text>
+      <text x="391" y="197" font-size="12" fill="#CBD5E1">· JWT · API Key · LDAP</text>
+      <text x="391" y="216" font-size="12" fill="#CBD5E1">· 多命名空间 RBAC 权限</text>
+      <text x="391" y="235" font-size="12" fill="#CBD5E1">· 验证码防护与审计日志</text>
+
+      <rect x="597" y="148" width="208" height="106" rx="10" fill="#2A1221" stroke="#831843" stroke-width="1" />
+      <text x="613" y="174" font-size="14" font-weight="700" fill="#F9A8D4">发布与回滚引擎</text>
+      <text x="613" y="197" font-size="12" fill="#CBD5E1">· 构建与全生命周期钩子</text>
+      <text x="613" y="216" font-size="12" fill="#CBD5E1">· 软链原子切换与版本保留</text>
+      <text x="613" y="235" font-size="12" fill="#CBD5E1">· 发布审批流与一键回滚</text>
+
+      <rect x="375" y="268" width="208" height="106" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="391" y="294" font-size="14" font-weight="700" fill="#F8FAFC">监控与任务调度</text>
+      <text x="391" y="317" font-size="12" fill="#CBD5E1">· HTTP / TCP / Ping / 进程</text>
+      <text x="391" y="336" font-size="12" fill="#CBD5E1">· 自定义脚本与自愈恢复</text>
+      <text x="391" y="355" font-size="12" fill="#CBD5E1">· 秒级定时任务（Cron）</text>
+
+      <rect x="597" y="268" width="208" height="106" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="613" y="294" font-size="14" font-weight="700" fill="#F8FAFC">在线终端与文件</text>
+      <text x="613" y="317" font-size="12" fill="#CBD5E1">· Web SSH 终端（Xterm）</text>
+      <text x="613" y="336" font-size="12" fill="#CBD5E1">· 会话操作录像与回放</text>
+      <text x="613" y="355" font-size="12" fill="#CBD5E1">· 在线 SFTP 文件管理</text>
+    </g>
+
+    <!-- Core Footer Bar -->
+    <rect x="375" y="388" width="430" height="36" rx="8" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+    <text x="590" y="411" font-size="12" font-weight="600" fill="#94A3B8" text-anchor="middle">TOML 配置热重载  ·  内嵌 Vue 3 前端资源  ·  实时 WebSocket 推送</text>
+
+    <!-- Column 3: Target Infrastructure -->
+    <rect x="910" y="88" width="250" height="352" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+    <text x="930" y="116" font-size="12.5" font-weight="700" fill="#38BDF8" letter-spacing="0.5">目标服务器集群</text>
+    <text x="930" y="135" font-size="11.5" fill="#94A3B8">Linux · macOS · Windows</text>
+
+    <g>
+      <rect x="926" y="150" width="218" height="82" rx="10" fill="#0C2233" stroke="#075985" stroke-width="1" />
+      <text x="942" y="177" font-size="14" font-weight="700" fill="#F8FAFC">生产服务器集群</text>
+      <text x="942" y="198" font-size="12" fill="#CBD5E1">无 Agent · SSH / Rsync / SFTP</text>
+      <text x="942" y="217" font-size="11.5" fill="#7DD3FC">支持串行或并行分批发布</text>
+
+      <rect x="926" y="246" width="218" height="82" rx="10" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+      <text x="942" y="273" font-size="14" font-weight="700" fill="#F8FAFC">预发 / 测试节点</text>
+      <text x="942" y="294" font-size="12" fill="#CBD5E1">自定义传输与钩子脚本</text>
+      <text x="942" y="313" font-size="11.5" fill="#94A3B8">Web 终端直连与定时任务</text>
+
+      <rect x="926" y="342" width="218" height="82" rx="10" fill="#2A1221" stroke="#831843" stroke-width="1" />
+      <text x="942" y="369" font-size="14" font-weight="700" fill="#FBCFE8">Goploy-Agent（可选）</text>
+      <text x="942" y="390" font-size="12" fill="#CBD5E1">主机性能指标采集上报</text>
+      <text x="942" y="409" font-size="11.5" fill="#F472B6">CPU · 内存 · 磁盘 · 网络</text>
+    </g>
+
+    <!-- Bottom Layer -->
+    <g>
+      <rect x="40" y="502" width="340" height="86" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+      <text x="60" y="530" font-size="14" font-weight="700" fill="#F8FAFC">代码仓库源</text>
+      <text x="60" y="552" font-size="12.5" fill="#CBD5E1">Git · SVN · FTP · SFTP · 空仓库</text>
+      <text x="60" y="572" font-size="11.5" fill="#94A3B8">SSH 密钥 / Token / 分支与 Tag 同步</text>
+
+      <rect x="420" y="502" width="340" height="86" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+      <text x="440" y="530" font-size="14" font-weight="700" fill="#F8FAFC">MySQL 数据库</text>
+      <text x="440" y="552" font-size="12.5" fill="#CBD5E1">项目配置 · 成员角色 · 权限策略</text>
+      <text x="440" y="572" font-size="11.5" fill="#94A3B8">发布轨迹 · 监控记录 · 审计日志</text>
+
+      <rect x="800" y="502" width="360" height="86" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.2" />
+      <text x="820" y="530" font-size="14" font-weight="700" fill="#F8FAFC">告警与通知渠道</text>
+      <text x="820" y="552" font-size="12.5" fill="#CBD5E1">企业微信 · 钉钉 · 飞书 · 自定义 Webhook</text>
+      <text x="820" y="572" font-size="11.5" fill="#94A3B8">发布结果 · 审批提醒 · 监控异常通知</text>
+    </g>
+
+    <!-- Connectors -->
+    <line x1="270" y1="264" x2="349" y2="264" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-blue-zh-d)" />
+    <rect x="278" y="242" width="66" height="20" rx="6" fill="#0C4A6E" />
+    <text x="311" y="256" font-size="11" font-weight="700" fill="#BAE6FD" text-anchor="middle">HTTP/WS</text>
+
+    <line x1="825" y1="200" x2="904" y2="200" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-blue-zh-d)" />
+    <rect x="831" y="178" width="70" height="20" rx="6" fill="#0C4A6E" />
+    <text x="866" y="192" font-size="10.5" font-weight="700" fill="#BAE6FD" text-anchor="middle">Rsync/SFTP</text>
+
+    <line x1="831" y1="336" x2="904" y2="336" stroke="#F472B6" stroke-width="2" marker-start="url(#arrow-pink-zh-d)" marker-end="url(#arrow-pink-zh-d)" />
+    <rect x="831" y="314" width="70" height="20" rx="6" fill="#500724" />
+    <text x="866" y="328" font-size="10.5" font-weight="700" fill="#FBCFE8" text-anchor="middle">SSH/指标</text>
+
+    <path d="M 210 502 L 210 472 L 450 472 L 450 446" fill="none" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arrow-slate-zh-d)" />
+    <rect x="288" y="461" width="70" height="22" rx="6" fill="#1E293B" stroke="#334155" stroke-width="0.8" />
+    <text x="323" y="476" font-size="11" font-weight="600" fill="#CBD5E1" text-anchor="middle">拉取代码</text>
+
+    <line x1="590" y1="446" x2="590" y2="496" stroke="#38BDF8" stroke-width="1.8" marker-start="url(#arrow-blue-zh-d)" marker-end="url(#arrow-blue-zh-d)" />
+    <rect x="556" y="461" width="68" height="22" rx="6" fill="#0C4A6E" />
+    <text x="590" y="476" font-size="11" font-weight="700" fill="#BAE6FD" text-anchor="middle">数据读写</text>
+
+    <path d="M 730 440 L 730 472 L 980 472 L 980 496" fill="none" stroke="#F472B6" stroke-width="1.8" marker-end="url(#arrow-pink-zh-d)" />
+    <rect x="822" y="461" width="72" height="22" rx="6" fill="#500724" />
+    <text x="858" y="476" font-size="11" font-weight="700" fill="#FBCFE8" text-anchor="middle">推送通知</text>
+
+    <!-- Outer Border -->
+    <rect x="0.75" y="0.75" width="1198.5" height="618.5" rx="17.5" fill="none" stroke="#30363D" stroke-width="1.5" />
+  </g>
+</svg>

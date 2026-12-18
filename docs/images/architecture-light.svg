@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" role="img" aria-label="Goploy System Architecture">
+  <defs>
+    <linearGradient id="arch-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="core-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#EC4899" />
+    </linearGradient>
+    <linearGradient id="core-header" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <pattern id="arch-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity="0.65" />
+    </pattern>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7" />
+    </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DB2777" />
+    </marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
+    </marker>
+    <clipPath id="arch-clip">
+      <rect width="1200" height="620" rx="18" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#arch-clip)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Canvas -->
+    <rect width="1200" height="620" fill="url(#arch-bg)" />
+    <rect width="1200" height="620" fill="url(#arch-dots)" />
+
+    <!-- Header -->
+    <text x="40" y="42" font-size="20" font-weight="800" fill="#0F172A">Goploy System Architecture</text>
+    <text x="40" y="64" font-size="13" font-weight="500" fill="#64748B">Self-hosted single binary connecting clients, repositories, MySQL, notification channels, and target servers</text>
+
+    <!-- Column 1: Clients & Triggers -->
+    <rect x="40" y="88" width="230" height="352" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+    <text x="60" y="116" font-size="12" font-weight="700" fill="#0284C7" letter-spacing="0.8">CLIENTS &amp; TRIGGERS</text>
+
+    <g>
+      <rect x="56" y="132" width="198" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="72" y="158" font-size="14" font-weight="700" fill="#0F172A">Web UI</text>
+      <text x="72" y="179" font-size="12" fill="#64748B">Vue 3 · Element Plus</text>
+
+      <rect x="56" y="208" width="198" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="72" y="234" font-size="14" font-weight="700" fill="#0F172A">IDE Plugins</text>
+      <text x="72" y="255" font-size="12" fill="#64748B">VS Code · JetBrains</text>
+
+      <rect x="56" y="284" width="198" height="64" rx="10" fill="#FDF2F8" stroke="#FBCFE8" stroke-width="1" />
+      <text x="72" y="310" font-size="14" font-weight="700" fill="#9D174D">CLI &amp; AI Agents</text>
+      <text x="72" y="331" font-size="12" fill="#BE185D">Goploy-CLI · MCP Server</text>
+
+      <rect x="56" y="360" width="198" height="64" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="72" y="386" font-size="14" font-weight="700" fill="#0F172A">Git Webhooks</text>
+      <text x="72" y="407" font-size="12" fill="#64748B">Push / Tag Auto-Deploy</text>
+    </g>
+
+    <!-- Column 2: Goploy Server Core -->
+    <rect x="355" y="88" width="470" height="352" rx="14" fill="#FFFFFF" stroke="url(#core-stroke)" stroke-width="2" />
+    <path d="M 355 102 Q 355 88 369 88 L 811 88 Q 825 88 825 102 L 825 130 L 355 130 Z" fill="url(#core-header)" />
+    <text x="375" y="114" font-size="14" font-weight="700" fill="#FFFFFF">Goploy Server</text>
+    <text x="805" y="114" font-size="12" font-weight="600" fill="#E0F2FE" text-anchor="end">Go Single Binary · HTTP / WebSocket</text>
+
+    <!-- Core 2x2 Modules -->
+    <g>
+      <rect x="375" y="148" width="208" height="106" rx="10" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1" />
+      <text x="391" y="174" font-size="14" font-weight="700" fill="#0369A1">Auth &amp; Governance</text>
+      <text x="391" y="197" font-size="12" fill="#334155">· JWT · API Key · LDAP</text>
+      <text x="391" y="216" font-size="12" fill="#334155">· Multi-Namespace RBAC</text>
+      <text x="391" y="235" font-size="12" fill="#334155">· Captcha &amp; Audit Logs</text>
+
+      <rect x="597" y="148" width="208" height="106" rx="10" fill="#FDF2F8" stroke="#FBCFE8" stroke-width="1" />
+      <text x="613" y="174" font-size="14" font-weight="700" fill="#9D174D">Deploy Engine</text>
+      <text x="613" y="197" font-size="12" fill="#334155">· Build &amp; Lifecycle Hooks</text>
+      <text x="613" y="216" font-size="12" fill="#334155">· Atomic Symlink Release</text>
+      <text x="613" y="235" font-size="12" fill="#334155">· Review &amp; Instant Rollback</text>
+
+      <rect x="375" y="268" width="208" height="106" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="391" y="294" font-size="14" font-weight="700" fill="#0F172A">Monitor &amp; Scheduler</text>
+      <text x="391" y="317" font-size="12" fill="#334155">· HTTP / TCP / Ping / Process</text>
+      <text x="391" y="336" font-size="12" fill="#334155">· Custom Script &amp; Recovery</text>
+      <text x="391" y="355" font-size="12" fill="#334155">· Second-Level Cron</text>
+
+      <rect x="597" y="268" width="208" height="106" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="613" y="294" font-size="14" font-weight="700" fill="#0F172A">Live Ops &amp; Files</text>
+      <text x="613" y="317" font-size="12" fill="#334155">· Web SSH Terminal (Xterm)</text>
+      <text x="613" y="336" font-size="12" fill="#334155">· Session Recording Playback</text>
+      <text x="613" y="355" font-size="12" fill="#334155">· Online SFTP File Manager</text>
+    </g>
+
+    <!-- Core Footer Bar -->
+    <rect x="375" y="388" width="430" height="36" rx="8" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1" />
+    <text x="590" y="411" font-size="12" font-weight="600" fill="#475569" text-anchor="middle">TOML Config Hot-Reload  ·  Embedded Vue 3 Assets  ·  Real-time WebSocket Hub</text>
+
+    <!-- Column 3: Target Infrastructure -->
+    <rect x="910" y="88" width="250" height="352" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+    <text x="930" y="116" font-size="12" font-weight="700" fill="#0284C7" letter-spacing="0.8">TARGET SERVERS</text>
+    <text x="930" y="135" font-size="11.5" fill="#64748B">Linux · macOS · Windows</text>
+
+    <g>
+      <rect x="926" y="150" width="218" height="82" rx="10" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1" />
+      <text x="942" y="177" font-size="14" font-weight="700" fill="#0F172A">Production Cluster</text>
+      <text x="942" y="198" font-size="12" fill="#475569">Agentless SSH / Rsync / SFTP</text>
+      <text x="942" y="217" font-size="11.5" fill="#0369A1">Serial or Parallel Rollout</text>
+
+      <rect x="926" y="246" width="218" height="82" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+      <text x="942" y="273" font-size="14" font-weight="700" fill="#0F172A">Staging / Test Nodes</text>
+      <text x="942" y="294" font-size="12" fill="#475569">Custom Transfer &amp; Scripts</text>
+      <text x="942" y="313" font-size="11.5" fill="#64748B">Web Terminal &amp; Cron Jobs</text>
+
+      <rect x="926" y="342" width="218" height="82" rx="10" fill="#FDF2F8" stroke="#FBCFE8" stroke-width="1" />
+      <text x="942" y="369" font-size="14" font-weight="700" fill="#9D174D">Goploy-Agent (Optional)</text>
+      <text x="942" y="390" font-size="12" fill="#475569">Host Metrics Telemetry</text>
+      <text x="942" y="409" font-size="11.5" fill="#BE185D">CPU · Memory · Disk · Net</text>
+    </g>
+
+    <!-- Bottom Layer: Repositories, MySQL, Notifications -->
+    <g>
+      <rect x="40" y="502" width="340" height="86" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+      <text x="60" y="530" font-size="14" font-weight="700" fill="#0F172A">Code Repositories</text>
+      <text x="60" y="552" font-size="12.5" fill="#475569">Git · SVN · FTP · SFTP · Empty</text>
+      <text x="60" y="572" font-size="11.5" fill="#64748B">SSH Key / Token / Branch &amp; Tag Sync</text>
+
+      <rect x="420" y="502" width="340" height="86" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+      <text x="440" y="530" font-size="14" font-weight="700" fill="#0F172A">MySQL Database</text>
+      <text x="440" y="552" font-size="12.5" fill="#475569">Projects · Users · Permissions</text>
+      <text x="440" y="572" font-size="11.5" fill="#64748B">Publish Traces · Monitor &amp; Audit Logs</text>
+
+      <rect x="800" y="502" width="360" height="86" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" />
+      <text x="820" y="530" font-size="14" font-weight="700" fill="#0F172A">Notification Channels</text>
+      <text x="820" y="552" font-size="12.5" fill="#475569">WeCom · DingTalk · Feishu · Webhook</text>
+      <text x="820" y="572" font-size="11.5" fill="#64748B">Deploy Status · Review &amp; Alert Notices</text>
+    </g>
+
+    <!-- Connectors -->
+    <!-- Clients -> Server -->
+    <line x1="270" y1="264" x2="349" y2="264" stroke="#0284C7" stroke-width="2" marker-end="url(#arrow-blue)" />
+    <rect x="278" y="242" width="66" height="20" rx="6" fill="#E0F2FE" />
+    <text x="311" y="256" font-size="11" font-weight="700" fill="#0369A1" text-anchor="middle">HTTP/WS</text>
+
+    <!-- Server -> Target Servers (Deploy) -->
+    <line x1="825" y1="200" x2="904" y2="200" stroke="#0284C7" stroke-width="2" marker-end="url(#arrow-blue)" />
+    <rect x="831" y="178" width="70" height="20" rx="6" fill="#E0F2FE" />
+    <text x="866" y="192" font-size="10.5" font-weight="700" fill="#0369A1" text-anchor="middle">Rsync/SFTP</text>
+
+    <!-- Server <-> Target Servers (SSH/Metrics) -->
+    <line x1="831" y1="336" x2="904" y2="336" stroke="#DB2777" stroke-width="2" marker-start="url(#arrow-pink)" marker-end="url(#arrow-pink)" />
+    <rect x="831" y="314" width="70" height="20" rx="6" fill="#FCE7F3" />
+    <text x="866" y="328" font-size="10.5" font-weight="700" fill="#9D174D" text-anchor="middle">SSH/Agent</text>
+
+    <!-- Code Repos <-> Server -->
+    <path d="M 210 502 L 210 472 L 450 472 L 450 446" fill="none" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrow-slate)" />
+    <rect x="284" y="461" width="78" height="22" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.8" />
+    <text x="323" y="476" font-size="11" font-weight="600" fill="#475569" text-anchor="middle">Pull Source</text>
+
+    <!-- Server <-> MySQL -->
+    <line x1="590" y1="446" x2="590" y2="496" stroke="#0284C7" stroke-width="1.8" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+    <rect x="556" y="461" width="68" height="22" rx="6" fill="#E0F2FE" />
+    <text x="590" y="476" font-size="11" font-weight="700" fill="#0369A1" text-anchor="middle">Read/Write</text>
+
+    <!-- Server -> Notifications -->
+    <path d="M 730 440 L 730 472 L 980 472 L 980 496" fill="none" stroke="#DB2777" stroke-width="1.8" marker-end="url(#arrow-pink)" />
+    <rect x="816" y="461" width="84" height="22" rx="6" fill="#FCE7F3" />
+    <text x="858" y="476" font-size="11" font-weight="700" fill="#9D174D" text-anchor="middle">Push Alerts</text>
+
+    <!-- Outer Border -->
+    <rect x="0.75" y="0.75" width="1198.5" height="618.5" rx="17.5" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+  </g>
+</svg>

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Goploy - Lightweight Web Deployment and Server Operations Platform">
+  <defs>
+    <linearGradient id="bg-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1117" />
+      <stop offset="55%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <radialGradient id="glow-blue-dark" cx="18%" cy="50%" r="38%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-pink-dark" cx="86%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#EC4899" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hex-blue-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="hex-pink-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F472B6" />
+      <stop offset="100%" stop-color="#DB2777" />
+    </linearGradient>
+    <pattern id="dot-grid-dark" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#334155" opacity="0.5" />
+    </pattern>
+    <clipPath id="card-clip-dark">
+      <rect x="0" y="0" width="1200" height="300" rx="20" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#card-clip-dark)">
+    <!-- Background -->
+    <rect width="1200" height="300" fill="url(#bg-dark)" />
+    <rect width="1200" height="300" fill="url(#dot-grid-dark)" />
+    <rect width="1200" height="300" fill="url(#glow-blue-dark)" />
+    <rect width="1200" height="300" fill="url(#glow-pink-dark)" />
+
+    <!-- Subtle Decorative Rings -->
+    <circle cx="1095" cy="255" r="130" fill="none" stroke="#38BDF8" stroke-opacity="0.12" stroke-width="1.5" />
+    <circle cx="1095" cy="255" r="90" fill="none" stroke="#F472B6" stroke-opacity="0.12" stroke-width="1.5" />
+
+    <!-- Goploy Hexagonal Emblem (centered at 185, 150) -->
+    <g transform="translate(185, 150)">
+      <!-- Outer Broken Hexagon Frame -->
+      <path d="M -76,-44 L 0,-88 L 28,-72" fill="none" stroke="url(#hex-blue-dark)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 54,-57 L 76,-44 L 76,44 L 54,57" fill="none" stroke="url(#hex-blue-dark)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 28,72 L 0,88 L -76,44 L -76,10" fill="none" stroke="url(#hex-blue-dark)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M -76,-16 L -76,-44" fill="none" stroke="url(#hex-blue-dark)" stroke-width="10" stroke-linecap="round" />
+
+      <!-- Inner Surrounding Blue Hex Petals -->
+      <polygon points="0,-68 24,-54 24,-34 0,-48 -24,-34 -24,-54" fill="url(#hex-blue-dark)" />
+      <polygon points="34,-48 58,-34 58,-6 34,-20" fill="url(#hex-blue-dark)" />
+      <polygon points="58,6 58,34 34,48 34,20" fill="url(#hex-blue-dark)" />
+      <polygon points="0,68 -24,54 -24,34 0,48 24,34 24,54" fill="url(#hex-blue-dark)" />
+      <polygon points="-34,48 -58,34 -58,6 -34,20" fill="url(#hex-blue-dark)" />
+      <polygon points="-58,-6 -58,-34 -34,-48 -34,-20" fill="url(#hex-blue-dark)" />
+
+      <!-- Center Magenta Hexagon Core -->
+      <polygon points="0,-34 29,-17 29,17 0,34 -29,17 -29,-17" fill="url(#hex-pink-dark)" />
+    </g>
+
+    <!-- Brand Typography -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif">
+      <text x="320" y="130" font-size="70" font-weight="800" fill="#F8FAFC" letter-spacing="-1.5">Goploy</text>
+
+      <!-- Tag Pill -->
+      <rect x="576" y="88" width="122" height="30" rx="15" fill="#0C4A6E" fill-opacity="0.7" stroke="#0284C7" stroke-width="1" />
+      <text x="637" y="108" font-size="13" font-weight="700" fill="#7DD3FC" text-anchor="middle" letter-spacing="1.2">GO + DEPLOY</text>
+
+      <!-- Subtitle -->
+      <text x="322" y="172" font-size="22" font-weight="500" fill="#94A3B8">Lightweight Web Deployment &amp; Server Operations Platform</text>
+
+      <!-- Feature Pills -->
+      <g font-size="13.5" font-weight="600">
+        <rect x="322" y="198" width="190" height="34" rx="17" fill="#161B22" stroke="#30363D" stroke-width="1" />
+        <circle cx="342" cy="215" r="4" fill="#38BDF8" />
+        <text x="355" y="220" fill="#E2E8F0">Git · SVN · FTP · SFTP</text>
+
+        <rect x="526" y="198" width="176" height="34" rx="17" fill="#161B22" stroke="#30363D" stroke-width="1" />
+        <circle cx="546" cy="215" r="4" fill="#F472B6" />
+        <text x="559" y="220" fill="#E2E8F0">One-Click Rollback</text>
+
+        <rect x="716" y="198" width="182" height="34" rx="17" fill="#161B22" stroke="#30363D" stroke-width="1" />
+        <circle cx="736" cy="215" r="4" fill="#38BDF8" />
+        <text x="749" y="220" fill="#E2E8F0">Xterm · SFTP · Cron</text>
+
+        <rect x="912" y="198" width="166" height="34" rx="17" fill="#161B22" stroke="#30363D" stroke-width="1" />
+        <circle cx="932" cy="215" r="4" fill="#F472B6" />
+        <text x="945" y="220" fill="#E2E8F0">IDE · CLI &amp; MCP</text>
+      </g>
+    </g>
+
+    <!-- Outer Border -->
+    <rect x="0.75" y="0.75" width="1198.5" height="298.5" rx="19.5" fill="none" stroke="#30363D" stroke-width="1.5" />
+  </g>
+</svg>
