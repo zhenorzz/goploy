@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     :fullscreen="appStore.isMobile"
-    width="78%"
+    width="86%"
     class="deploy-detail-dialog"
     @close="onClose"
   >
@@ -334,18 +334,36 @@
               >
                 <div class="log-terminal-bar">
                   <span>{{ $t('deployPage.diff') }}</span>
-                  <button
-                    type="button"
-                    class="log-copy-btn"
-                    :title="$t('deployPage.copyLog')"
-                    @click="
-                      copyText(localTraceList[PublishTraceType.Pull][0]['diff'])
-                    "
-                  >
-                    <el-icon :size="12"><CopyDocument /></el-icon>
-                  </button>
+                  <div class="log-terminal-actions">
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.copyLog')"
+                      @click="
+                        copyText(
+                          localTraceList[PublishTraceType.Pull][0]['diff']
+                        )
+                      "
+                    >
+                      <el-icon :size="12"><CopyDocument /></el-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.fullscreenLog')"
+                      @click="
+                        openStaticFullscreenLog(
+                          `${projectRow.repoType} · ${$t('deployPage.diff')}`,
+                          localTraceList[PublishTraceType.Pull][0]['diff'],
+                          { isDiff: true }
+                        )
+                      "
+                    >
+                      <el-icon :size="12"><FullScreen /></el-icon>
+                    </button>
+                  </div>
                 </div>
-                <pre class="log-terminal-output"><template
+                <pre class="log-terminal-output is-scrollable"><template
                   v-for="(line, lineIdx) in parseDiffLines(
                     localTraceList[PublishTraceType.Pull][0]['diff']
                   )"
@@ -361,18 +379,34 @@
             <div v-else class="log-terminal is-error">
               <div class="log-terminal-bar">
                 <span>{{ $t('error') }}</span>
-                <button
-                  type="button"
-                  class="log-copy-btn"
-                  :title="$t('deployPage.copyLog')"
-                  @click="
-                    copyText(localTraceList[PublishTraceType.Pull][0].detail)
-                  "
-                >
-                  <el-icon :size="12"><CopyDocument /></el-icon>
-                </button>
+                <div class="log-terminal-actions">
+                  <button
+                    type="button"
+                    class="log-action-btn"
+                    :title="$t('deployPage.copyLog')"
+                    @click="
+                      copyText(localTraceList[PublishTraceType.Pull][0].detail)
+                    "
+                  >
+                    <el-icon :size="12"><CopyDocument /></el-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="log-action-btn"
+                    :title="$t('deployPage.fullscreenLog')"
+                    @click="
+                      openStaticFullscreenLog(
+                        `${projectRow.repoType} · ${$t('error')}`,
+                        localTraceList[PublishTraceType.Pull][0].detail,
+                        { isError: true }
+                      )
+                    "
+                  >
+                    <el-icon :size="12"><FullScreen /></el-icon>
+                  </button>
+                </div>
               </div>
-              <pre class="log-terminal-output is-error">{{
+              <pre class="log-terminal-output is-error is-scrollable">{{
                 localTraceList[PublishTraceType.Pull][0].detail
               }}</pre>
             </div>
@@ -434,32 +468,89 @@
               >
                 <div class="log-terminal-bar">
                   <span>$ Script</span>
-                  <button
-                    type="button"
-                    class="log-copy-btn"
-                    :title="$t('deployPage.copyLog')"
-                    @click="copyTraceLog(trace, trace.script)"
-                  >
-                    <el-icon :size="12"><CopyDocument /></el-icon>
-                  </button>
+                  <div class="log-terminal-actions">
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="
+                        isTraceExpanded(trace.id)
+                          ? $t('deployPage.hideDetail')
+                          : $t('deployPage.showDetail')
+                      "
+                      @click="toggleTraceDetail(trace)"
+                    >
+                      <el-icon
+                        class="log-toggle-chevron"
+                        :class="{ 'is-expanded': isTraceExpanded(trace.id) }"
+                        :size="12"
+                      >
+                        <ArrowRight />
+                      </el-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.copyLog')"
+                      @click="copyTraceLog(trace, trace.script)"
+                    >
+                      <el-icon :size="12"><CopyDocument /></el-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.fullscreenLog')"
+                      @click="
+                        openTraceFullscreenLog(
+                          trace,
+                          $t('deployPage.afterPull'),
+                          trace.script
+                        )
+                      "
+                    >
+                      <el-icon :size="12"><FullScreen /></el-icon>
+                    </button>
+                  </div>
                 </div>
                 <pre v-if="trace.script" class="log-terminal-cmd">{{
                   trace.script.trim()
                 }}</pre>
                 <div class="log-terminal-out-wrap">
-                  <span class="log-prompt">[goploy ~]#</span>
-                  <el-button
-                    v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                    type="primary"
-                    link
-                    size="small"
-                    @click="getPublishTraceDetail(trace)"
-                  >
-                    {{ $t('deployPage.showDetail') }}
-                  </el-button>
+                  <div class="log-output-toggle-row">
+                    <span class="log-prompt">[goploy ~]#</span>
+                    <button
+                      type="button"
+                      class="log-toggle-btn"
+                      @click="toggleTraceDetail(trace)"
+                    >
+                      <el-icon
+                        class="log-toggle-chevron"
+                        :class="{ 'is-expanded': isTraceExpanded(trace.id) }"
+                        :size="12"
+                      >
+                        <ArrowRight />
+                      </el-icon>
+                      <span>
+                        {{
+                          isTraceExpanded(trace.id)
+                            ? $t('deployPage.hideDetail')
+                            : $t('deployPage.showDetail')
+                        }}
+                      </span>
+                      <span
+                        v-if="getLineCount(traceDetail[trace.id]) > 0"
+                        class="log-line-count"
+                      >
+                        ({{
+                          $t('deployPage.logLines', {
+                            count: getLineCount(traceDetail[trace.id]),
+                          })
+                        }})
+                      </span>
+                    </button>
+                  </div>
                   <pre
-                    v-else-if="traceDetail[trace.id]"
-                    class="log-terminal-output"
+                    v-if="isTraceExpanded(trace.id) && traceDetail[trace.id]"
+                    class="log-terminal-output is-scrollable"
                     :class="{ 'is-error': trace.state === 0 }"
                     >{{ traceDetail[trace.id] }}</pre
                   >
@@ -534,34 +625,100 @@
                         >
                           <div class="log-terminal-bar">
                             <span>$ Script</span>
-                            <button
-                              type="button"
-                              class="log-copy-btn"
-                              :title="$t('deployPage.copyLog')"
-                              @click="copyTraceLog(trace, trace.script)"
-                            >
-                              <el-icon :size="12"><CopyDocument /></el-icon>
-                            </button>
+                            <div class="log-terminal-actions">
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="
+                                  isTraceExpanded(trace.id)
+                                    ? $t('deployPage.hideDetail')
+                                    : $t('deployPage.showDetail')
+                                "
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.copyLog')"
+                                @click="copyTraceLog(trace, trace.script)"
+                              >
+                                <el-icon :size="12"><CopyDocument /></el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.fullscreenLog')"
+                                @click="
+                                  openTraceFullscreenLog(
+                                    trace,
+                                    `${serverName} · ${$t(
+                                      'deployPage.beforeDeploy'
+                                    )}`,
+                                    trace.script
+                                  )
+                                "
+                              >
+                                <el-icon :size="12"><FullScreen /></el-icon>
+                              </button>
+                            </div>
                           </div>
                           <pre v-if="trace.script" class="log-terminal-cmd">{{
                             trace.script.trim()
                           }}</pre>
                           <div class="log-terminal-out-wrap">
-                            <span class="log-prompt">[goploy ~]#</span>
-                            <el-button
-                              v-if="
-                                trace.state === 1 && !(trace.id in traceDetail)
-                              "
-                              type="primary"
-                              link
-                              size="small"
-                              @click="getPublishTraceDetail(trace)"
-                            >
-                              {{ $t('deployPage.showDetail') }}
-                            </el-button>
+                            <div class="log-output-toggle-row">
+                              <span class="log-prompt">[goploy ~]#</span>
+                              <button
+                                type="button"
+                                class="log-toggle-btn"
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                                <span>
+                                  {{
+                                    isTraceExpanded(trace.id)
+                                      ? $t('deployPage.hideDetail')
+                                      : $t('deployPage.showDetail')
+                                  }}
+                                </span>
+                                <span
+                                  v-if="getLineCount(traceDetail[trace.id]) > 0"
+                                  class="log-line-count"
+                                >
+                                  ({{
+                                    $t('deployPage.logLines', {
+                                      count: getLineCount(
+                                        traceDetail[trace.id]
+                                      ),
+                                    })
+                                  }})
+                                </span>
+                              </button>
+                            </div>
                             <pre
-                              v-else-if="traceDetail[trace.id]"
-                              class="log-terminal-output"
+                              v-if="
+                                isTraceExpanded(trace.id) &&
+                                traceDetail[trace.id]
+                              "
+                              class="log-terminal-output is-scrollable"
                               :class="{ 'is-error': trace.state === 0 }"
                               >{{ traceDetail[trace.id] }}</pre
                             >
@@ -609,34 +766,98 @@
                         >
                           <div class="log-terminal-bar">
                             <span>$ Command</span>
-                            <button
-                              type="button"
-                              class="log-copy-btn"
-                              :title="$t('deployPage.copyLog')"
-                              @click="copyTraceLog(trace, trace.command)"
-                            >
-                              <el-icon :size="12"><CopyDocument /></el-icon>
-                            </button>
+                            <div class="log-terminal-actions">
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="
+                                  isTraceExpanded(trace.id)
+                                    ? $t('deployPage.hideDetail')
+                                    : $t('deployPage.showDetail')
+                                "
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.copyLog')"
+                                @click="copyTraceLog(trace, trace.command)"
+                              >
+                                <el-icon :size="12"><CopyDocument /></el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.fullscreenLog')"
+                                @click="
+                                  openTraceFullscreenLog(
+                                    trace,
+                                    `${serverName} · ${projectRow.transferType}`,
+                                    trace.command
+                                  )
+                                "
+                              >
+                                <el-icon :size="12"><FullScreen /></el-icon>
+                              </button>
+                            </div>
                           </div>
                           <pre v-if="trace.command" class="log-terminal-cmd">{{
                             trace.command
                           }}</pre>
                           <div class="log-terminal-out-wrap">
-                            <span class="log-prompt">[goploy ~]#</span>
-                            <el-button
-                              v-if="
-                                trace.state === 1 && !(trace.id in traceDetail)
-                              "
-                              type="primary"
-                              link
-                              size="small"
-                              @click="getPublishTraceDetail(trace)"
-                            >
-                              {{ $t('deployPage.showDetail') }}
-                            </el-button>
+                            <div class="log-output-toggle-row">
+                              <span class="log-prompt">[goploy ~]#</span>
+                              <button
+                                type="button"
+                                class="log-toggle-btn"
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                                <span>
+                                  {{
+                                    isTraceExpanded(trace.id)
+                                      ? $t('deployPage.hideDetail')
+                                      : $t('deployPage.showDetail')
+                                  }}
+                                </span>
+                                <span
+                                  v-if="getLineCount(traceDetail[trace.id]) > 0"
+                                  class="log-line-count"
+                                >
+                                  ({{
+                                    $t('deployPage.logLines', {
+                                      count: getLineCount(
+                                        traceDetail[trace.id]
+                                      ),
+                                    })
+                                  }})
+                                </span>
+                              </button>
+                            </div>
                             <pre
-                              v-else-if="traceDetail[trace.id]"
-                              class="log-terminal-output"
+                              v-if="
+                                isTraceExpanded(trace.id) &&
+                                traceDetail[trace.id]
+                              "
+                              class="log-terminal-output is-scrollable"
                               :class="{ 'is-error': trace.state === 0 }"
                               >{{ traceDetail[trace.id] }}</pre
                             >
@@ -688,34 +909,100 @@
                         >
                           <div class="log-terminal-bar">
                             <span>$ Script</span>
-                            <button
-                              type="button"
-                              class="log-copy-btn"
-                              :title="$t('deployPage.copyLog')"
-                              @click="copyTraceLog(trace, trace.script)"
-                            >
-                              <el-icon :size="12"><CopyDocument /></el-icon>
-                            </button>
+                            <div class="log-terminal-actions">
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="
+                                  isTraceExpanded(trace.id)
+                                    ? $t('deployPage.hideDetail')
+                                    : $t('deployPage.showDetail')
+                                "
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.copyLog')"
+                                @click="copyTraceLog(trace, trace.script)"
+                              >
+                                <el-icon :size="12"><CopyDocument /></el-icon>
+                              </button>
+                              <button
+                                type="button"
+                                class="log-action-btn"
+                                :title="$t('deployPage.fullscreenLog')"
+                                @click="
+                                  openTraceFullscreenLog(
+                                    trace,
+                                    `${serverName} · ${$t(
+                                      'deployPage.afterDeploy'
+                                    )}`,
+                                    trace.script
+                                  )
+                                "
+                              >
+                                <el-icon :size="12"><FullScreen /></el-icon>
+                              </button>
+                            </div>
                           </div>
                           <pre v-if="trace.script" class="log-terminal-cmd">{{
                             trace.script.trim()
                           }}</pre>
                           <div class="log-terminal-out-wrap">
-                            <span class="log-prompt">[goploy ~]#</span>
-                            <el-button
-                              v-if="
-                                trace.state === 1 && !(trace.id in traceDetail)
-                              "
-                              type="primary"
-                              link
-                              size="small"
-                              @click="getPublishTraceDetail(trace)"
-                            >
-                              {{ $t('deployPage.showDetail') }}
-                            </el-button>
+                            <div class="log-output-toggle-row">
+                              <span class="log-prompt">[goploy ~]#</span>
+                              <button
+                                type="button"
+                                class="log-toggle-btn"
+                                @click="toggleTraceDetail(trace)"
+                              >
+                                <el-icon
+                                  class="log-toggle-chevron"
+                                  :class="{
+                                    'is-expanded': isTraceExpanded(trace.id),
+                                  }"
+                                  :size="12"
+                                >
+                                  <ArrowRight />
+                                </el-icon>
+                                <span>
+                                  {{
+                                    isTraceExpanded(trace.id)
+                                      ? $t('deployPage.hideDetail')
+                                      : $t('deployPage.showDetail')
+                                  }}
+                                </span>
+                                <span
+                                  v-if="getLineCount(traceDetail[trace.id]) > 0"
+                                  class="log-line-count"
+                                >
+                                  ({{
+                                    $t('deployPage.logLines', {
+                                      count: getLineCount(
+                                        traceDetail[trace.id]
+                                      ),
+                                    })
+                                  }})
+                                </span>
+                              </button>
+                            </div>
                             <pre
-                              v-else-if="traceDetail[trace.id]"
-                              class="log-terminal-output"
+                              v-if="
+                                isTraceExpanded(trace.id) &&
+                                traceDetail[trace.id]
+                              "
+                              class="log-terminal-output is-scrollable"
                               :class="{ 'is-error': trace.state === 0 }"
                               >{{ traceDetail[trace.id] }}</pre
                             >
@@ -789,32 +1076,89 @@
               >
                 <div class="log-terminal-bar">
                   <span>$ Script</span>
-                  <button
-                    type="button"
-                    class="log-copy-btn"
-                    :title="$t('deployPage.copyLog')"
-                    @click="copyTraceLog(trace, trace.script)"
-                  >
-                    <el-icon :size="12"><CopyDocument /></el-icon>
-                  </button>
+                  <div class="log-terminal-actions">
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="
+                        isTraceExpanded(trace.id)
+                          ? $t('deployPage.hideDetail')
+                          : $t('deployPage.showDetail')
+                      "
+                      @click="toggleTraceDetail(trace)"
+                    >
+                      <el-icon
+                        class="log-toggle-chevron"
+                        :class="{ 'is-expanded': isTraceExpanded(trace.id) }"
+                        :size="12"
+                      >
+                        <ArrowRight />
+                      </el-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.copyLog')"
+                      @click="copyTraceLog(trace, trace.script)"
+                    >
+                      <el-icon :size="12"><CopyDocument /></el-icon>
+                    </button>
+                    <button
+                      type="button"
+                      class="log-action-btn"
+                      :title="$t('deployPage.fullscreenLog')"
+                      @click="
+                        openTraceFullscreenLog(
+                          trace,
+                          $t('deployPage.deployFinish'),
+                          trace.script
+                        )
+                      "
+                    >
+                      <el-icon :size="12"><FullScreen /></el-icon>
+                    </button>
+                  </div>
                 </div>
                 <pre v-if="trace.script" class="log-terminal-cmd">{{
                   trace.script.trim()
                 }}</pre>
                 <div class="log-terminal-out-wrap">
-                  <span class="log-prompt">[goploy ~]#</span>
-                  <el-button
-                    v-if="trace.state === 1 && !(trace.id in traceDetail)"
-                    type="primary"
-                    link
-                    size="small"
-                    @click="getPublishTraceDetail(trace)"
-                  >
-                    {{ $t('deployPage.showDetail') }}
-                  </el-button>
+                  <div class="log-output-toggle-row">
+                    <span class="log-prompt">[goploy ~]#</span>
+                    <button
+                      type="button"
+                      class="log-toggle-btn"
+                      @click="toggleTraceDetail(trace)"
+                    >
+                      <el-icon
+                        class="log-toggle-chevron"
+                        :class="{ 'is-expanded': isTraceExpanded(trace.id) }"
+                        :size="12"
+                      >
+                        <ArrowRight />
+                      </el-icon>
+                      <span>
+                        {{
+                          isTraceExpanded(trace.id)
+                            ? $t('deployPage.hideDetail')
+                            : $t('deployPage.showDetail')
+                        }}
+                      </span>
+                      <span
+                        v-if="getLineCount(traceDetail[trace.id]) > 0"
+                        class="log-line-count"
+                      >
+                        ({{
+                          $t('deployPage.logLines', {
+                            count: getLineCount(traceDetail[trace.id]),
+                          })
+                        }})
+                      </span>
+                    </button>
+                  </div>
                   <pre
-                    v-else-if="traceDetail[trace.id]"
-                    class="log-terminal-output"
+                    v-if="isTraceExpanded(trace.id) && traceDetail[trace.id]"
+                    class="log-terminal-output is-scrollable"
                     :class="{ 'is-error': trace.state === 0 }"
                     >{{ traceDetail[trace.id] }}</pre
                   >
@@ -825,6 +1169,97 @@
         </div>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="fullscreenLog.visible"
+        class="log-fullscreen-backdrop"
+        @click.self="closeFullscreenLog"
+      >
+        <div
+          class="log-fullscreen-shell"
+          :class="{ 'is-error': fullscreenLog.isError }"
+        >
+          <div class="log-fullscreen-header">
+            <div class="log-fullscreen-title-wrap">
+              <span class="log-fullscreen-title">{{
+                fullscreenLog.title
+              }}</span>
+              <span
+                v-if="fullscreenTotalLines > 0"
+                class="log-fullscreen-badge"
+              >
+                <template v-if="fullscreenLogKeyword.trim()">
+                  {{ fullscreenMatchedLines.length }} /
+                  {{ fullscreenTotalLines }}
+                </template>
+                <template v-else>
+                  {{
+                    $t('deployPage.logLines', { count: fullscreenTotalLines })
+                  }}
+                </template>
+              </span>
+            </div>
+            <div class="log-fullscreen-tools">
+              <el-input
+                v-model="fullscreenLogKeyword"
+                size="small"
+                clearable
+                :prefix-icon="Search"
+                :placeholder="$t('deployPage.filterLog')"
+                class="log-fullscreen-search"
+              />
+              <button
+                type="button"
+                class="log-action-btn"
+                :title="$t('deployPage.copyLog')"
+                @click="copyFullscreenLog"
+              >
+                <el-icon :size="14"><CopyDocument /></el-icon>
+              </button>
+              <button
+                type="button"
+                class="log-action-btn"
+                :title="$t('codeEditor.exitFullscreen')"
+                @click="closeFullscreenLog"
+              >
+                <el-icon :size="14"><Close /></el-icon>
+              </button>
+            </div>
+          </div>
+          <div
+            v-loading="fullscreenLoading"
+            element-loading-background="rgba(18, 25, 33, 0.72)"
+            class="log-fullscreen-body"
+          >
+            <pre v-if="fullscreenLog.cmd" class="log-fullscreen-cmd">{{
+              fullscreenLog.cmd.trim()
+            }}</pre>
+            <pre
+              v-if="fullscreenLog.isDiff && !fullscreenLogKeyword.trim()"
+              class="log-fullscreen-output"
+            ><template
+              v-for="(line, lineIdx) in parseDiffLines(fullscreenContent)"
+              :key="lineIdx"
+            ><span
+                v-for="(seg, segIdx) in line"
+                :key="segIdx"
+                :class="seg.cls"
+              >{{ seg.text }}</span
+            >{{ '\n' }}</template></pre>
+            <pre
+              v-else-if="fullscreenDisplayText"
+              class="log-fullscreen-output"
+              :class="{ 'is-error': fullscreenLog.isError }"
+              >{{ fullscreenDisplayText }}</pre
+            >
+            <div v-else-if="!fullscreenLoading" class="log-fullscreen-empty">
+              {{ $t('deployPage.noDetail') }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </el-dialog>
 </template>
 
@@ -836,6 +1271,8 @@ import {
   Loading,
   RefreshLeft,
   CopyDocument,
+  ArrowRight,
+  FullScreen,
 } from '@element-plus/icons-vue'
 import RepoURL from '@/components/RepoURL/index.vue'
 import {
@@ -855,7 +1292,7 @@ import { parseDiffLines } from './diff'
 import type { ElDatePicker } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import { computed, onBeforeUnmount, watch, ref, reactive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch, ref, reactive } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 
 const appStore = useAppStore()
@@ -1048,6 +1485,7 @@ const clearFilterParams = () => {
 const getPreviewList = (projectId: number) => {
   filterloading.value = true
   traceDetail.value = {}
+  traceExpanded.value = {}
   new DeployPreviewList(
     {
       projectId: projectId,
@@ -1104,7 +1542,133 @@ const handlePageChange = (page: number) => {
 
 const traceLoading = ref(false)
 const activeRomoteTracePane = ref('')
+const traceExpanded = ref<Record<number, boolean>>({})
+const fullscreenLogKeyword = ref('')
+const fullscreenLog = reactive<{
+  visible: boolean
+  title: string
+  traceId: number | null
+  staticContent: string
+  cmd: string
+  isError: boolean
+  isDiff: boolean
+}>({
+  visible: false,
+  title: '',
+  traceId: null,
+  staticContent: '',
+  cmd: '',
+  isError: false,
+  isDiff: false,
+})
 let timeout: ReturnType<typeof setInterval> | undefined
+
+function isTraceExpanded(id: number) {
+  return Boolean(traceExpanded.value[id])
+}
+
+function toggleTraceDetail(trace: PublishTraceData) {
+  const next = !traceExpanded.value[trace.id]
+  traceExpanded.value[trace.id] = next
+  if (next && !(trace.id in traceDetail.value)) {
+    getPublishTraceDetail(trace)
+  }
+}
+
+function getLineCount(text?: string) {
+  if (!text || text === t('deployPage.noDetail')) return 0
+  return text.replace(/\n$/, '').split('\n').length
+}
+
+const fullscreenLoading = computed(
+  () =>
+    fullscreenLog.traceId !== null &&
+    traceDetail.value[fullscreenLog.traceId] === ''
+)
+
+const fullscreenContent = computed(() => {
+  if (fullscreenLog.traceId !== null) {
+    return traceDetail.value[fullscreenLog.traceId] || ''
+  }
+  return fullscreenLog.staticContent
+})
+
+const fullscreenLines = computed(() => {
+  if (!fullscreenContent.value) return []
+  return fullscreenContent.value.replace(/\n$/, '').split('\n')
+})
+
+const fullscreenTotalLines = computed(() =>
+  getLineCount(fullscreenContent.value)
+)
+
+const fullscreenMatchedLines = computed(() => {
+  const kw = fullscreenLogKeyword.value.trim().toLowerCase()
+  if (!kw) return fullscreenLines.value
+  return fullscreenLines.value.filter((line) => line.toLowerCase().includes(kw))
+})
+
+const fullscreenDisplayText = computed(() => {
+  const kw = fullscreenLogKeyword.value.trim()
+  if (!kw) return fullscreenContent.value
+  return fullscreenMatchedLines.value.join('\n')
+})
+
+function openTraceFullscreenLog(
+  trace: PublishTraceData & PublishTraceExt,
+  title: string,
+  cmd?: string
+) {
+  fullscreenLogKeyword.value = ''
+  fullscreenLog.title = trace.step ? `${title} · ${trace.step}` : title
+  fullscreenLog.traceId = trace.id
+  fullscreenLog.staticContent = ''
+  fullscreenLog.cmd = cmd || ''
+  fullscreenLog.isError = trace.state === 0
+  fullscreenLog.isDiff = false
+  fullscreenLog.visible = true
+  if (!(trace.id in traceDetail.value)) {
+    getPublishTraceDetail(trace)
+  }
+}
+
+function openStaticFullscreenLog(
+  title: string,
+  content: string,
+  opts?: { isError?: boolean; isDiff?: boolean }
+) {
+  fullscreenLogKeyword.value = ''
+  fullscreenLog.title = title
+  fullscreenLog.traceId = null
+  fullscreenLog.staticContent = content || ''
+  fullscreenLog.cmd = ''
+  fullscreenLog.isError = Boolean(opts?.isError)
+  fullscreenLog.isDiff = Boolean(opts?.isDiff)
+  fullscreenLog.visible = true
+}
+
+function closeFullscreenLog() {
+  fullscreenLog.visible = false
+  fullscreenLogKeyword.value = ''
+}
+
+function copyFullscreenLog() {
+  const parts: string[] = []
+  if (fullscreenLog.cmd) parts.push(fullscreenLog.cmd.trim())
+  if (fullscreenContent.value) parts.push(fullscreenContent.value)
+  copyText(parts.join('\n'))
+}
+
+function handleFullscreenKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && fullscreenLog.visible) {
+    event.stopPropagation()
+    closeFullscreenLog()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleFullscreenKeydown, true)
+})
 
 function stopPolling() {
   if (timeout !== undefined) {
@@ -1114,12 +1678,15 @@ function stopPolling() {
 }
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleFullscreenKeydown, true)
   stopPolling()
 })
 
 function selectTrace(token: string) {
   if (publishToken.value === token) return
   publishToken.value = token
+  traceDetail.value = {}
+  traceExpanded.value = {}
   getPublishTrace(token)
 }
 
@@ -1139,6 +1706,9 @@ function getPublishTrace(token: string) {
       for (const trace of publishTraceList) {
         if (trace.detail !== '') {
           traceDetail.value[trace.id] = trace.detail
+          if (!(trace.id in traceExpanded.value)) {
+            traceExpanded.value[trace.id] = true
+          }
         }
         if (
           [
@@ -1196,17 +1766,24 @@ function getPublishTrace(token: string) {
 
 const onClose = () => {
   filterInpurtVisible.value = false
+  closeFullscreenLog()
   stopPolling()
 }
 
 const getPublishTraceDetail = (data: PublishTraceData) => {
+  if (data.id in traceDetail.value) return
   traceDetail.value[data.id] = ''
-  new DeployTraceDetail({ id: data.id }).request().then((response) => {
-    traceDetail.value[data.id] =
-      response.data.detail === ''
-        ? t('deployPage.noDetail')
-        : response.data.detail
-  })
+  new DeployTraceDetail({ id: data.id })
+    .request()
+    .then((response) => {
+      traceDetail.value[data.id] =
+        response.data.detail === ''
+          ? t('deployPage.noDetail')
+          : response.data.detail
+    })
+    .catch(() => {
+      delete traceDetail.value[data.id]
+    })
 }
 
 const rebuild = (data: PublishTraceData & PublishTraceExt) => {
@@ -1295,7 +1872,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
 .detail-layout {
   display: flex;
   gap: 16px;
-  height: 560px;
+  height: max(480px, calc(100vh - 140px));
   &.is-mobile {
     flex-direction: column;
     height: auto;
@@ -1670,7 +2247,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
     padding: 8px 12px;
   }
   &-output {
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     padding: 0;
     color: #dce4ee;
     white-space: pre-wrap;
@@ -1678,12 +2255,60 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
     &.is-error {
       color: #f87171;
     }
+    &.is-scrollable {
+      max-height: 360px;
+      overflow-y: auto;
+      @include scrollBar();
+    }
   }
+}
+
+.log-terminal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.log-output-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.log-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #79bbff;
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  &:hover {
+    background-color: rgba(121, 187, 255, 0.14);
+    color: #a0cfff;
+  }
+}
+
+.log-toggle-chevron {
+  transition: transform 0.16s ease;
+  &.is-expanded {
+    transform: rotate(90deg);
+  }
+}
+
+.log-line-count {
+  color: #8c99a6;
+  font-size: 11px;
 }
 
 .log-prompt {
   color: #67c23a;
-  margin-right: 8px;
+  margin-right: 4px;
   user-select: none;
 }
 
@@ -1699,7 +2324,7 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   color: #79bbff;
 }
 
-.log-copy-btn {
+.log-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1711,10 +2336,128 @@ const rebuild = (data: PublishTraceData & PublishTraceExt) => {
   background: transparent;
   color: #8c99a6;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
   &:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.12);
     color: #f0f4f8;
   }
+}
+
+.log-fullscreen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+.log-fullscreen-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: #121921;
+  border: 1px solid #243240;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  &.is-error {
+    border-color: rgba(245, 108, 108, 0.5);
+  }
+}
+
+.log-fullscreen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background-color: #0d1218;
+  border-bottom: 1px solid #1e2a36;
+  flex-shrink: 0;
+}
+
+.log-fullscreen-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.log-fullscreen-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e5eaf3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-fullscreen-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.log-fullscreen-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.log-fullscreen-search {
+  width: 220px;
+  :deep(.el-input__wrapper) {
+    background-color: #161f29;
+    box-shadow: 0 0 0 1px #2a3949 inset;
+  }
+  :deep(.el-input__inner) {
+    color: #e5eaf3;
+  }
+}
+
+.log-fullscreen-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #dce4ee;
+  @include scrollBar();
+}
+
+.log-fullscreen-cmd {
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  color: #79bbff;
+  white-space: pre-wrap;
+  word-break: break-all;
+  border-bottom: 1px dashed #243240;
+}
+
+.log-fullscreen-output {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  &.is-error {
+    color: #f87171;
+  }
+}
+
+.log-fullscreen-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .remote-tabs-wrap {

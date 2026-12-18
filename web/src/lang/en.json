@@ -575,7 +575,11 @@
     "filePathEmpty": "File path can not be empty",
     "rebuild": "Rollback / Rebuild",
     "copyLog": "Copy log",
-    "copied": "Copied"
+    "copied": "Copied",
+    "hideDetail": "Hide detail",
+    "fullscreenLog": "Fullscreen log",
+    "logLines": "{count} lines",
+    "filterLog": "Filter log lines"
   },
   "loginPage": {
     "captchaPassed": "Captcha passed",

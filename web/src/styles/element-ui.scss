@@ -52,12 +52,19 @@ html:root:not(.dark) {
   display: none;
 }
 
-// to fixed https://github.com/ElemeFE/element/issues/2461
-.el-dialog {
-  transform: none;
-  left: 0;
-  position: relative;
-  margin: 0 auto;
+// Vertically center non-fullscreen dialogs regardless of stylesheet load order
+// while keeping tall dialogs scrollable from top to bottom.
+.el-overlay-dialog {
+  display: flex;
+  box-sizing: border-box;
+  &:has(> .el-dialog:not(.is-fullscreen)) {
+    padding: 24px 0;
+  }
+  > .el-dialog:not(.is-fullscreen) {
+    margin: auto;
+    flex-shrink: 0;
+    max-width: calc(100vw - 24px);
+  }
 }
 
 // refine element ui upload

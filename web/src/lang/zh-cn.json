@@ -539,7 +539,11 @@
     "filePathEmpty": "文件路径不能为空",
     "rebuild": "回滚 / 重建",
     "copyLog": "复制日志",
-    "copied": "已复制"
+    "copied": "已复制",
+    "hideDetail": "收起详情",
+    "fullscreenLog": "全屏查看日志",
+    "logLines": "{count} 行",
+    "filterLog": "筛选日志关键字"
   },
   "loginPage": {
     "captchaPassed": "验证码通过",
