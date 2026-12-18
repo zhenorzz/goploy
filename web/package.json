@@ -7,9 +7,11 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo",
     "server": "cd ../ && go run cmd/server/main.go --asset-dir=./",
     "air": "cd ../ && air",
     "build": "vite build",
+    "build:demo": "vite build --mode demo",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src vite.config.ts",
     "format:check": "prettier --check \"src/**/*.{ts,vue}\" vite.config.ts"

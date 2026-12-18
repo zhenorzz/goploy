@@ -15,7 +15,9 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     VITE_APP_VERSION: process.env.npm_package_version,
   }
   const baseApi = process.env.VITE_APP_BASE_API || '/api'
+  const isDemo = mode === 'demo' || process.env.VITE_APP_DEMO === 'true'
   return defineConfig({
+    base: isDemo ? './' : '/',
     resolve: {
       alias: [{ find: '@', replacement: path.resolve(__dirname, 'src') }],
     },
@@ -30,7 +32,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
         // Specify symbolId format
         symbolId: 'icon-[dir]-[name]',
       }),
-      viteCompression({ deleteOriginFile: true }),
+      ...(isDemo ? [] : [viteCompression({ deleteOriginFile: true })]),
       AutoImport({
         resolvers: [ElementPlusResolver()],
       }),
