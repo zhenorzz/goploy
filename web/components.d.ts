@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     Button: typeof import('./src/components/Permission/Button.vue')['default']
+    CodeEditor: typeof import('./src/components/CodeEditor/index.vue')['default']
     Dropdown: typeof import('./src/components/Permission/Dropdown.vue')['default']
     DropdownItem: typeof import('./src/components/Permission/DropdownItem.vue')['default']
     ElButton: typeof import('element-plus/es')['ElButton']
@@ -52,6 +53,7 @@ declare module 'vue' {
     ElTabPane: typeof import('element-plus/es')['ElTabPane']
     ElTabs: typeof import('element-plus/es')['ElTabs']
     ElTag: typeof import('element-plus/es')['ElTag']
+    ElTimeSelect: typeof import('element-plus/es')['ElTimeSelect']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
     ElUpload: typeof import('element-plus/es')['ElUpload']
     Link: typeof import('./src/components/Permission/Link.vue')['default']

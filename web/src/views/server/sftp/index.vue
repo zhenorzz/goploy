@@ -105,19 +105,29 @@
         label-width="105px"
         :label-position="appStore.isMobile ? 'top' : 'right'"
       >
-        <el-form-item label="Source server">
+        <el-form-item :label="$t('serverPage.sourceServer')">
           {{ activeDialogTab?.server.name }}
         </el-form-item>
         <el-form-item
-          :label="selectedFile['isDir'] ? 'Source dir' : 'Source file'"
+          :label="
+            $t(
+              selectedFile['isDir']
+                ? 'serverPage.sourceDir'
+                : 'serverPage.sourceFile'
+            )
+          "
         >
           {{ formData.sourceFile }}
         </el-form-item>
         <el-form-item
-          label="Dest server"
+          :label="$t('serverPage.destServer')"
           prop="destServerIds"
           :rules="[
-            { required: true, message: 'Server required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('server') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-select
@@ -135,10 +145,14 @@
           </el-select>
         </el-form-item>
         <el-form-item
-          label="Dest Dir"
+          :label="$t('serverPage.destDir')"
           prop="destDir"
           :rules="[
-            { required: true, message: 'Dest dir required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('serverPage.destDir') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.destDir" autocomplete="off" />
@@ -170,13 +184,12 @@
       :title="selectedFile['name']"
       :close-on-click-modal="false"
     >
-      <VAceEditor
-        ref="fileEditor"
-        v-model:value="fileContent"
+      <CodeEditor
+        v-model="fileContent"
         v-loading="formProps.disabled"
         :lang="getModeForPath(selectedFile['name'] || '').name"
-        :theme="isDark ? 'one_dark' : 'github'"
-        style="height: 420px; width: 100%"
+        :lang-label="selectedFile['name'] || 'text'"
+        height="420px"
       />
       <template #footer>
         <el-button
@@ -202,9 +215,8 @@ import SFTPExplorer, { type SFTPStatus } from './explorer.vue'
 import { Close, FolderOpened, RefreshRight } from '@element-plus/icons-vue'
 import path from 'path-browserify'
 import type { ElForm } from 'element-plus'
-import { VAceEditor } from 'vue3-ace-editor'
-import * as ace from 'ace-builds/src-noconflict/ace'
-import { getModeForPath } from 'ace-builds/src-noconflict/ext-modelist'
+import CodeEditor from '@/components/CodeEditor/index.vue'
+import { getModeForPath } from '@/components/CodeEditor/ace'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import {
   ServerOption,
@@ -213,11 +225,12 @@ import {
   ServerEditFile,
   ServerTransferFile,
 } from '@/api/server'
-import { useDark } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
 import { computed, ref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 
 defineOptions({ name: 'ServerSFTP' })
+const { t } = useI18n()
 
 interface SftpTab {
   uuid: number
@@ -227,16 +240,6 @@ interface SftpTab {
 }
 
 const appStore = useAppStore()
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-
-const isDark = useDark()
 const currentUUID = ref(0)
 const transferFileDialogVisible = ref(false)
 const fileEditorDialogVisible = ref(false)
@@ -356,7 +359,7 @@ function editFile() {
   })
     .request()
     .then(() => {
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = false
@@ -385,7 +388,7 @@ function transferFile() {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
         })
         .catch((err) => {
           const data = err.data

@@ -5,7 +5,7 @@
         <el-input
           v-model="dir"
           v-loading="dirLoading"
-          placeholder="Please input nginx execution path"
+          :placeholder="$t('serverPage.pleaseInputNginxPath')"
           class="input-with-select"
           @keyup.enter="dirOpen(dir)"
         >
@@ -68,7 +68,7 @@
         </el-dropdown>
         <el-input
           v-model="input"
-          placeholder="Filter file"
+          :placeholder="$t('filterFile')"
           style="flex: 1"
           @input="filterFile"
         />
@@ -149,20 +149,12 @@
       :fullscreen="appStore.isMobile"
       @close="editDialogVisible = false"
     >
-      <v-ace-editor
-        v-model:value="fileContent"
+      <CodeEditor
+        v-model="fileContent"
         lang="nginx"
-        :theme="isDark ? 'one_dark' : 'github'"
-        style="height: 500px; width: 100%"
-        :options="{
-          enableBasicAutocompletion: true,
-          enableSnippets: true,
-          enableLiveAutocompletion: true,
-          fontSize: 14,
-          tabSize: 2,
-          showPrintMargin: false, // Remove vertical lines from the editor
-          highlightActiveLine: true,
-        }"
+        :lang-label="EditProps.selectedConfig.name || 'nginx'"
+        height="500px"
+        enable-snippets
       />
       <template #footer>
         <el-button
@@ -201,22 +193,11 @@ import { Button } from '@/components/Permission'
 import { ref, PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ManageNginx } from '@/api/server'
-import { useDark } from '@vueuse/core'
-import { VAceEditor } from 'vue3-ace-editor'
-import * as ace from 'ace-builds/src-noconflict/ace'
-import 'ace-builds/src-noconflict/ext-language_tools'
+import CodeEditor from '@/components/CodeEditor/index.vue'
 import path from 'path-browserify'
 import { useAppStore } from '@/store/modules/app'
 defineOptions({ name: 'NginxExplorer' })
 const appStore = useAppStore()
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
 const { t } = useI18n()
 
 const emit = defineEmits(['dir-change'])
@@ -240,7 +221,6 @@ const fileFilteredList = ref<ServerNginxData[]>([])
 const input = ref('')
 const fileContent = ref('')
 const editDialogVisible = ref(false)
-const isDark = useDark()
 const EditProps = ref({
   editButtonLoading: false,
   disabled: false,
@@ -346,7 +326,7 @@ function handleCopy(data: ServerNginxData) {
     confirmButtonText: t('confirm'),
     cancelButtonText: t('cancel'),
     inputPattern: /.+/,
-    inputErrorMessage: 'Name required',
+    inputErrorMessage: t('requiredTips', { field: t('name') }),
   })
     .then(({ value }) => {
       fileListLoading.value = true
@@ -365,7 +345,7 @@ function handleCopy(data: ServerNginxData) {
         })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -422,7 +402,7 @@ function handleNginxCmd(dir: string, command: string) {
         .request()
         .then((response) => {
           ElMessage.success(
-            response.data.output === '' ? 'Success' : response.data.output
+            response.data.output === '' ? t('success') : response.data.output
           )
         })
         .finally(() => {
@@ -430,7 +410,7 @@ function handleNginxCmd(dir: string, command: string) {
         })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -446,7 +426,7 @@ function editConfig() {
     .request()
     .then(() => {
       editDialogVisible.value = false
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       EditProps.value.disabled = false
@@ -458,7 +438,7 @@ function handleRename(data: ServerNginxData) {
     confirmButtonText: t('confirm'),
     cancelButtonText: t('cancel'),
     inputPattern: /.+/,
-    inputErrorMessage: 'Name required',
+    inputErrorMessage: t('requiredTips', { field: t('name') }),
   })
     .then(({ value }) => {
       fileListLoading.value = true
@@ -470,7 +450,7 @@ function handleRename(data: ServerNginxData) {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           const pos = fileList.value.findIndex(
             (item) => item.name === data.name
           )
@@ -498,7 +478,7 @@ function handleDelete(data: ServerNginxData) {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           const pos = fileList.value.findIndex(
             (item) => item.name === data.name
           )

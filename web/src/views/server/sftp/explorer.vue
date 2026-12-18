@@ -715,7 +715,7 @@ function connectServer() {
       fileListLoading.value = false
       setStatus('disconnected')
       if (event.reason !== '') {
-        ElMessage.error('sftp close, reason: ' + event.reason)
+        ElMessage.error(t('serverPage.sftpClosed', { reason: event.reason }))
       }
     }
     socket.onmessage = (event) => {
@@ -916,7 +916,7 @@ function copy() {
     cancelButtonText: t('cancel'),
     inputValue: target.name,
     inputPattern: /.+/,
-    inputErrorMessage: 'Name required',
+    inputErrorMessage: t('requiredTips', { field: t('name') }),
   })
     .then(({ value }) => {
       fileListLoading.value = true
@@ -950,7 +950,7 @@ function rename() {
     cancelButtonText: t('cancel'),
     inputValue: target.name,
     inputPattern: /.+/,
-    inputErrorMessage: 'Name required',
+    inputErrorMessage: t('requiredTips', { field: t('name') }),
   })
     .then(({ value }) => {
       fileListLoading.value = true
@@ -1046,7 +1046,9 @@ const handleUploadSuccess: InstanceType<typeof ElUpload>['onSuccess'] =
     )
     if (fileIndex >= 0) {
       if (response.code > 0) {
-        ElMessage.error(`upload failed, detail: ${response.message}`)
+        ElMessage.error(
+          t('serverPage.uploadFailed', { detail: response.message })
+        )
         fileList.value.splice(fileIndex, 1)
       } else {
         fileList.value[fileIndex].uploading = false
@@ -1136,7 +1138,9 @@ async function handleDrop(e: DragEvent) {
       const fileIndex = fileList.value.findIndex((_) => _.name === file.name)
       if (fileIndex >= 0) {
         if (json.code > 0) {
-          ElMessage.error(`upload failed, detail: ${json.message}`)
+          ElMessage.error(
+            t('serverPage.uploadFailed', { detail: json.message })
+          )
           fileList.value.splice(fileIndex, 1)
         } else {
           fileList.value[fileIndex].uploading = false
@@ -1148,9 +1152,9 @@ async function handleDrop(e: DragEvent) {
         fileList.value.splice(fileIndex, 1)
       }
       ElMessage.error(
-        `upload failed, detail: ${
-          err instanceof Error ? err.message : String(err)
-        }`
+        t('serverPage.uploadFailed', {
+          detail: err instanceof Error ? err.message : String(err),
+        })
       )
     }
   }

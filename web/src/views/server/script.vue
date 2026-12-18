@@ -1,8 +1,12 @@
 <template>
   <el-row class="app-container">
     <el-row style="height: 100%; width: 100%; flex-direction: column">
-      <el-row justify="space-between" align="middle">
-        <el-row align="middle">
+      <el-row
+        justify="space-between"
+        align="middle"
+        style="margin-bottom: 10px"
+      >
+        <el-row align="middle" style="gap: 8px">
           <el-select
             v-model="serverIds"
             collapse-tags
@@ -13,7 +17,7 @@
             style="width: 240px"
             @change="serverChange"
           >
-            <el-option :value="0" label="Select all" />
+            <el-option :value="0" :label="$t('serverPage.selectAll')" />
             <el-option
               v-for="(item, index) in serverOption"
               :key="index"
@@ -30,7 +34,7 @@
             <el-icon class="el-icon--right"><CaretRight /></el-icon>
           </el-button>
         </el-row>
-        <el-row align="middle">
+        <el-row align="middle" style="gap: 8px">
           <el-select
             v-model="templateName"
             style="width: 240px"
@@ -84,71 +88,9 @@
           >
             {{ $t('serverPage.saveTemplate') }}
           </el-button>
-          <el-popover
-            placement="bottom-end"
-            :title="$t('projectPage.predefinedVar')"
-            width="400"
-            trigger="hover"
-          >
-            <div>
-              <el-row>
-                <span>${SERVER_ID}: </span>
-                <span>server.id</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_NAME}: </span>
-                <span>server.name</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_IP}: </span>
-                <span>server.ip</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_PORT}: </span>
-                <span>server.port</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_OWNER}: </span>
-                <span>server.owner</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_PASSWORD}: </span>
-                <span>server.password</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_PATH}: </span>
-                <span>server.path</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_JUMP_IP}: </span>
-                <span>server.jump_ip</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_JUMP_PORT}: </span>
-                <span>server.jump_port</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_JUMP_OWNER}: </span>
-                <span>server.jump_owner</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_JUMP_PASSWORD}: </span>
-                <span>server.jump_password</span>
-              </el-row>
-              <el-row>
-                <span>${SERVER_JUMP_PATH}: </span>
-                <span>server.jump_path</span>
-              </el-row>
-            </div>
-            <template #reference>
-              <el-button>
-                {{ $t('projectPage.predefinedVar') }}
-              </el-button>
-            </template>
-          </el-popover>
         </el-row>
       </el-row>
-      <el-row v-show="serverIds.length > 0" style="margin: 10px 0">
+      <el-row v-show="serverIds.length > 0" style="margin: 0 0 10px">
         <el-tag
           v-for="(_tag, serverId) in serverTags"
           :key="serverId"
@@ -167,14 +109,12 @@
           {{ _tag.server.label }}
         </el-tag>
       </el-row>
-      <v-ace-editor
-        v-model:value="script"
+      <CodeEditor
+        v-model="script"
         lang="sh"
-        :theme="isDark ? 'one_dark' : 'github'"
-        :options="{
-          showPrintMargin: false,
-        }"
-        style="height: 100%; flex: 1; width: 100%"
+        lang-label="bash"
+        :variables="serverVariables"
+        fill-height
       />
     </el-row>
     <el-dialog
@@ -229,7 +169,11 @@
           :label="$t('name')"
           prop="name"
           :rules="[
-            { required: true, message: 'Name required', trigger: 'blur' },
+            {
+              required: true,
+              message: $t('requiredTips', { field: $t('name') }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input v-model="formData.name" autocomplete="off" />
@@ -238,7 +182,11 @@
           :label="$t('description')"
           prop="description"
           :rules="[
-            { max: 2047, message: 'Max 2047 characters', trigger: 'blur' },
+            {
+              max: 2047,
+              message: $t('maxLengthTips', { max: 2047 }),
+              trigger: 'blur',
+            },
           ]"
         >
           <el-input
@@ -274,9 +222,10 @@ import {
   CircleCheck,
   CircleClose,
 } from '@element-plus/icons-vue'
-import { VAceEditor } from 'vue3-ace-editor'
+import CodeEditor, {
+  type EditorVariable,
+} from '@/components/CodeEditor/index.vue'
 import type { ElForm } from 'element-plus'
-import * as ace from 'ace-builds/src-noconflict/ace'
 import { ServerData, ServerOption, ServerExecScript } from '@/api/server'
 import {
   TemplateType,
@@ -285,20 +234,25 @@ import {
   TemplateAdd,
   TemplateRemove,
 } from '@/api/template'
-import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 defineOptions({ name: 'ServerScript' })
 const appStore = useAppStore()
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
+const serverVariables: EditorVariable[] = [
+  { name: '${SERVER_ID}', value: 'server.id' },
+  { name: '${SERVER_NAME}', value: 'server.name' },
+  { name: '${SERVER_IP}', value: 'server.ip' },
+  { name: '${SERVER_PORT}', value: 'server.port' },
+  { name: '${SERVER_OWNER}', value: 'server.owner' },
+  { name: '${SERVER_PASSWORD}', value: 'server.password' },
+  { name: '${SERVER_PATH}', value: 'server.path' },
+  { name: '${SERVER_JUMP_IP}', value: 'server.jump_ip' },
+  { name: '${SERVER_JUMP_PORT}', value: 'server.jump_port' },
+  { name: '${SERVER_JUMP_OWNER}', value: 'server.jump_owner' },
+  { name: '${SERVER_JUMP_PASSWORD}', value: 'server.jump_password' },
+  { name: '${SERVER_JUMP_PATH}', value: 'server.jump_path' },
+]
 interface ServerTag {
   server: ServerData
   isRun: boolean
@@ -306,7 +260,6 @@ interface ServerTag {
   stdout: string
   stderr: string
 }
-const isDark = useDark()
 const templateDialogVisible = ref(false)
 const execDialogVisible = ref(false)
 const serverOption = ref<ServerOption['datagram']['list']>([])
@@ -416,9 +369,9 @@ function handleRun() {
       }
       showExecRes(firstTag)
       if (execRes) {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
       } else {
-        ElMessage.error('Error')
+        ElMessage.error(t('error'))
       }
     })
     .finally(() => {
@@ -438,7 +391,7 @@ function handleSaveTemplate() {
       })
         .request()
         .then(() => {
-          ElMessage.success('Success')
+          ElMessage.success(t('success'))
           templateDialogVisible.value = false
           getTemplateOption()
         })
@@ -460,12 +413,12 @@ function templateRemove(data: TemplateData) {
   })
     .then(() => {
       new TemplateRemove(data).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getTemplateOption()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 </script>

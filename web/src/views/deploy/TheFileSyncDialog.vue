@@ -109,11 +109,13 @@
         prop="projectFileEdit"
         label-width="0px"
       >
-        <v-ace-editor
-          v-model:value="formData.content"
+        <CodeEditor
+          v-model="formData.content"
           :lang="editorLang"
-          :theme="isDark ? 'one_dark' : 'github'"
-          style="height: 500px; width: 100%"
+          :lang-label="
+            formData.files[formProps.selectedIndex]?.filename || editorLang
+          "
+          height="500px"
         />
       </el-form-item>
     </el-form>
@@ -149,24 +151,14 @@ import {
   ProjectFileEdit,
   ProjectFileRemove,
 } from '@/api/project'
-import { VAceEditor } from 'vue3-ace-editor'
-import * as ace from 'ace-builds/src-noconflict/ace'
-import { getModeForPath } from 'ace-builds/src-noconflict/ext-modelist'
+import CodeEditor from '@/components/CodeEditor/index.vue'
+import { getModeForPath } from '@/components/CodeEditor/ace'
 import { computed, ref, watch } from 'vue'
 import { NamespaceKey, getNamespaceId } from '@/utils/namespace'
 import { HttpResponse, ID } from '@/api/types'
-import { useDark } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/store/modules/app'
 const appStore = useAppStore()
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
 interface FormFileInfo {
   id: number
   projectId: number
@@ -174,7 +166,6 @@ interface FormFileInfo {
   content: string
   state: string
 }
-const isDark = useDark()
 const { t } = useI18n()
 const dialogVisible = defineModel<boolean>({ default: false })
 const props = withDefaults(
@@ -280,7 +271,7 @@ function handleUploadSuccess(response: HttpResponse<ID>, index: number) {
   } else {
     formData.value.files[index].id = response.data.id
     formData.value.files[index].state = 'success'
-    ElMessage.success('Success')
+    ElMessage.success(t('success'))
   }
 }
 function validateFilename(file: FormFileInfo, index: number) {
@@ -312,7 +303,7 @@ function fileSubmit() {
           response.data.id
         formData.value.files[formProps.value.selectedIndex].state = 'success'
         formProps.value.show = 'file-list'
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
       })
       .finally(() => {
         formProps.value.disabled = false
@@ -326,7 +317,7 @@ function fileSubmit() {
       .then(() => {
         formData.value.files[formProps.value.selectedIndex].state = 'success'
         formProps.value.show = 'file-list'
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
       })
       .finally(() => {
         formProps.value.disabled = false
@@ -353,12 +344,12 @@ function removeFile(index: number) {
         })
           .request()
           .then(() => {
-            ElMessage.success('Success')
+            ElMessage.success(t('success'))
             formData.value.files.splice(index, 1)
           })
       })
       .catch(() => {
-        ElMessage.info('Cancel')
+        ElMessage.info(t('cancel'))
       })
   }
 }

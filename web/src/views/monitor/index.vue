@@ -5,19 +5,20 @@
         <el-input
           v-model="monitorName"
           style="width: 200px"
-          placeholder="Filter the name"
+          :placeholder="$t('filterName')"
         />
       </el-row>
       <el-row>
         <el-button
           :loading="tableLoading"
-          type="primary"
+          :title="$t('serverPage.refresh')"
           :icon="Refresh"
           @click="refresList"
         />
         <Button
           type="primary"
           :icon="Plus"
+          :tooltip="$t('add')"
           :permissions="[pms.AddMonitor]"
           @click="handleAdd"
         />
@@ -37,7 +38,11 @@
             {{ $t(`monitorPage.typeOption[${scope.row.type || 0}]`) }}
           </template>
         </el-table-column>
-        <el-table-column prop="target" label="Content" min-width="180">
+        <el-table-column
+          prop="target"
+          :label="$t('monitorPage.content')"
+          min-width="180"
+        >
           <template #default="scope">
             <div v-if="scope.row.type == 1">
               http.get: {{ scope.row.target.items.join(',') }} <br />
@@ -94,8 +99,8 @@
             <Switch
               :model-value="scope.row.state === 1"
               style="
-                --el-switch-on-color: #13ce66;
-                --el-switch-off-color: #ff4949;
+                --el-switch-on-color: var(--el-color-success);
+                --el-switch-off-color: var(--el-color-danger);
               "
               :permissions="[pms.EditMonitor]"
               @change="handleToggle(scope.row)"
@@ -131,12 +136,14 @@
             <Button
               type="primary"
               :icon="Edit"
+              :tooltip="$t('edit')"
               :permissions="[pms.EditMonitor]"
               @click="handleEdit(scope.row)"
             />
             <Button
               type="danger"
               :icon="Delete"
+              :tooltip="$t('delete')"
               :permissions="[pms.DeleteMonitor]"
               @click="handleRemove(scope.row)"
             />
@@ -179,7 +186,11 @@
               :label="$t('name')"
               prop="name"
               :rules="[
-                { required: true, message: 'Name required', trigger: 'blur' },
+                {
+                  required: true,
+                  message: $t('requiredTips', { field: $t('name') }),
+                  trigger: 'blur',
+                },
               ]"
             >
               <el-input v-model="formData.name" autocomplete="off" />
@@ -188,7 +199,11 @@
               :label="$t('type')"
               prop="type"
               :rules="[
-                { required: true, message: 'Type required', trigger: 'blur' },
+                {
+                  required: true,
+                  message: $t('requiredTips', { field: $t('type') }),
+                  trigger: 'blur',
+                },
               ]"
             >
               <el-select
@@ -262,7 +277,7 @@
                 <el-input
                   v-model="formProps.process"
                   autocomplete="off"
-                  placeholder="The name within ps -ef"
+                  :placeholder="$t('monitorPage.psProcessName')"
                 />
               </el-form-item>
             </template>
@@ -283,12 +298,11 @@
                 </el-select>
               </el-form-item>
               <el-form-item :label="$t('script')">
-                <VAceEditor
-                  v-model:value="formProps.script"
+                <CodeEditor
+                  v-model="formProps.script"
                   lang="sh"
-                  :theme="isDark ? 'one_dark' : 'github'"
-                  style="height: 360px; width: 100%"
-                  :options="shellEditorOptions"
+                  lang-label="bash"
+                  height="360px"
                 />
               </el-form-item>
             </template>
@@ -307,7 +321,7 @@
                   type: 'number',
                   required: true,
                   min: 1,
-                  message: 'Interval required',
+                  message: $t('requiredTips', { field: $t('interval') }),
                   trigger: 'blur',
                 },
               ]"
@@ -323,7 +337,9 @@
                   required: true,
                   min: 1,
                   max: 65535,
-                  message: 'Times required',
+                  message: $t('requiredTips', {
+                    field: $t('monitorPage.times'),
+                  }),
                   trigger: 'blur',
                 },
               ]"
@@ -356,7 +372,12 @@
             <el-form-item
               :label="$t('notice')"
               prop="notifyTarget"
-              :rules="[{ required: true, message: 'Webhook required' }]"
+              :rules="[
+                {
+                  required: true,
+                  message: $t('requiredTips', { field: $t('webhook') }),
+                },
+              ]"
             >
               <el-row style="width: 100%">
                 <el-select v-model="formData.notifyType">
@@ -377,7 +398,11 @@
               :label="$t('description')"
               prop="description"
               :rules="[
-                { max: 255, message: 'Max 255 characters', trigger: 'blur' },
+                {
+                  max: 255,
+                  message: $t('maxLengthTips', { max: 255 }),
+                  trigger: 'blur',
+                },
               ]"
             >
               <el-input
@@ -426,12 +451,11 @@
               :label="$t('script')"
               label-width="40px"
             >
-              <VAceEditor
-                v-model:value="formData.successScript"
+              <CodeEditor
+                v-model="formData.successScript"
                 lang="sh"
-                :theme="isDark ? 'one_dark' : 'github'"
-                style="height: 360px; width: 100%"
-                :options="shellEditorOptions"
+                lang-label="bash"
+                height="360px"
               />
             </el-form-item>
           </el-tab-pane>
@@ -473,12 +497,11 @@
               :label="$t('script')"
               label-width="40px"
             >
-              <VAceEditor
-                v-model:value="formData.failScript"
+              <CodeEditor
+                v-model="formData.failScript"
                 lang="sh"
-                :theme="isDark ? 'one_dark' : 'github'"
-                style="height: 360px; width: 100%"
-                :options="shellEditorOptions"
+                lang-label="bash"
+                height="360px"
               />
             </el-form-item>
           </el-tab-pane>
@@ -517,8 +540,7 @@ import {
   Minus,
   QuestionFilled,
 } from '@element-plus/icons-vue'
-import { VAceEditor } from 'vue3-ace-editor'
-import * as ace from 'ace-builds/src-noconflict/ace'
+import CodeEditor from '@/components/CodeEditor/index.vue'
 import { ServerOption } from '@/api/server'
 import {
   MonitorList,
@@ -535,20 +557,11 @@ import { ref, watch, computed } from 'vue'
 import { useAppStore } from '@/store/modules/app'
 import { useWebsocketStore } from '@/store/modules/websocket'
 import { useI18n } from 'vue-i18n'
-import { useDark } from '@vueuse/core'
 
 defineOptions({ name: 'MonitorIndex' })
 const { t } = useI18n()
 const appStore = useAppStore()
 const websocketStore = useWebsocketStore()
-ace.config.set(
-  'basePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
-ace.config.set(
-  'themePath',
-  'https://cdn.jsdelivr.net/npm/ace-builds@' + ace.version + '/src-noconflict/'
-)
 const dialogVisible = ref(false)
 const monitorName = ref('')
 const serverOption = ref<ServerOption['datagram']['list']>([])
@@ -573,8 +586,6 @@ const tempFormData = {
   failScript: '',
 }
 
-const isDark = useDark()
-const shellEditorOptions = Object.freeze({ newLineMode: 'unix' })
 const formData = ref(tempFormData)
 const formProps = ref({
   loading: false,
@@ -704,7 +715,7 @@ function handleToggle(data: MonitorData) {
         })
       })
       .catch(() => {
-        ElMessage.info('Cancel')
+        ElMessage.info(t('cancel'))
       })
   } else {
     new MonitorToggle({ id: data.id, state: 1 }).request().then(() => {
@@ -728,12 +739,12 @@ function handleRemove(data: MonitorData) {
   )
     .then(() => {
       new MonitorRemove({ id: data.id }).request().then(() => {
-        ElMessage.success('Success')
+        ElMessage.success(t('success'))
         getList()
       })
     })
     .catch(() => {
-      ElMessage.info('Cancel')
+      ElMessage.info(t('cancel'))
     })
 }
 
@@ -808,7 +819,7 @@ function submit() {
     }
     formProps.value.items = formProps.value.items.filter((_) => _ != '')
     if (formProps.value.items.length === 0) {
-      ElMessage.error('Target at least one item')
+      ElMessage.error(t('monitorPage.targetRequired'))
       return
     }
 
@@ -834,7 +845,7 @@ function add() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false
@@ -847,7 +858,7 @@ function edit() {
     .request()
     .then(() => {
       getList()
-      ElMessage.success('Success')
+      ElMessage.success(t('success'))
     })
     .finally(() => {
       formProps.value.disabled = dialogVisible.value = false
