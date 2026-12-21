@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vscode
+docs
+web/node_modules
+web/dist
+repository
+goploy
+goploy_arm64
+goploy.mac
+goploy_arm64.mac
+goploy.exe
+goploy.toml
+*.log

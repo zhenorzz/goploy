@@ -1,34 +1,46 @@
-# Import sql manually https://github.com/zhenorzz/goploy/blob/master/model/sql/goploy.sql
-FROM alpine
-LABEL maintainer="zhenorzz@gmail.com"
+# Goploy multi-arch Docker image (linux/amd64, linux/arm64)
+# Database schema is initialized automatically on first startup (see database/goploy.sql).
+FROM alpine:3.21
+
+LABEL maintainer="zhenorzz@gmail.com" \
+      org.opencontainers.image.source="https://github.com/zhenorzz/goploy"
+
 ARG GOPLOY_VER=v1.19.1
-ENV GOPLOY_VER=${GOPLOY_VER}
+ARG TARGETARCH=amd64
+ARG ALPINE_MIRROR=""
 
-RUN echo "https://mirrors.aliyun.com/alpine/latest-stable/main/" > /etc/apk/repositories
-RUN echo "https://mirrors.aliyun.com/alpine/latest-stable/community/" >> /etc/apk/repositories
+ENV GOPLOY_VER=${GOPLOY_VER} \
+    TZ=UTC
 
-#install
-RUN apk update && \
+RUN set -eux; \
+    if [ -n "${ALPINE_MIRROR}" ]; then \
+      sed -i "s|dl-cdn.alpinelinux.org|${ALPINE_MIRROR}|g" /etc/apk/repositories; \
+    fi; \
     apk add --no-cache \
-    openssh-client \
-    ca-certificates \
-    sshpass \
-    bash \
-    git \
-    rsync \
-    && rm -rf /var/cache/apk/* 
-
-#git
-RUN git config --global pull.rebase false
-
-#goploy
-ADD https://github.com/zhenorzz/goploy/releases/download/${GOPLOY_VER}/goploy /opt/goploy/
-RUN chmod a+x /opt/goploy/goploy
+      openssh-client \
+      ca-certificates \
+      sshpass \
+      bash \
+      git \
+      rsync \
+      tzdata \
+      curl; \
+    git config --global pull.rebase false; \
+    mkdir -p /opt/goploy/repository; \
+    case "${TARGETARCH}" in \
+      amd64) BIN_NAME="goploy" ;; \
+      arm64) BIN_NAME="goploy_arm64" ;; \
+      *) echo "Unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL --retry 3 --retry-delay 2 \
+      "https://github.com/zhenorzz/goploy/releases/download/${GOPLOY_VER}/${BIN_NAME}" \
+      -o /opt/goploy/goploy; \
+    chmod 0755 /opt/goploy/goploy
 
 EXPOSE 80
 
-VOLUME ["/opt/goploy/repository/"]
+VOLUME ["/opt/goploy/repository"]
 
-WORKDIR /opt/goploy/
+WORKDIR /opt/goploy
 
-ENTRYPOINT /opt/goploy/goploy --asset-dir=/opt/goploy/repository
+ENTRYPOINT ["/opt/goploy/goploy", "--asset-dir=/opt/goploy/repository"]

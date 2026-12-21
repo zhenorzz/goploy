@@ -362,20 +362,22 @@ func checkUpdate() {
 }
 
 func runningInDocker() bool {
-	_, err := os.Stat("/.dockerenv")
-	if err == nil {
+	if os.Getenv("DB_HOST") != "" {
+		return true
+	}
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return true
+	}
+	if _, err := os.Stat("/run/.containerenv"); err == nil {
 		return true
 	}
 
-	if _, err := os.Stat("/proc/self/cgroup"); err == nil {
-		data, err := os.ReadFile("/proc/self/cgroup")
-		if err == nil {
-			lines := strings.Split(string(data), "\n")
-			for _, line := range lines {
-				if strings.Contains(line, "docker") {
-					return true
-				}
-			}
+	if data, err := os.ReadFile("/proc/self/cgroup"); err == nil {
+		content := string(data)
+		if strings.Contains(content, "docker") ||
+			strings.Contains(content, "kubepods") ||
+			strings.Contains(content, "containerd") {
+			return true
 		}
 	}
 

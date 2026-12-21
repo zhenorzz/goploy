@@ -1,22 +1,19 @@
-<p align=center>
-    <img src="https://raw.githubusercontent.com/zhenorzz/goploy/master/logo.png" alt="logo" title="logo" />
+<p align="center">
+    <img src="https://raw.githubusercontent.com/zhenorzz/goploy/master/docs/images/banner-light.svg" alt="Goploy" title="Goploy" />
 </p>
 
 <p align="center">
-  <a href="#">
-      <img src="https://img.shields.io/badge/readme%20style-standard-brightgreen.svg" alt="README">
-  </a>
-  <a href="#">
+  <a href="https://github.com/zhenorzz/goploy">
       <img src="https://img.shields.io/badge/give%20me-a%20star-green.svg" alt="STAR">
   </a>
   <a href="../LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPLv3-green.svg" alt="License: GPLv3">
   </a>
 </p>
 
 Name: go + deploy
 
-A web deployment system tool!
+A web deployment system tool! Supports `linux/amd64` and `linux/arm64`.
 
 Support all kinds of code release and rollback, which can be done through the web with one click!
 
@@ -26,20 +23,22 @@ Complete installation instructions, no difficulty in getting started!
 
 # How to use?
 
-Run it with all needed parameter:
+Run it with all needed parameters:
 
 ```console
-docker run -it \
+docker run -d \
     --name=goploy \
-    --env=DB_HOST=mysql \
-    --env=DB_USER=root \
-    --env=DB_USER_PASSWORD=YourPasswordHere \
-    --env=DB_NAME=goploy \
+    --restart=unless-stopped \
+    -e TZ=Asia/Shanghai \
+    -e DB_HOST=mysql \
+    -e DB_PORT=3306 \
+    -e DB_USER=root \
+    -e DB_USER_PASSWORD=YourPasswordHere \
+    -e DB_NAME=goploy \
     -v /path/to/.ssh:/root/.ssh \
-    -v /path/to/hosts:/etc/hosts \
     -v /path/to/repository:/opt/goploy/repository \
     -p 3000:80 \
-    zhenorzz/goploy[:tag]
+    zhenorzz/goploy:latest
 ```
 
 That's it.
