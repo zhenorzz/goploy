@@ -82,7 +82,18 @@ func (gsync *Gsync) runLocalScript() error {
 	// run yaml script by docker
 	if mode == "yaml" {
 		var dockerScript docker.Script
-		_ = yaml.Unmarshal([]byte(scriptText), &dockerScript)
+		if err := yaml.Unmarshal([]byte(scriptText), &dockerScript); err != nil {
+			ext, _ := json.Marshal(struct {
+				Script string `json:"script"`
+			}{Script: scriptText})
+			gsync.PublishTrace.Ext = string(ext)
+			gsync.PublishTrace.Detail = fmt.Sprintf("parse yaml script err: %s", err)
+			gsync.PublishTrace.State = model.Fail
+			if _, addErr := gsync.PublishTrace.AddRow(); addErr != nil {
+				log.Errorf(projectLogFormat, gsync.Project.ID, addErr)
+			}
+			return fmt.Errorf("parse yaml script err: %w", err)
+		}
 
 		projectPath, err := filepath.Abs(config.GetProjectPath(project.ID))
 		if err != nil {
@@ -101,28 +112,34 @@ func (gsync *Gsync) runLocalScript() error {
 		if err = dockerConfig.Setup(); err != nil {
 			return err
 		}
+		defer dockerConfig.Close()
 
 		for stepIndex, step := range dockerScript.Steps {
 			gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
-			scriptText = strings.Join(step.Commands, "\n")
+			displayScript := strings.Join(step.Commands, "\n")
+			execScript := docker.BuildStepScript(step.Commands, "")
 			tmpScriptName := scriptName + fmt.Sprintf("-y%d", stepIndex)
 			scriptFullName := filepath.Join(srcPath, tmpScriptName)
 			step.ScriptName = tmpScriptName
 
-			_ = os.WriteFile(scriptFullName, []byte(scriptText), 0755)
+			_ = os.WriteFile(scriptFullName, []byte(execScript), 0755)
 
 			dockerOutput, dockerErr := dockerConfig.Run(step)
 
 			ext, _ := json.Marshal(struct {
 				Script string `json:"script"`
 				Step   string `json:"step"`
-			}{scriptText, step.Name})
+			}{displayScript, step.Name})
 			gsync.PublishTrace.Ext = string(ext)
 
 			_ = os.Remove(scriptFullName)
 
 			if dockerErr != nil {
-				gsync.PublishTrace.Detail = dockerErr.Error()
+				detail := dockerErr.Error()
+				if dockerOutput != "" {
+					detail = fmt.Sprintf("err: %s\noutput: %s", dockerErr, dockerOutput)
+				}
+				gsync.PublishTrace.Detail = detail
 				gsync.PublishTrace.State = model.Fail
 				if _, err := gsync.PublishTrace.AddRow(); err != nil {
 					log.Errorf(projectLogFormat, gsync.Project.ID, err)

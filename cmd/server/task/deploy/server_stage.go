@@ -40,15 +40,27 @@ func (gsync *Gsync) serverStage() error {
 			scriptContent = RenderAfterDeployScript(project, gsync.CommitInfo, projectServer, len(gsync.ProjectServers), index)
 
 			if project.Script.AfterDeploy.Mode == "yaml" {
-				_ = yaml.Unmarshal([]byte(scriptContent), &dockerScript)
+				if err := yaml.Unmarshal([]byte(scriptContent), &dockerScript); err != nil {
+					log.Error(fmt.Sprintf("projectID: %d parse afterDeploy yaml err: %s", project.ID, err))
+					publishTraceModel.Detail = fmt.Sprintf("parse yaml script err: %s", err)
+					publishTraceModel.State = model.Fail
+					if _, addErr := publishTraceModel.AddRow(); addErr != nil {
+						log.Errorf(projectLogFormat, project.ID, addErr)
+					}
+					ch <- syncMessage{
+						serverName: projectServer.Server.Name,
+						projectID:  project.ID,
+						detail:     fmt.Sprintf("parse yaml script err: %s", err),
+						state:      model.ProjectFail,
+					}
+					return
+				}
 
 				for stepIndex, step := range dockerScript.Steps {
 					scriptName = fmt.Sprintf("goploy-after-deploy-p%d-s%d-y%d", project.ID, projectServer.ServerID, stepIndex)
-					// delete the script
-					step.Commands = append(step.Commands, fmt.Sprintf("rm -f %s", docker.GetDockerProjectScriptPath(project.ID, scriptName)))
-					scriptContent = strings.Join(step.Commands, "\n")
+					execScript := docker.BuildStepScript(step.Commands, docker.GetDockerProjectScriptPath(project.ID, scriptName))
 					project.Script.AfterDeploy.ScriptNames = append(project.Script.AfterDeploy.ScriptNames, scriptName)
-					_ = os.WriteFile(filepath.Join(config.GetProjectPath(project.ID), scriptName), []byte(scriptContent), 0755)
+					_ = os.WriteFile(filepath.Join(config.GetProjectPath(project.ID), scriptName), []byte(execScript), 0755)
 				}
 			} else {
 				project.Script.AfterDeploy.ScriptNames = append(project.Script.AfterDeploy.ScriptNames, scriptName)
@@ -111,6 +123,7 @@ func (gsync *Gsync) serverStage() error {
 				}
 				return
 			}
+			defer dockerConfig.Close()
 
 			for stepIndex, step := range dockerScript.Steps {
 				publishTraceModel.Type = model.AfterDeploy

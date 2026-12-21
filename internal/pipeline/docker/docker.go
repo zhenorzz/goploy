@@ -6,6 +6,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/mount"
@@ -17,9 +23,6 @@ import (
 	"github.com/zhenorzz/goploy/config"
 	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/pkg"
-	"path"
-	"path/filepath"
-	"strings"
 )
 
 type Script struct {
@@ -30,11 +33,14 @@ type Step struct {
 	Name         string   `yaml:"name"`
 	Commands     []string `yaml:"commands"`
 	Image        string   `yaml:"image"`
+	Env          []string `yaml:"env"`
+	Volumes      []string `yaml:"volumes"`
 	ImageOptions struct {
 		Registry   string `yaml:"registry"`
 		Username   string `yaml:"username"`
 		Password   string `yaml:"password"`
 		Dockerfile string `yaml:"dockerfile"`
+		PullAlways bool   `yaml:"pullAlways"`
 	} `yaml:"imageOptions"`
 	ScriptName    string
 	ContainerName string
@@ -55,6 +61,92 @@ func GetDockerProjectScriptPath(projectID int64, scriptName string) string {
 	return path.Join(GetDockerProjectPath(projectID), scriptName)
 }
 
+// BuildStepScript joins YAML step commands into a POSIX sh script that exits
+// immediately on the first non-zero status and normalizes CRLF line endings.
+// If cleanupPath is non-empty, a trap removes it on exit without masking the
+// command exit code.
+func BuildStepScript(commands []string, cleanupPath string) string {
+	var b strings.Builder
+	b.WriteString("set -e\n")
+	if cleanupPath != "" {
+		quoted := "'" + strings.ReplaceAll(cleanupPath, "'", `'\''`) + "'"
+		b.WriteString(fmt.Sprintf("_goploy_cleanup=%s\ntrap 'rm -f \"$_goploy_cleanup\"' EXIT\n", quoted))
+	}
+	for _, cmd := range commands {
+		normalized := strings.ReplaceAll(cmd, "\r\n", "\n")
+		normalized = strings.ReplaceAll(normalized, "\r", "\n")
+		b.WriteString(normalized)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+// ResolveHostProjectPath maps a container-side project path to the host path
+// expected by the Docker daemon in Docker-out-of-Docker (DooD) deployments when
+// DOCKER_HOST_REPOSITORY_PATH is set.
+func ResolveHostProjectPath(projectPath, containerRepoRoot, hostRepoRoot string) string {
+	hostRepoRoot = strings.TrimSpace(hostRepoRoot)
+	if hostRepoRoot == "" {
+		return projectPath
+	}
+	cleanProject := filepath.Clean(projectPath)
+	cleanContainer := filepath.Clean(containerRepoRoot)
+	rel, err := filepath.Rel(cleanContainer, cleanProject)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return projectPath
+	}
+	relSlash := filepath.ToSlash(rel)
+	hostRoot := strings.TrimRight(hostRepoRoot, "/")
+	if relSlash == "." {
+		return hostRoot
+	}
+	return hostRoot + "/" + relSlash
+}
+
+// ParseVolumeMount parses a Docker volume spec ("source:target" or
+// "source:target:ro|rw") into a mount.Mount. Absolute host paths become bind
+// mounts; bare names (e.g. "npm_cache:/root/.npm") become named Docker volumes.
+func ParseVolumeMount(spec string) (mount.Mount, error) {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return mount.Mount{}, fmt.Errorf("empty volume spec")
+	}
+	parts := strings.Split(spec, ":")
+	if len(parts) < 2 || len(parts) > 3 {
+		return mount.Mount{}, fmt.Errorf("invalid volume spec %q: expected source:target[:ro|rw]", spec)
+	}
+	source := strings.TrimSpace(parts[0])
+	target := strings.TrimSpace(parts[1])
+	readOnly := false
+	if len(parts) == 3 {
+		switch strings.TrimSpace(parts[2]) {
+		case "ro":
+			readOnly = true
+		case "rw", "":
+			readOnly = false
+		default:
+			return mount.Mount{}, fmt.Errorf("invalid volume mode %q in %q: expected ro or rw", parts[2], spec)
+		}
+	}
+	if source == "" || target == "" {
+		return mount.Mount{}, fmt.Errorf("invalid volume spec %q: source and target are required", spec)
+	}
+	if !strings.HasPrefix(target, "/") {
+		return mount.Mount{}, fmt.Errorf("invalid volume target %q: must be an absolute path", target)
+	}
+
+	mountType := mount.TypeVolume
+	if strings.HasPrefix(source, "/") {
+		mountType = mount.TypeBind
+	}
+	return mount.Mount{
+		Type:     mountType,
+		Source:   source,
+		Target:   target,
+		ReadOnly: readOnly,
+	}, nil
+}
+
 func (c *Config) Setup() (err error) {
 	if c.Server.IP != "" {
 		c.Client, err = client.NewClientWithOpts(client.WithHost(fmt.Sprintf("tcp://%s:2375", c.Server.IP)), client.WithAPIVersionNegotiation())
@@ -68,12 +160,53 @@ func (c *Config) Setup() (err error) {
 	return nil
 }
 
+func (c *Config) Close() error {
+	if c.Client == nil {
+		return nil
+	}
+	return c.Client.Close()
+}
+
+func (c *Config) pullImage(ctx context.Context, imageName string, pullOptions types.ImagePullOptions) error {
+	reader, err := c.Client.ImagePull(ctx, imageName, pullOptions)
+	if err != nil {
+		return fmt.Errorf("pull docker image err: %w", err)
+	}
+	defer reader.Close()
+
+	dec := json.NewDecoder(reader)
+	for {
+		var msg struct {
+			Error       string `json:"error"`
+			ErrorDetail struct {
+				Message string `json:"message"`
+			} `json:"errorDetail"`
+		}
+		if err := dec.Decode(&msg); err != nil {
+			if err == io.EOF {
+				break
+			}
+			// Drain remaining stream in case of non-JSON chunk
+			_, _ = io.Copy(io.Discard, reader)
+			break
+		}
+		if msg.Error != "" {
+			return fmt.Errorf("pull docker image err: %s", msg.Error)
+		}
+		if msg.ErrorDetail.Message != "" {
+			return fmt.Errorf("pull docker image err: %s", msg.ErrorDetail.Message)
+		}
+	}
+	return nil
+}
+
 func (c *Config) Run(step Step) (outStr string, runErr error) {
 	defer func() {
-		c.Destroy(step)
+		if step.ContainerName != "" {
+			c.Destroy(step)
+		}
 	}()
 
-	step.ContainerName = uuid.New().String()
 	ctx := context.Background()
 	pullOptions := types.ImagePullOptions{}
 
@@ -140,7 +273,6 @@ func (c *Config) Run(step Step) (outStr string, runErr error) {
 			return
 		}
 	} else {
-		// pull image from private registry
 		if step.ImageOptions.Username != "" && step.ImageOptions.Password != "" {
 			authConfig := registry.AuthConfig{
 				Username: step.ImageOptions.Username,
@@ -151,97 +283,140 @@ func (c *Config) Run(step Step) (outStr string, runErr error) {
 			pullOptions.RegistryAuth = authConfigEncoded
 		}
 
-		_, err := c.Client.ImagePull(ctx, step.Image, pullOptions)
-		if err != nil {
-			runErr = fmt.Errorf("pull docker image err: %s", err)
-			return
+		needPull := step.ImageOptions.PullAlways
+		if !needPull {
+			if _, _, err := c.Client.ImageInspectWithRaw(ctx, step.Image); err != nil {
+				needPull = true
+			}
+		}
+		if needPull {
+			if err := c.pullImage(ctx, step.Image, pullOptions); err != nil {
+				runErr = err
+				return
+			}
 		}
 	}
 
 	dockerProjectPath := GetDockerProjectPath(c.ProjectID)
-
-	hostConfig := &container.HostConfig{
-		Mounts: []mount.Mount{
-			{
-				Type:   mount.TypeBind,
-				Source: c.ProjectPath,
-				Target: dockerProjectPath,
-			},
-		},
+	projectSourcePath := c.ProjectPath
+	if c.Server.IP == "" {
+		if repoAbs, err := filepath.Abs(config.GetRepositoryPath()); err == nil {
+			projectSourcePath = ResolveHostProjectPath(
+				c.ProjectPath,
+				repoAbs,
+				os.Getenv("DOCKER_HOST_REPOSITORY_PATH"),
+			)
+		}
 	}
 
-	_, err := c.Client.ContainerCreate(ctx, &container.Config{
+	mounts := []mount.Mount{
+		{
+			Type:   mount.TypeBind,
+			Source: projectSourcePath,
+			Target: dockerProjectPath,
+		},
+	}
+	for _, spec := range step.Volumes {
+		m, err := ParseVolumeMount(spec)
+		if err != nil {
+			runErr = err
+			return
+		}
+		mounts = append(mounts, m)
+	}
+
+	hostConfig := &container.HostConfig{
+		Mounts: mounts,
+	}
+
+	step.ContainerName = uuid.New().String()
+	containerCfg := &container.Config{
 		Image:        step.Image,
 		Cmd:          []string{GetDockerProjectScriptPath(c.ProjectID, step.ScriptName)},
 		Entrypoint:   []string{"/bin/sh"},
 		WorkingDir:   dockerProjectPath,
+		Env:          step.Env,
 		AttachStdin:  false,
 		AttachStdout: true,
 		AttachStderr: true,
-	}, hostConfig, nil, nil, step.ContainerName)
-
-	// if err is image does not exist, re-pull image and re-create container
-	if client.IsErrNotFound(err) && step.ImageOptions.Dockerfile == "" {
-		_, err = c.Client.ImagePull(ctx, step.Image, pullOptions)
-		if err != nil {
-			runErr = fmt.Errorf("pull docker image twice err: %s", err)
-			return
-		}
-
-		_, err = c.Client.ContainerCreate(ctx, &container.Config{
-			Image:        step.Image,
-			Cmd:          []string{GetDockerProjectScriptPath(c.ProjectID, step.ScriptName)},
-			Entrypoint:   []string{"/bin/sh"},
-			WorkingDir:   dockerProjectPath,
-			AttachStdin:  false,
-			AttachStdout: true,
-			AttachStderr: true,
-		}, hostConfig, nil, nil, step.ContainerName)
 	}
 
+	_, err := c.Client.ContainerCreate(ctx, containerCfg, hostConfig, nil, nil, step.ContainerName)
+	if client.IsErrNotFound(err) && step.ImageOptions.Dockerfile == "" {
+		if pullErr := c.pullImage(ctx, step.Image, pullOptions); pullErr != nil {
+			runErr = pullErr
+			return
+		}
+		_, err = c.Client.ContainerCreate(ctx, containerCfg, hostConfig, nil, nil, step.ContainerName)
+	}
 	if err != nil {
-		runErr = fmt.Errorf("create docker container err: %s", err)
+		step.ContainerName = ""
+		runErr = fmt.Errorf("create docker container err: %w", err)
 		return
 	}
 
 	if err = c.Client.ContainerStart(ctx, step.ContainerName, container.StartOptions{}); err != nil {
-		runErr = fmt.Errorf("start docker container err: %s", err)
+		runErr = fmt.Errorf("start docker container err: %w", err)
 		return
 	}
 
+	var exitCode int64
 	statusCh, errCh := c.Client.ContainerWait(ctx, step.ContainerName, container.WaitConditionNotRunning)
 	select {
 	case err = <-errCh:
 		if err != nil {
-			runErr = fmt.Errorf("wait docker container err: %s", err)
-			break
+			runErr = fmt.Errorf("wait docker container err: %w", err)
+			return
 		}
-	case <-statusCh:
-	}
-
-	if runErr != nil {
-		return
+	case status := <-statusCh:
+		if status.Error != nil {
+			runErr = fmt.Errorf("docker container wait err: %s", status.Error.Message)
+		}
+		exitCode = status.StatusCode
 	}
 
 	out, err := c.Client.ContainerLogs(ctx, step.ContainerName, container.LogsOptions{ShowStdout: true, ShowStderr: true})
 	if err != nil {
-		runErr = fmt.Errorf("logs docker container err: %s", err)
+		if runErr == nil {
+			runErr = fmt.Errorf("logs docker container err: %w", err)
+		}
 		return
 	}
-
-	var dockerOutbuf, dockerErrbuf bytes.Buffer
-	stdcopy.StdCopy(&dockerOutbuf, &dockerErrbuf, out)
 	defer out.Close()
 
-	if dockerErrbuf.Len() > 0 {
-		runErr = fmt.Errorf("run docker script err: %s", dockerErrbuf.String())
-		return
+	var dockerOutbuf, dockerErrbuf bytes.Buffer
+	_, _ = stdcopy.StdCopy(&dockerOutbuf, &dockerErrbuf, out)
+
+	outStr = combineContainerOutput(dockerOutbuf.String(), dockerErrbuf.String())
+
+	if runErr != nil {
+		return outStr, runErr
+	}
+	if exitCode != 0 {
+		return outStr, fmt.Errorf("docker script exited with code %d", exitCode)
 	}
 
-	return dockerOutbuf.String(), nil
+	return outStr, nil
+}
+
+func combineContainerOutput(stdout, stderr string) string {
+	switch {
+	case stdout != "" && stderr != "":
+		if strings.HasSuffix(stdout, "\n") {
+			return stdout + stderr
+		}
+		return stdout + "\n" + stderr
+	case stderr != "":
+		return stderr
+	default:
+		return stdout
+	}
 }
 
 func (c *Config) Destroy(step Step) {
+	if c.Client == nil || step.ContainerName == "" {
+		return
+	}
 	ctx := context.Background()
 	_ = c.Client.ContainerKill(ctx, step.ContainerName, "9")
 	_ = c.Client.ContainerRemove(ctx, step.ContainerName, container.RemoveOptions{

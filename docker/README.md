@@ -113,6 +113,7 @@ docker run -d \
 | `DB_USER_PASSWORD` | *(required)* | MySQL password |
 | `DB_NAME` | `goploy` | Database name (auto-created on first run) |
 | `TZ` | `UTC` | Container timezone for logs and cron (e.g. `Asia/Shanghai`) |
+| `DOCKER_HOST_REPOSITORY_PATH` | *(optional)* | Host path mapped to `/opt/goploy/repository`, required when using YAML Docker builds with `/var/run/docker.sock` |
 
 > **Note**: Database environment variables are used on **first startup** to initialize MySQL and write `/opt/goploy/repository/goploy.toml`. To change database settings later, edit `goploy.toml` inside your mounted volume.
 
@@ -123,6 +124,52 @@ docker run -d \
 - **`/opt/goploy/repository`**: Persists cloned repositories, `goploy.toml`, and runtime assets.
 - **`/root/.ssh`** *(optional)*: Mount your SSH private keys (e.g. `id_rsa` / `id_ed25519`) so Rsync and SSH can connect to target servers. On Windows hosts, see [fixing SSH key permissions](https://stackoverflow.com/questions/9270734/ssh-permissions-are-too-open-error).
 - **Custom internal hostnames**: Use `--add-host=git.internal:10.0.0.10` (or `extra_hosts` in Compose) instead of bind-mounting `/etc/hosts`.
+
+---
+
+## Multi-Language Builds (YAML Pipeline)
+
+Keep the Goploy container lightweight without baking Node.js, Go, Maven, or Python into it. Mount the host Docker socket so Goploy's built-in **YAML script mode** runs each build step inside its own ephemeral container:
+
+```yaml
+  goploy:
+    image: zhenorzz/goploy:latest
+    environment:
+      # Must match the host path bound to /opt/goploy/repository
+      DOCKER_HOST_REPOSITORY_PATH: /data/goploy/repository
+    volumes:
+      - /data/goploy/repository:/opt/goploy/repository
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+> If you mount the exact same path on host and container (e.g. `/opt/goploy/repository:/opt/goploy/repository`), `DOCKER_HOST_REPOSITORY_PATH` can be omitted.
+
+Then select **`yaml`** as the script mode in your project's **After Pull** script:
+
+```yaml
+steps:
+  - name: build frontend
+    image: node:22-alpine
+    env:
+      - NODE_ENV=production
+    volumes:
+      - npm_cache:/root/.npm
+    commands:
+      - npm ci
+      - npm run build
+
+  - name: build backend
+    image: golang:1.22-alpine
+    env:
+      - CGO_ENABLED=0
+    volumes:
+      - go_mod_cache:/go/pkg/mod
+    commands:
+      - go build -o app ./cmd/server
+```
+
+- Named volumes (like `npm_cache:/root/.npm`) persist dependency caches across builds.
+- Local images are reused automatically; set `imageOptions.pullAlways: true` on a step to always pull the latest tag.
 
 ---
 
