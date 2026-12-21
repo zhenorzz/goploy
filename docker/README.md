@@ -1,75 +1,160 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/zhenorzz/goploy/master/docs/images/banner-light.svg" alt="Goploy" title="Goploy" />
+  <img src="https://raw.githubusercontent.com/zhenorzz/goploy/master/docs/images/banner-light.svg" alt="Goploy - Lightweight Web Deployment & Server Operations Platform" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhenorzz/goploy">
-      <img src="https://img.shields.io/badge/give%20me-a%20star-green.svg" alt="STAR">
+  <a href="https://github.com/zhenorzz/goploy/releases">
+    <img src="https://img.shields.io/github/v/release/zhenorzz/goploy?style=flat-square&color=blue" alt="Release" />
   </a>
-  <a href="../LICENSE">
-    <img src="https://img.shields.io/badge/License-GPLv3-green.svg" alt="License: GPLv3">
+  <a href="https://hub.docker.com/r/zhenorzz/goploy">
+    <img src="https://img.shields.io/docker/pulls/zhenorzz/goploy?style=flat-square&color=2496ED" alt="Docker Pulls" />
+  </a>
+  <a href="https://github.com/zhenorzz/goploy/stargazers">
+    <img src="https://img.shields.io/github/stars/zhenorzz/goploy?style=flat-square&color=yellow" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/zhenorzz/goploy/blob/master/LICENSE">
+    <img src="https://img.shields.io/badge/License-GPLv3-green.svg?style=flat-square" alt="License: GPLv3" />
   </a>
 </p>
 
-Name: go + deploy
+<p align="center">
+  <a href="https://goploy.cn">Website</a> ·
+  <a href="https://docs.goploy.cn">Documentation</a> ·
+  <a href="https://api-docs.goploy.cn">OpenAPI</a> ·
+  <a href="https://demo.goploy.cn">Live Demo</a> ·
+  <a href="https://github.com/zhenorzz/goploy/blob/master/docker/Dockerfile">Dockerfile</a>
+</p>
 
-A web deployment system tool! Supports `linux/amd64` and `linux/arm64`.
+**Goploy** (`go + deploy`) is a lightweight, self-hosted web deployment and server operations platform built with Go & Vue 3. It supports Git/SVN/FTP/SFTP release, instant rollback, health monitoring, Web SSH terminal, online SFTP, and second-level cron.
 
-Support all kinds of code release and rollback, which can be done through the web with one click!
+- **Supported Architectures**: `linux/amd64`, `linux/arm64`
+- **Default Credentials**: `admin` / `admin!@#` *(change immediately after first login)*
 
-Complete installation instructions, no difficulty in getting started!
+---
 
-[Dockerfile](https://github.com/zhenorzz/goploy/blob/master/docker/Dockerfile)
+## Quick Start
 
-# How to use?
+### Option 1: Docker Compose (Recommended)
 
-Run it with all needed parameters:
+Save as `docker-compose.yml` and run `docker compose up -d`:
 
-```console
-docker run -d \
-    --name=goploy \
-    --restart=unless-stopped \
-    -e TZ=Asia/Shanghai \
-    -e DB_HOST=mysql \
-    -e DB_PORT=3306 \
-    -e DB_USER=root \
-    -e DB_USER_PASSWORD=YourPasswordHere \
-    -e DB_NAME=goploy \
-    -v /path/to/.ssh:/root/.ssh \
-    -v /path/to/repository:/opt/goploy/repository \
-    -p 3000:80 \
-    zhenorzz/goploy:latest
+```yaml
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: change_me_password
+      MYSQL_DATABASE: goploy
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  goploy:
+    image: zhenorzz/goploy:latest
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      TZ: Asia/Shanghai
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_USER_PASSWORD: change_me_password
+      DB_NAME: goploy
+    volumes:
+      - goploy_data:/opt/goploy/repository
+      # Optional: mount host SSH keys for passwordless deploy
+      # - /path/to/.ssh:/root/.ssh
+
+volumes:
+  mysql_data:
+  goploy_data:
 ```
 
-That's it.
+Open `http://localhost:8080` and sign in with `admin` / `admin!@#`.
 
-## Mount
+### Option 2: `docker run` (Existing MySQL)
 
-The rsync and ssh need id_rsa to connect server, so you have to mount your ssh path to container using `-v /path/to/.ssh:/root/.ssh`.
+```bash
+docker run -d \
+  --name goploy \
+  --restart unless-stopped \
+  -p 8080:80 \
+  -e TZ=Asia/Shanghai \
+  -e DB_HOST=<your-mysql-host> \
+  -e DB_PORT=3306 \
+  -e DB_USER=root \
+  -e DB_USER_PASSWORD=<your-password> \
+  -e DB_NAME=goploy \
+  -v /path/to/.ssh:/root/.ssh \
+  -v /path/to/repository:/opt/goploy/repository \
+  zhenorzz/goploy:latest
+```
 
-If you want to access your own domain in container, you should mount your hosts file to container using `-v /path/to/hosts:/etc/hosts`.
+> Use a reachable host IP or Docker network hostname for `DB_HOST` (`127.0.0.1` inside default bridge networking points to the container itself).
 
-*Notice that the filename is case-sensitive. If your readme is called `readme.md` you have to mount the file directly, not the directory*
+---
 
-# Additional Information
-[Windows id_rsa permission denied, click this for help.](https://stackoverflow.com/questions/9270734/ssh-permissions-are-too-open-error)
- 
-# Updates and updating
+## Environment Variables
 
-To update your setup simply pull the newest image version from docker hub and run it.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DB_HOST` | *(required)* | MySQL host address |
+| `DB_PORT` | `3306` | MySQL port |
+| `DB_USER` | *(required)* | MySQL username |
+| `DB_USER_PASSWORD` | *(required)* | MySQL password |
+| `DB_NAME` | `goploy` | Database name (auto-created on first run) |
+| `TZ` | `UTC` | Container timezone for logs and cron (e.g. `Asia/Shanghai`) |
 
-# License
+> **Note**: Database environment variables are used on **first startup** to initialize MySQL and write `/opt/goploy/repository/goploy.toml`. To change database settings later, edit `goploy.toml` inside your mounted volume.
 
-View [license information](https://github.com/zhenorzz/goploy/blob/master/LICENSE) for the software contained in this image.
+---
 
-Everything in [this repository](https://github.com/zhenorzz/goploy) is published under GPLv3.
+## Volumes & Networking
 
-# User Feedback
+- **`/opt/goploy/repository`**: Persists cloned repositories, `goploy.toml`, and runtime assets.
+- **`/root/.ssh`** *(optional)*: Mount your SSH private keys (e.g. `id_rsa` / `id_ed25519`) so Rsync and SSH can connect to target servers. On Windows hosts, see [fixing SSH key permissions](https://stackoverflow.com/questions/9270734/ssh-permissions-are-too-open-error).
+- **Custom internal hostnames**: Use `--add-host=git.internal:10.0.0.10` (or `extra_hosts` in Compose) instead of bind-mounting `/etc/hosts`.
 
-## Issues
+---
 
-If you have any problems with or questions about this image, please contact us through a [GitHub issue](https://github.com/zhenorzz/goploy/issues).
+## Building Locally
 
-## Contributing
+```bash
+# Default build (amd64)
+docker build -t goploy:local -f docker/Dockerfile .
 
-You are invited to contribute new features, fixes, or updates, large or small; I'm always thrilled to receive pull requests.
+# Optional: use a custom Alpine mirror and/or specific version
+docker build \
+  --build-arg GOPLOY_VER=v1.19.1 \
+  --build-arg ALPINE_MIRROR=mirrors.aliyun.com \
+  -t goploy:local \
+  -f docker/Dockerfile .
+```
+
+---
+
+## Upgrading
+
+Pull the latest image and recreate the container (schema migrations run automatically on startup):
+
+```bash
+docker pull zhenorzz/goploy:latest
+docker compose up -d
+```
+
+---
+
+## Feedback & License
+
+- **Issues & Feature Requests**: [GitHub Issues](https://github.com/zhenorzz/goploy/issues)
+- **Source Code**: [zhenorzz/goploy](https://github.com/zhenorzz/goploy)
+- **License**: [GPLv3](https://github.com/zhenorzz/goploy/blob/master/LICENSE)
