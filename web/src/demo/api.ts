@@ -317,14 +317,41 @@ function handleDemoRoute(path: string, payload: Record<string, any>): unknown {
         distText:
           'server:\n  port: 8080\n  timeout: 30s\n  breaker_threshold: 0.50\n',
       }
-    case '/deploy/manageProcess':
+    case '/deploy/manageProcess': {
+      const proc = demoState.projectProcesses.find(
+        (p) => p.id === Number(payload.projectProcessId)
+      )
+      const serviceName = proc?.name || 'goploy-service'
+      const cmd = String(payload.command || 'status')
+      const stdoutByCmd: Record<string, string> = {
+        status: [
+          `● ${serviceName}.service - ${serviceName} service`,
+          `     Loaded: loaded (/etc/systemd/system/${serviceName}.service; enabled; preset: enabled)`,
+          `     Active: active (running) since Mon 2026-12-21 09:12:44 CST; 1 day 2h ago`,
+          `   Main PID: 18426 (${serviceName})`,
+          `      Tasks: 14 (limit: 4915)`,
+          `     Memory: 68.4M`,
+          `        CPU: 14.821s`,
+          `     CGroup: /system.slice/${serviceName}.service`,
+          `             └─18426 /data/www/${serviceName}/bin/${serviceName} --env=prod`,
+          ``,
+          `Dec 22 11:42:10 prod-node-01 ${serviceName}[18426]: level=info msg="health check ok" latency=1.8ms`,
+          `Dec 22 11:46:10 prod-node-01 ${serviceName}[18426]: level=info msg="worker pool healthy" active=4 idle=12`,
+        ].join('\n'),
+        start: `Started ${serviceName}.service - ${serviceName} service.\nActive: active (running) [PID 19204]`,
+        restart: `Stopping ${serviceName}.service...\nStopped ${serviceName}.service.\nStarted ${serviceName}.service - ${serviceName} service.\nActive: active (running) [PID 19248]`,
+        stop: `Stopping ${serviceName}.service...\nStopped ${serviceName}.service.\nActive: inactive (dead)`,
+      }
       return {
         execRes: true,
-        stdout: `[demo] Executed '${payload.command}' successfully.\nActive: active (running)`,
+        stdout:
+          stdoutByCmd[cmd] ||
+          `[demo] Executed '${cmd}' on ${serviceName} successfully.`,
         stderr: '',
         startTime: now,
-        endTime: now,
+        endTime: formatNow(1),
       }
+    }
 
     // ===== Project =====
     case '/project/getList':
