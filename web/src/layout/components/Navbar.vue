@@ -6,13 +6,13 @@
       placement="bottom"
       @command="handleNamespaceChange"
     >
-      <el-row align="middle">
+      <div class="navbar-namespace-trigger">
         <img :src="logo" class="navbar-logo" />
-        <span>{{ namespace.name }}</span>
-        <el-icon class="el-icon--right">
+        <span class="navbar-namespace-name">{{ namespace.name }}</span>
+        <el-icon class="navbar-namespace-caret">
           <arrow-down />
         </el-icon>
-      </el-row>
+      </div>
       <template #dropdown>
         <el-dropdown-menu v-loading="namespaceListLoading">
           <el-dropdown-item
@@ -311,22 +311,53 @@ async function logout() {
 .navbar {
   width: 100vw;
   height: 56px;
+  flex-wrap: nowrap;
   overflow: hidden;
   position: relative;
+  z-index: 10;
   background-color: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-light);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   &-namespace {
-    padding: 0 10px;
-    line-height: 56px;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 14px;
     cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s, color 0.15s;
+    :deep(.el-tooltip__trigger) {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      outline: none;
+    }
     &:hover {
       color: var(--el-menu-hover-text-color);
       background-color: var(--el-menu-hover-bg-color);
     }
   }
+  &-namespace-trigger {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+  }
+  &-namespace-name {
+    line-height: 1;
+    font-size: var(--font-size-base);
+    font-weight: 500;
+  }
+  &-namespace-caret {
+    margin-left: 6px;
+    font-size: var(--font-size-xs);
+  }
   // box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
   &-logo {
-    width: 30px;
-    margin-right: 10px;
+    display: block;
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    margin-right: 8px;
   }
 
   .navbar-actions {

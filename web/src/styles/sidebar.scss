@@ -14,19 +14,22 @@
     background-color: var(--el-bg-color);
     font-size: 0px;
 
-    a {
-      display: inline-block;
-      width: 100%;
-      overflow: hidden;
-    }
-
-    .el-menu {
-      border: none;
+    &.el-menu--horizontal {
+      --el-menu-horizontal-height: 55px;
+      --el-menu-item-height: 55px;
       height: 100%;
-      width: 100% !important;
-    }
-
-    .el-menu--horizontal {
+      border-bottom: none;
+      align-items: center;
+      .menu-wrapper {
+        display: inline-flex;
+        align-items: center;
+        height: 100%;
+      }
+      .el-menu-item,
+      .el-sub-menu,
+      .el-sub-menu > .el-sub-menu__title {
+        height: 100%;
+      }
       .el-menu-item,
       .el-sub-menu > .el-sub-menu__title {
         padding: 0 14px;
@@ -37,6 +40,19 @@
           right: 10px;
         }
       }
+    }
+
+    a {
+      display: inline-block;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .el-menu {
+      border: none;
+      height: 100%;
+      width: 100% !important;
     }
 
     .el-sub-menu.is-active {

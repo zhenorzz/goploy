@@ -269,7 +269,7 @@ function handleScroll() {
       font-size: var(--font-size-xs);
       transition: background-color 0.15s, color 0.15s;
       &:hover {
-        background-color: var(--el-fill-color-light);
+        background-color: var(--el-fill-color);
         color: var(--el-text-color-primary);
       }
       .el-icon-close {
@@ -291,9 +291,10 @@ function handleScroll() {
       }
       &.is-active {
         background-color: var(--el-bg-color-overlay);
+        border: 1px solid var(--el-border-color-light);
         color: var(--el-text-color-primary);
         font-weight: 600;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
       }
     }
   }

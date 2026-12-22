@@ -207,39 +207,86 @@
               </el-tooltip>
             </div>
 
-            <div class="card-git">
-              <span class="git-pill">
-                <svg-icon class="git-pill-icon" icon-class="branch" />
-                <RepoURL
-                  style="font-size: 12px"
-                  :url="row.url"
-                  :suffix="'/tree/' + row.branch.split('/').pop()"
-                  :text="row.branch"
-                />
-              </span>
-              <span v-if="row.commit" class="git-pill">
-                <svg-icon class="git-pill-icon" icon-class="gitCommit" />
-                <RepoURL
-                  style="font-size: 12px"
-                  :url="row.url"
-                  :suffix="'/commit/' + row.commit"
-                  :text="row.commit.substring(0, 6)"
-                />
-              </span>
-            </div>
-
-            <div class="card-meta">
-              <span class="card-time">
-                <svg-icon class="card-time-icon" icon-class="publishTime" />
-                <span>{{ row.updateTime }}</span>
-              </span>
+            <div
+              class="card-build-bar"
+              :class="getStatusPillClass(row.deployState)"
+            >
               <el-tooltip
-                v-if="row.label"
-                effect="dark"
-                :content="row.label"
+                :disabled="!row.liveMessage"
+                :content="row.liveMessage"
                 placement="top"
               >
-                <span class="card-label">{{ row.label }}</span>
+                <span
+                  class="build-status"
+                  :class="getStatusPillClass(row.deployState)"
+                >
+                  <el-icon
+                    v-if="row.deployState === DeployState.Success"
+                    class="status-icon"
+                  >
+                    <SuccessFilled />
+                  </el-icon>
+                  <el-icon
+                    v-else-if="row.deployState === DeployState.Fail"
+                    class="status-icon"
+                  >
+                    <CircleCloseFilled />
+                  </el-icon>
+                  <span
+                    v-else
+                    class="status-dot"
+                    :class="getStatusPillClass(row.deployState)"
+                  />
+                  <span class="build-status-text">
+                    {{ getDeployTagText(row) }}
+                  </span>
+                </span>
+              </el-tooltip>
+
+              <span class="build-divider" />
+
+              <div class="build-refs">
+                <span class="build-ref is-branch" :title="row.branch">
+                  <svg-icon class="build-ref-icon" icon-class="branch" />
+                  <RepoURL
+                    style="font-size: 12px"
+                    :url="row.url"
+                    :suffix="'/tree/' + row.branch.split('/').pop()"
+                    :text="row.branch"
+                  />
+                </span>
+                <span v-if="row.commit" class="build-ref is-commit">
+                  <svg-icon class="build-ref-icon" icon-class="gitCommit" />
+                  <RepoURL
+                    style="font-size: 12px"
+                    :url="row.url"
+                    :suffix="'/commit/' + row.commit"
+                    :text="row.commit.substring(0, 6)"
+                  />
+                </span>
+              </div>
+
+              <el-tooltip
+                v-if="splitLabels(row.label).length"
+                effect="dark"
+                :content="splitLabels(row.label).join(' / ')"
+                placement="top"
+              >
+                <span class="card-labels">
+                  <span
+                    v-for="tag in splitLabels(row.label).slice(0, 2)"
+                    :key="tag"
+                    class="card-label"
+                  >
+                    {{ tag }}
+                  </span>
+                  <span
+                    v-if="splitLabels(row.label).length > 2"
+                    class="card-label is-more"
+                  >
+                    +{{ splitLabels(row.label).length - 2 }}
+                  </span>
+                </span>
               </el-tooltip>
             </div>
 
@@ -326,21 +373,13 @@
               </div>
 
               <el-tooltip
-                :disabled="!row.liveMessage"
-                :content="row.liveMessage"
+                v-if="row.updateTime"
+                :content="row.updateTime"
                 placement="top"
               >
-                <span
-                  class="status-pill"
-                  :class="getStatusPillClass(row.deployState)"
-                >
-                  <span
-                    class="status-dot"
-                    :class="getStatusPillClass(row.deployState)"
-                  />
-                  <span class="status-pill-text">
-                    {{ getDeployTagText(row) }}
-                  </span>
+                <span class="card-time">
+                  <svg-icon class="card-time-icon" icon-class="publishTime" />
+                  <span>{{ formatShortTime(row.updateTime) }}</span>
                 </span>
               </el-tooltip>
             </div>
@@ -525,6 +564,8 @@ import {
   Promotion,
   Document,
   Filter,
+  SuccessFilled,
+  CircleCloseFilled,
 } from '@element-plus/icons-vue'
 import {
   DeployState,
@@ -711,6 +752,24 @@ function getDeployTagText(row: DeployCardItem) {
     return t('deployPage.deploying')
   if (row.deployState === DeployState.Fail) return t('fail')
   return t('deployPage.notDeploy')
+}
+
+function formatShortTime(time?: string) {
+  if (!time) return ''
+  const match = time.match(/^(\d{4})-(\d{2}-\d{2}) (\d{2}:\d{2})/)
+  if (!match) return time
+  const currentYear = String(new Date().getFullYear())
+  return match[1] === currentYear
+    ? `${match[2]} ${match[3]}`
+    : `${match[1].slice(2)}-${match[2]} ${match[3]}`
+}
+
+function splitLabels(label?: string): string[] {
+  if (!label) return []
+  return label
+    .split(/[,，]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
 watch(
@@ -1106,7 +1165,7 @@ function restorePublishForm() {
   padding: 3px;
   border-radius: var(--radius-lg);
   background-color: var(--el-fill-color);
-  border: 1px solid var(--el-border-color-lighter);
+  border: 1px solid var(--el-border-color-light);
 }
 
 .status-tab {
@@ -1191,14 +1250,16 @@ function restorePublishForm() {
   padding: 14px 16px;
   border-radius: var(--radius-xl);
   background-color: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
+  border: 1px solid var(--el-border-color-light);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 2px 6px rgba(15, 23, 42, 0.02);
   transition: border-color 0.18s ease, box-shadow 0.18s ease,
     transform 0.18s ease;
   overflow: hidden;
   &:hover {
     border-color: var(--el-border-color);
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
     .card-pin-btn {
       opacity: 1;
     }
@@ -1223,7 +1284,7 @@ function restorePublishForm() {
     }
   }
   &.is-fail {
-    border-color: var(--el-color-danger-light-7);
+    border-color: var(--el-color-danger-light-8);
     &:hover {
       border-color: var(--el-color-danger-light-5);
     }
@@ -1269,30 +1330,30 @@ function restorePublishForm() {
 .env-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   height: 20px;
-  padding: 0 8px;
-  border-radius: var(--radius-pill);
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
   font-weight: 500;
+  line-height: 1;
   color: var(--el-text-color-regular);
   background-color: var(--el-fill-color);
+  border: 1px solid var(--el-border-color-light);
   flex-shrink: 0;
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: var(--el-border-color-darker);
+  &.is-prod {
+    color: var(--el-color-danger);
+    background-color: var(--el-color-danger-light-9);
+    border-color: var(--el-color-danger-light-7);
   }
-  &.is-prod::before {
-    background-color: var(--el-color-danger);
+  &.is-pre {
+    color: var(--el-color-warning-dark-2);
+    background-color: var(--el-color-warning-light-9);
+    border-color: var(--el-color-warning-light-7);
   }
-  &.is-pre::before {
-    background-color: var(--el-color-warning);
-  }
-  &.is-test::before {
-    background-color: var(--el-color-primary);
+  &.is-test {
+    color: var(--el-color-primary);
+    background-color: var(--el-color-primary-light-9);
+    border-color: var(--el-color-primary-light-7);
   }
 }
 
@@ -1300,8 +1361,8 @@ function restorePublishForm() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
@@ -1318,27 +1379,91 @@ function restorePublishForm() {
   &.is-pinned {
     opacity: 1;
     color: var(--el-color-warning);
+    background-color: var(--el-color-warning-light-9);
   }
 }
 
-.card-git {
+.card-build-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 7px 10px;
+  border-radius: var(--radius-lg);
+  background-color: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-lighter);
+  min-width: 0;
+  &.is-fail {
+    background-color: var(--el-color-danger-light-9);
+    border-color: var(--el-color-danger-light-7);
+  }
+  &.is-deploying {
+    background-color: var(--el-color-warning-light-9);
+    border-color: var(--el-color-warning-light-7);
+  }
 }
 
-.git-pill {
+.build-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 100%;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--radius-md);
-  background-color: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color-extra-light);
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 112px;
+  flex-shrink: 0;
+  .status-icon {
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  &-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &.is-idle {
+    color: var(--el-text-color-secondary);
+  }
+  &.is-deploying {
+    color: var(--el-color-warning-dark-2);
+    font-weight: 600;
+    .status-dot {
+      box-shadow: 0 0 0 2px var(--el-color-warning-light-7);
+    }
+  }
+  &.is-success {
+    color: var(--el-color-success-dark-2);
+    .status-icon {
+      color: var(--el-color-success);
+    }
+  }
+  &.is-fail {
+    color: var(--el-color-danger);
+    font-weight: 600;
+    .status-icon {
+      color: var(--el-color-danger);
+    }
+  }
+}
+
+.build-divider {
+  width: 1px;
+  height: 12px;
+  background-color: var(--el-border-color-light);
+  flex-shrink: 0;
+}
+
+.build-refs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.build-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: Consolas, Menlo, Monaco, monospace;
   font-size: 12px;
   color: var(--el-text-color-regular);
@@ -1346,40 +1471,62 @@ function restorePublishForm() {
     color: var(--el-text-color-secondary);
     flex-shrink: 0;
   }
-}
-
-.card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 7px;
-  line-height: 1.4;
+  &.is-branch {
+    min-width: 0;
+    overflow: hidden;
+    :deep(.el-link),
+    :deep(.el-link__inner) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  &.is-commit {
+    flex-shrink: 0;
+    :deep(.el-link) {
+      --el-link-text-color: var(--el-text-color-regular);
+      --el-link-hover-text-color: var(--el-color-primary);
+    }
+  }
 }
 
 .card-time {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-family: Consolas, Menlo, Monaco, monospace;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+  flex-shrink: 0;
   &-icon {
     color: var(--el-text-color-placeholder);
     flex-shrink: 0;
   }
 }
 
+.card-labels {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .card-label {
-  max-width: 130px;
+  max-width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-  background-color: var(--el-fill-color-light);
+  line-height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background-color: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
   color: var(--el-text-color-secondary);
+  &.is-more {
+    padding: 0 4px;
+    color: var(--el-text-color-placeholder);
+  }
 }
 
 .card-footer {
@@ -1387,8 +1534,9 @@ function restorePublishForm() {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin: 12px -16px -14px;
+  padding: 9px 16px;
+  background-color: var(--el-fill-color-lighter);
   border-top: 1px solid var(--el-border-color-lighter);
 }
 
@@ -1431,10 +1579,10 @@ function restorePublishForm() {
     --el-button-bg-color: transparent;
     --el-button-border-color: transparent;
     --el-button-text-color: var(--el-text-color-regular);
-    --el-button-hover-bg-color: var(--el-fill-color-light);
+    --el-button-hover-bg-color: var(--el-fill-color);
     --el-button-hover-border-color: transparent;
     --el-button-hover-text-color: var(--el-text-color-primary);
-    --el-button-active-bg-color: var(--el-fill-color);
+    --el-button-active-bg-color: var(--el-fill-color-dark);
     --el-button-active-border-color: transparent;
   }
 }
@@ -1456,39 +1604,6 @@ function restorePublishForm() {
   }
   &.is-fail {
     background-color: var(--el-color-danger);
-  }
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  font-weight: 500;
-  max-width: 120px;
-  &-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  &.is-idle {
-    color: var(--el-text-color-secondary);
-    background-color: var(--el-fill-color-light);
-  }
-  &.is-deploying {
-    color: var(--el-color-warning);
-    background-color: var(--el-color-warning-light-9);
-  }
-  &.is-success {
-    color: var(--el-color-success);
-    background-color: var(--el-color-success-light-9);
-  }
-  &.is-fail {
-    color: var(--el-color-danger);
-    background-color: var(--el-color-danger-light-9);
   }
 }
 

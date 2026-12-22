@@ -69,11 +69,17 @@ div:focus {
     overflow: hidden;
     .el-table {
       height: 100% !important;
+      border: 1px solid var(--el-border-color-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
     }
   }
   .app-page {
     background-color: var(--el-bg-color);
-    padding: 5px 0;
+    border: 1px solid var(--el-border-color-light);
+    border-radius: var(--radius-lg);
+    margin-top: 8px;
+    padding: 6px 10px;
   }
 }
 

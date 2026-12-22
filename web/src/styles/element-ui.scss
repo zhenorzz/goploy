@@ -29,6 +29,7 @@ html:root:not(.dark) {
   --el-bg-color-page: var(--color-bg-page);
   --el-fill-color: var(--color-fill);
   --el-fill-color-light: var(--color-fill-light);
+  --el-fill-color-lighter: var(--color-fill-lighter);
 }
 
 .el-progress {
@@ -87,6 +88,7 @@ html:root:not(.dark) {
 }
 
 .el-table {
+  --el-table-header-bg-color: var(--el-fill-color-light);
   th {
     display: table-cell !important;
   }
