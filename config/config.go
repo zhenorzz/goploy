@@ -118,7 +118,7 @@ func Write(cfg Config) error {
 
 	b, _ := Koanf.Marshal(toml.Parser())
 
-	err := os.WriteFile(GetConfigFile(), b, 0644)
+	err := os.WriteFile(GetConfigFile(), b, 0600)
 	if err != nil {
 		return err
 	}

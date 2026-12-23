@@ -22,7 +22,7 @@ name = 'goploy_token'
 expire = 86400
 
 [jwt]
-key = '2021-12-14 18:43:15.8805255 +0800 CST m=+0.004156701'
+key = ''
 
 [db]
 # Supported types: 'sqlite' | 'mysql'

@@ -580,7 +580,7 @@ func (Server) InstallAgent(gp *server.Goploy) server.Response {
 				// base64 so cmd.exe never parses the body, the config is base64-encoded
 				// in so user values can't inject PowerShell, and WriteAllText emits
 				// UTF-8 without BOM (Set-Content defaults to ANSI on PS 5.1).
-				configContent := agentConfig(reqData.ReportURL, config.Toml.JWT.Key, id, reqData.WebPort)
+				configContent := agentConfig(reqData.ReportURL, config.Toml.JWT.GetAgentKey(), id, reqData.WebPort)
 				psInstallPath := pkg.QuotePowerShellString(reqData.InstallPath)
 				psScript := fmt.Sprintf(`$ErrorActionPreference='Stop'
 New-Item -ItemType Directory -Force -Path %s | Out-Null
@@ -609,10 +609,11 @@ Start-Process -FilePath .\goploy-agent.exe -WindowStyle Hidden`,
 					"./goploy-agent -s stop || true",
 					downloadCommand,
 					"touch ./goploy-agent.toml",
+					"chmod 600 ./goploy-agent.toml",
 					"echo env = \\'production\\' > ./goploy-agent.toml",
 					"echo [goploy] >> ./goploy-agent.toml",
 					fmt.Sprintf("echo reportURL = %s >> ./goploy-agent.toml", reportURL),
-					fmt.Sprintf("echo key = %s >> ./goploy-agent.toml", pkg.QuoteShellPath(srv.OS, config.Toml.JWT.Key)),
+					fmt.Sprintf("echo key = %s >> ./goploy-agent.toml", pkg.QuoteShellPath(srv.OS, config.Toml.JWT.GetAgentKey())),
 					"echo uidType = \\'id\\' >> ./goploy-agent.toml",
 					fmt.Sprintf("echo uid = '%d' >> ./goploy-agent.toml", id),
 					"echo [log] >> ./goploy-agent.toml",

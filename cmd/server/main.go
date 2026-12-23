@@ -5,6 +5,8 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -170,11 +172,15 @@ func install() {
 		println("The configuration file already exists, no need to reinstall (if you need to reinstall, please back up the database `goploy` first, delete the .env file, then restart.)")
 		return
 	}
+	jwtKey := make([]byte, 32)
+	if _, err := rand.Read(jwtKey); err != nil {
+		panic("Generate jwt key error, " + err.Error())
+	}
 	cfg := config.Config{
 		Env:    "production",
 		APP:    config.APPConfig{DeployLimit: int32(runtime.NumCPU()), ShutdownTimeout: 10},
 		Cookie: config.CookieConfig{Name: "goploy_token", Expire: 86400},
-		JWT:    config.JWTConfig{Key: time.Now().String()},
+		JWT:    config.JWTConfig{Key: hex.EncodeToString(jwtKey)},
 		DB:     config.DBConfig{Type: "sqlite"},
 		Log:    config.LogConfig{Path: "stdout"},
 		Web:    config.WebConfig{Port: "80"},

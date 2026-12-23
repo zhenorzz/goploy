@@ -6,6 +6,7 @@ package user
 
 import (
 	"crypto/md5"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -231,7 +232,8 @@ func (User) ExtLogin(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.IllegalParam, Message: err.Error()}
 	}
 
-	if time.Now().Unix() > reqData.Time+30 {
+	now := time.Now().Unix()
+	if now > reqData.Time+30 || reqData.Time > now+30 {
 		return response.JSON{Code: response.IllegalParam, Message: "request time expired"}
 	}
 
@@ -239,7 +241,7 @@ func (User) ExtLogin(gp *server.Goploy) server.Response {
 	h.Write([]byte(reqData.Account + config.Toml.JWT.Key + strconv.FormatInt(reqData.Time, 10)))
 	signedToken := hex.EncodeToString(h.Sum(nil))
 
-	if signedToken != reqData.Token {
+	if subtle.ConstantTimeCompare([]byte(signedToken), []byte(strings.ToLower(reqData.Token))) != 1 {
 		return response.JSON{Code: response.IllegalParam, Message: "sign error"}
 	}
 
