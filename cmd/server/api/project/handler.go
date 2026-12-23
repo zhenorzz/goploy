@@ -1221,7 +1221,36 @@ func (Project) DeleteProcess(gp *server.Goploy) server.Response {
 	return response.JSON{}
 }
 
+var allowedScriptModes = map[string]struct{}{
+	"":           {},
+	"sh":         {},
+	"bash":       {},
+	"zsh":        {},
+	"php":        {},
+	"python":     {},
+	"python3":    {},
+	"node":       {},
+	"perl":       {},
+	"ruby":       {},
+	"cmd":        {},
+	"powershell": {},
+	"yaml":       {},
+}
+
 func verifyProjectScript(projectScript model.ProjectScript) error {
+	for _, stage := range []struct {
+		name string
+		mode string
+	}{
+		{"After Pull", projectScript.AfterPull.Mode},
+		{"After Deploy", projectScript.AfterDeploy.Mode},
+		{"Deploy Finish", projectScript.DeployFinish.Mode},
+	} {
+		if _, ok := allowedScriptModes[stage.mode]; !ok {
+			return fmt.Errorf("invalid %s script mode: %s", stage.name, stage.mode)
+		}
+	}
+
 	var dockerScript docker.Script
 	errStr := "unmarshal %s yaml script fail, please check it"
 

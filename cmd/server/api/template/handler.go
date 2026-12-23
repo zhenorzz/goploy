@@ -7,6 +7,7 @@ package template
 import (
 	"github.com/zhenorzz/goploy/cmd/server/api"
 	"github.com/zhenorzz/goploy/cmd/server/api/middleware"
+	"github.com/zhenorzz/goploy/config"
 	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/server"
 	"github.com/zhenorzz/goploy/internal/server/response"
@@ -18,8 +19,8 @@ type Template api.API
 func (t Template) Handler() []server.Route {
 	return []server.Route{
 		server.NewRoute("/template/getOption", http.MethodGet, t.GetOption),
-		server.NewRoute("/template/add", http.MethodPost, t.Add).LogFunc(middleware.AddOPLog),
-		server.NewRoute("/template/remove", http.MethodDelete, t.Remove).LogFunc(middleware.AddOPLog),
+		server.NewRoute("/template/add", http.MethodPost, t.Add).Permissions(config.AddProject, config.EditProject, config.ShowServerScriptPage).LogFunc(middleware.AddOPLog),
+		server.NewRoute("/template/remove", http.MethodDelete, t.Remove).Permissions(config.AddProject, config.EditProject, config.ShowServerScriptPage).LogFunc(middleware.AddOPLog),
 	}
 }
 
