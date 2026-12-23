@@ -762,6 +762,9 @@ func (Project) UploadFile(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if isVCSMetadataPath(normalizedFilename) {
+		return response.JSON{Code: response.IllegalParam, Message: "cannot manage VCS metadata files"}
+	}
 	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
@@ -832,6 +835,9 @@ func (Project) AddFile(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if isVCSMetadataPath(normalizedFilename) {
+		return response.JSON{Code: response.IllegalParam, Message: "cannot manage VCS metadata files"}
+	}
 	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
@@ -882,9 +888,12 @@ func (Project) EditFile(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	filePath, _, err := pkg.ResolvePath(config.GetProjectFilePath(projectFileData.ProjectID), projectFileData.Filename)
+	filePath, normalizedFilename, err := pkg.ResolvePath(config.GetProjectFilePath(projectFileData.ProjectID), projectFileData.Filename)
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if isVCSMetadataPath(normalizedFilename) {
+		return response.JSON{Code: response.IllegalParam, Message: "cannot manage VCS metadata files"}
 	}
 	if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -1273,6 +1282,16 @@ func verifyProjectScript(projectScript model.ProjectScript) error {
 	}
 
 	return nil
+}
+
+func isVCSMetadataPath(normalizedPath string) bool {
+	for _, seg := range strings.Split(normalizedPath, "/") {
+		lower := strings.ToLower(seg)
+		if lower == ".git" || lower == ".svn" {
+			return true
+		}
+	}
+	return false
 }
 
 // writeProjectFile writes content to filePath, replacing an existing file

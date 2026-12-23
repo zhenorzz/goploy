@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // CopyFile copies a single file from src to dst
@@ -63,6 +64,10 @@ func CopyDir(src, dst string) error {
 	}
 
 	for _, fd := range fds {
+		lower := strings.ToLower(fd.Name())
+		if lower == ".git" || lower == ".svn" {
+			continue
+		}
 		srcFilePath := filepath.Join(src, fd.Name())
 		dstFilePath := filepath.Join(dst, fd.Name())
 
