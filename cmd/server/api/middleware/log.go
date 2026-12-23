@@ -12,6 +12,7 @@ import (
 	"github.com/zhenorzz/goploy/internal/server"
 	"github.com/zhenorzz/goploy/internal/server/response"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -40,14 +41,51 @@ func AddLoginLog(gp *server.Goploy, resp server.Response) {
 	}
 }
 
+func redactSensitiveFields(v any) {
+	switch val := v.(type) {
+	case map[string]any:
+		for k, item := range val {
+			lower := strings.ToLower(k)
+			if strings.Contains(lower, "password") || strings.Contains(lower, "pwd") || lower == "apikey" || lower == "secret" {
+				if s, ok := item.(string); ok && s != "" {
+					val[k] = "******"
+				}
+				continue
+			}
+			redactSensitiveFields(item)
+		}
+	case []any:
+		for _, item := range val {
+			redactSensitiveFields(item)
+		}
+	}
+}
+
+func redactJSONBody(body []byte) string {
+	var parsed any
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return string(body)
+	}
+	redactSensitiveFields(parsed)
+	redacted, err := json.Marshal(parsed)
+	if err != nil {
+		return string(body)
+	}
+	return string(redacted)
+}
+
 func AddOPLog(gp *server.Goploy, resp server.Response) {
+	redactedBody := ""
+	if len(gp.Body) > 2 {
+		redactedBody = redactJSONBody(gp.Body)
+	}
 	requestData := ""
-	if gp.URLQuery != nil && len(gp.URLQuery) > 0 && len(gp.Body) > 2 {
-		requestData = "{" + string(gp.Body[1:len(gp.Body)-1]) + ", \"_query\":\"" + gp.URLQuery.Encode() + "\"}"
-	} else if gp.URLQuery != nil && len(gp.URLQuery) > 0 {
+	if len(gp.URLQuery) > 0 && len(redactedBody) > 2 {
+		requestData = "{" + redactedBody[1:len(redactedBody)-1] + ", \"_query\":\"" + gp.URLQuery.Encode() + "\"}"
+	} else if len(gp.URLQuery) > 0 {
 		requestData = "{\"_query\":\"" + gp.URLQuery.Encode() + "\"}"
-	} else if len(gp.Body) > 2 {
-		requestData = string(gp.Body)
+	} else if len(redactedBody) > 2 {
+		requestData = redactedBody
 	}
 	responseData := ""
 	switch resp.(type) {
@@ -236,15 +274,14 @@ func AddDownloadLog(gp *server.Goploy, resp server.Response) {
 	msg := ""
 	path := ""
 	var serverID int64 = 0
-	switch resp.(type) {
+	switch resp := resp.(type) {
 	case response.JSON:
-		respJson := resp.(response.JSON)
-		if respJson.Code != response.IllegalParam {
-			msg = respJson.Message
+		if resp.Code != response.IllegalParam {
+			msg = resp.Message
 			serverID, _ = strconv.ParseInt(gp.URLQuery.Get("id"), 10, 64)
 		}
 	case response.SftpFile:
-		path = resp.(response.SftpFile).Filename
+		path = resp.Filename
 	}
 
 	err := model.SftpLog{
@@ -266,15 +303,14 @@ func AddPreviewLog(gp *server.Goploy, resp server.Response) {
 	msg := ""
 	path := ""
 	var serverID int64 = 0
-	switch resp.(type) {
+	switch resp := resp.(type) {
 	case response.JSON:
-		respJson := resp.(response.JSON)
-		if respJson.Code != response.IllegalParam {
-			msg = respJson.Message
+		if resp.Code != response.IllegalParam {
+			msg = resp.Message
 			serverID, _ = strconv.ParseInt(gp.URLQuery.Get("id"), 10, 64)
 		}
 	case response.SftpFile:
-		path = resp.(response.SftpFile).Filename
+		path = resp.Filename
 	}
 
 	err := model.SftpLog{

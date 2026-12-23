@@ -461,6 +461,12 @@ func (s Server) Edit(gp *server.Goploy) server.Response {
 	if (existingSrv.NamespaceID == 0 || reqData.NamespaceID == 0) && gp.UserInfo.SuperManager != model.SuperManager {
 		return response.JSON{Code: response.Deny, Message: "only super manager can edit global server"}
 	}
+	if reqData.Password == "" {
+		reqData.Password = existingSrv.Password
+	}
+	if reqData.JumpPassword == "" {
+		reqData.JumpPassword = existingSrv.JumpPassword
+	}
 	srv := model.Server{
 		ID:           reqData.ID,
 		NamespaceID:  reqData.NamespaceID,

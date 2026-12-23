@@ -21,12 +21,12 @@ type Server struct {
 	Port         int    `json:"port"`
 	Owner        string `json:"owner"`
 	Path         string `json:"path"`
-	Password     string `json:"password"`
+	Password     string `json:"-"`
 	JumpIP       string `json:"jumpIP"`
 	JumpPort     int    `json:"jumpPort"`
 	JumpOwner    string `json:"jumpOwner"`
 	JumpPath     string `json:"jumpPath"`
-	JumpPassword string `json:"jumpPassword"`
+	JumpPassword string `json:"-"`
 	NamespaceID  int64  `json:"namespaceId"`
 	Description  string `json:"description"`
 	OS           string `json:"os"`
@@ -54,12 +54,10 @@ func (s Server) GetList() (Servers, error) {
 			"port",
 			"owner",
 			"path",
-			"password",
 			"jump_ip",
 			"jump_port",
 			"jump_owner",
 			"jump_path",
-			"jump_password",
 			"description",
 			"os",
 			"os_info",
@@ -88,12 +86,10 @@ func (s Server) GetList() (Servers, error) {
 			&server.Port,
 			&server.Owner,
 			&server.Path,
-			&server.Password,
 			&server.JumpIP,
 			&server.JumpPort,
 			&server.JumpOwner,
 			&server.JumpPath,
-			&server.JumpPassword,
 			&server.Description,
 			&server.OS,
 			&server.OSInfo,
@@ -269,25 +265,30 @@ func (s Server) AddRow() (int64, error) {
 
 // EditRow -
 func (s Server) EditRow() error {
+	fields := sq.Eq{
+		"namespace_id": s.NamespaceID,
+		"name":         s.Name,
+		"os":           s.OS,
+		"ip":           s.IP,
+		"port":         s.Port,
+		"owner":        s.Owner,
+		"path":         s.Path,
+		"jump_ip":      s.JumpIP,
+		"jump_port":    s.JumpPort,
+		"jump_owner":   s.JumpOwner,
+		"jump_path":    s.JumpPath,
+		"description":  s.Description,
+		"os_info":      s.OSInfo,
+	}
+	if s.Password != "" {
+		fields["password"] = s.Password
+	}
+	if s.JumpPassword != "" {
+		fields["jump_password"] = s.JumpPassword
+	}
 	_, err := sq.
 		Update(serverTable).
-		SetMap(sq.Eq{
-			"namespace_id":  s.NamespaceID,
-			"name":          s.Name,
-			"os":            s.OS,
-			"ip":            s.IP,
-			"port":          s.Port,
-			"owner":         s.Owner,
-			"password":      s.Password,
-			"path":          s.Path,
-			"jump_ip":       s.JumpIP,
-			"jump_port":     s.JumpPort,
-			"jump_owner":    s.JumpOwner,
-			"jump_password": s.JumpPassword,
-			"jump_path":     s.JumpPath,
-			"description":   s.Description,
-			"os_info":       s.OSInfo,
-		}).
+		SetMap(fields).
 		Where(sq.Eq{"id": s.ID}).
 		RunWith(DB).
 		Exec()

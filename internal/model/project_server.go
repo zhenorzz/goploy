@@ -200,24 +200,27 @@ func (ps ProjectServer) ToSSHConfig() pkg.SSHConfig {
 func (ps ProjectServer) ToSSHOption() string {
 	proxyCommand := ""
 	if ps.Server.JumpIP != "" {
+		jumpTarget := pkg.QuoteShellPath("linux", ps.Server.JumpOwner+"@"+ps.Server.JumpIP)
 		if ps.Server.JumpPath != "" {
+			jumpPath := pkg.QuoteShellPath("linux", ps.Server.JumpPath)
 			if ps.Server.JumpPassword != "" {
-				proxyCommand = fmt.Sprintf(`-o ProxyCommand="sshpass -p %s -P assphrase ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s@%s" `, quote(ps.Server.JumpPassword), ps.Server.JumpPath, ps.Server.JumpPort, ps.Server.JumpOwner, ps.Server.JumpIP)
+				proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e -P assphrase ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
 			} else {
-				proxyCommand = fmt.Sprintf(`-o ProxyCommand="ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s@%s" `, ps.Server.JumpPath, ps.Server.JumpPort, ps.Server.JumpOwner, ps.Server.JumpIP)
+				proxyCommand = fmt.Sprintf(`-o ProxyCommand="ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
 			}
 		} else {
-			proxyCommand = fmt.Sprintf(`-o ProxyCommand="sshpass -p %s ssh -o StrictHostKeyChecking=no -W %%h:%%p -p %d %s@%s" `, quote(ps.Server.JumpPassword), ps.Server.JumpPort, ps.Server.JumpOwner, ps.Server.JumpIP)
+			proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e ssh -o StrictHostKeyChecking=no -W %%h:%%p -p %d %s" `, ps.Server.JumpPort, jumpTarget)
 		}
 	}
 	if ps.Server.Path != "" {
+		serverPath := quote(ps.Server.Path)
 		if ps.Server.Password != "" {
-			return fmt.Sprintf(`sshpass -p %s -P assphrase ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, quote(ps.Server.Password), proxyCommand, ps.Server.Port, ps.Server.Path)
+			return fmt.Sprintf(`sshpass -e -P assphrase ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
 		} else {
-			return fmt.Sprintf(`ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, proxyCommand, ps.Server.Port, ps.Server.Path)
+			return fmt.Sprintf(`ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
 		}
 	} else {
-		return fmt.Sprintf(`sshpass -p %s ssh -o StrictHostKeyChecking=no %s -p %d`, quote(ps.Server.Password), proxyCommand, ps.Server.Port)
+		return fmt.Sprintf(`sshpass -e ssh -o StrictHostKeyChecking=no %s -p %d`, proxyCommand, ps.Server.Port)
 	}
 }
 

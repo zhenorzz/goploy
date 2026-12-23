@@ -8,9 +8,9 @@ import (
 	"github.com/zhenorzz/goploy/config"
 	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/pkg"
+	"os"
 	"os/exec"
 	"path"
-	"regexp"
 	"strings"
 )
 
@@ -53,15 +53,23 @@ func (rt rsyncTransmitter) args() []string {
 }
 
 func (rt rsyncTransmitter) String() string {
-	logRsyncCmd := regexp.MustCompile(`sshpass -p .*\s`).
-		ReplaceAllString(exec.Command("rsync", rt.args()...).String(), "sshpass -p ***** ")
-	return logRsyncCmd
+	return exec.Command("rsync", rt.args()...).String()
 }
 
 func (rt rsyncTransmitter) Exec() (string, error) {
 	// example
 	// rsync -rtv -e "ssh -o StrictHostKeyChecking=no -p 22 -i C:\Users\Administrator\.ssh\id_rsa" --rsync-path="mkdir -p /data/www/test && rsync" ./main.go root@127.0.0.1:/tmp/test/
 	cmd := exec.Command("rsync", rt.args()...)
+	if rt.ProjectServer.Server.Password != "" || rt.ProjectServer.Server.JumpPassword != "" {
+		env := os.Environ()
+		if rt.ProjectServer.Server.Password != "" {
+			env = append(env, "SSHPASS="+rt.ProjectServer.Server.Password)
+		}
+		if rt.ProjectServer.Server.JumpPassword != "" {
+			env = append(env, "GOPLOY_JUMP_SSHPASS="+rt.ProjectServer.Server.JumpPassword)
+		}
+		cmd.Env = env
+	}
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return string(output), err
 	} else {
