@@ -48,12 +48,37 @@ func (rt *Router) Register(ra RouteHandler) {
 }
 
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-
 	if config.Toml.CORS.Enabled {
-		w.Header().Set("Access-Control-Allow-Origin", config.Toml.CORS.Origins)
-		w.Header().Add("Access-Control-Allow-Headers", config.Toml.CORS.Headers)
-		w.Header().Add("Access-Control-Allow-Credentials", strconv.FormatBool(config.Toml.CORS.Credentials))
-		w.Header().Add("Access-Control-Allow-Methods", config.Toml.CORS.Methods)
+		origin := strings.TrimSpace(r.Header.Get("Origin"))
+		allowed := ""
+		if origin != "" {
+			for _, candidate := range strings.Split(config.Toml.CORS.Origins, ",") {
+				candidate = strings.TrimSpace(candidate)
+				if candidate == "*" && !config.Toml.CORS.Credentials {
+					allowed = "*"
+					break
+				}
+				if candidate != "" && candidate != "*" && strings.EqualFold(candidate, origin) {
+					allowed = origin
+					break
+				}
+			}
+		}
+		if allowed != "" {
+			w.Header().Set("Access-Control-Allow-Origin", allowed)
+			if allowed != "*" {
+				w.Header().Add("Vary", "Origin")
+			}
+			w.Header().Set("Access-Control-Allow-Headers", config.Toml.CORS.Headers)
+			w.Header().Set("Access-Control-Allow-Methods", config.Toml.CORS.Methods)
+			if config.Toml.CORS.Credentials && allowed != "*" {
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 	}
 
 	// If in production env, serve file in go server,
@@ -177,7 +202,7 @@ func (rt *Router) doRequest(w http.ResponseWriter, r *http.Request) (*Goploy, Re
 		goployTokenStr, err := gp.UserInfo.CreateToken()
 		if err == nil {
 			// update jwt time
-			cookie := http.Cookie{Name: config.Toml.Cookie.Name, Value: goployTokenStr, Path: "/", MaxAge: config.Toml.Cookie.Expire, HttpOnly: true}
+			cookie := BuildAuthCookie(r, goployTokenStr)
 			http.SetCookie(w, &cookie)
 		}
 	}
@@ -213,6 +238,18 @@ func (rt *Router) doRequest(w http.ResponseWriter, r *http.Request) (*Goploy, Re
 	}
 
 	return gp, resp
+}
+
+func BuildAuthCookie(r *http.Request, token string) http.Cookie {
+	return http.Cookie{
+		Name:     config.Toml.Cookie.Name,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   config.Toml.Cookie.Expire,
+		HttpOnly: true,
+		Secure:   r != nil && r.TLS != nil,
+		SameSite: http.SameSiteLaxMode,
+	}
 }
 
 func hasContentType(r *http.Request, mimetype string) bool {

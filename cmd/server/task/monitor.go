@@ -41,12 +41,16 @@ func startMonitorTask() {
 }
 
 type monitorMessage struct {
+	NamespaceID  int64  `json:"-"`
 	MonitorID    int64  `json:"monitorId"`
 	ErrorContent string `json:"errorContent"`
 }
 
-func (monitorMessage) CanSendTo(*ws.Client) error {
-	return nil
+func (m monitorMessage) CanSendTo(client *ws.Client) error {
+	if client.UserInfo.SuperManager == model.SuperManager || client.NamespaceID == m.NamespaceID {
+		return nil
+	}
+	return errors.New("no permission")
 }
 
 type MonitorCache struct {
@@ -112,7 +116,7 @@ func monitorTask() {
 					_ = m.UpdateLatestErrorContent(monitorErrorContent)
 					ws.Send(ws.Data{
 						Type:    ws.TypeMonitor,
-						Message: monitorMessage{MonitorID: m.ID, ErrorContent: monitorErrorContent},
+						Message: monitorMessage{NamespaceID: m.NamespaceID, MonitorID: m.ID, ErrorContent: monitorErrorContent},
 					})
 				}
 			}

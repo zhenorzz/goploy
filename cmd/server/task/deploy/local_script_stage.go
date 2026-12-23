@@ -47,7 +47,7 @@ func (gsync *Gsync) runLocalScript() error {
 	case model.AfterPull:
 		ws.Send(ws.Data{
 			Type:    ws.TypeProject,
-			Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Run pull script"},
+			Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Run pull script"},
 		})
 		mode = project.Script.AfterPull.Mode
 		content = project.Script.AfterPull.Content
@@ -56,7 +56,7 @@ func (gsync *Gsync) runLocalScript() error {
 	case model.DeployFinish:
 		ws.Send(ws.Data{
 			Type:    ws.TypeProject,
-			Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Run finish script"},
+			Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Run finish script"},
 		})
 		mode = project.Script.DeployFinish.Mode
 		content = project.Script.DeployFinish.Content

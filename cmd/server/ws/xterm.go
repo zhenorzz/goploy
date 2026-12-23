@@ -14,9 +14,7 @@ import (
 	"github.com/zhenorzz/goploy/internal/server"
 	"github.com/zhenorzz/goploy/internal/server/response"
 	"golang.org/x/crypto/ssh"
-	"net/http"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -49,19 +47,7 @@ func (w *xtermBufferWriter) Flush() []byte {
 
 func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 	upgrader := websocket.Upgrader{
-		CheckOrigin: func(r *http.Request) bool {
-			if config.Toml.CORS.Enabled {
-				if config.Toml.CORS.Origins == "*" {
-					return true
-				} else if strings.Contains(config.Toml.CORS.Origins, r.Header.Get("origin")) {
-					return true
-				}
-			}
-			if strings.Contains(r.Header.Get("origin"), strings.Split(r.Host, ":")[0]) {
-				return true
-			}
-			return false
-		},
+		CheckOrigin: checkOrigin,
 	}
 	c, err := upgrader.Upgrade(gp.ResponseWriter, gp.Request, nil)
 	if err != nil {

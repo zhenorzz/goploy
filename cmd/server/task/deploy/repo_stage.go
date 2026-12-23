@@ -13,7 +13,7 @@ import (
 func (gsync *Gsync) repoStage() error {
 	ws.Send(ws.Data{
 		Type:    ws.TypeProject,
-		Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Repo follow"},
+		Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Repo follow"},
 	})
 	gsync.PublishTrace.Type = model.Pull
 	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)

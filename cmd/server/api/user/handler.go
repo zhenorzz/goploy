@@ -195,13 +195,7 @@ func (User) Login(gp *server.Goploy) server.Response {
 
 	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
-	cookie := http.Cookie{
-		Name:     config.Toml.Cookie.Name,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   config.Toml.Cookie.Expire,
-		HttpOnly: true,
-	}
+	cookie := server.BuildAuthCookie(gp.Request, token)
 	http.SetCookie(gp.ResponseWriter, &cookie)
 	gp.UserInfo = userData // for add login log
 	type RespData struct {
@@ -268,13 +262,7 @@ func (User) ExtLogin(gp *server.Goploy) server.Response {
 
 	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
-	cookie := http.Cookie{
-		Name:     config.Toml.Cookie.Name,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   config.Toml.Cookie.Expire,
-		HttpOnly: true,
-	}
+	cookie := server.BuildAuthCookie(gp.Request, token)
 	http.SetCookie(gp.ResponseWriter, &cookie)
 	gp.UserInfo = userData // for add login log
 	type RespData struct {
@@ -606,13 +594,7 @@ func (User) MediaLogin(gp *server.Goploy) server.Response {
 
 	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
-	cookie := http.Cookie{
-		Name:     config.Toml.Cookie.Name,
-		Value:    token,
-		Path:     "/",
-		MaxAge:   config.Toml.Cookie.Expire,
-		HttpOnly: true,
-	}
+	cookie := server.BuildAuthCookie(gp.Request, token)
 	http.SetCookie(gp.ResponseWriter, &cookie)
 	gp.UserInfo = userData // for add login log
 	return response.JSON{

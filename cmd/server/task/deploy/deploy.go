@@ -42,6 +42,7 @@ type syncMessage struct {
 }
 
 type deployMessage struct {
+	NamespaceID int64       `json:"-"`
 	ProjectID   int64       `json:"projectId"`
 	ProjectName string      `json:"projectName"`
 	State       uint8       `json:"state"`
@@ -56,8 +57,11 @@ const (
 	Fail
 )
 
-func (deployMessage) CanSendTo(*ws.Client) error {
-	return nil
+func (m deployMessage) CanSendTo(client *ws.Client) error {
+	if client.UserInfo.SuperManager == model.SuperManager || client.NamespaceID == m.NamespaceID {
+		return nil
+	}
+	return errors.New("no permission")
 }
 
 var projectLogFormat = "projectID: %d %s"
@@ -156,6 +160,7 @@ func AddTask(gsync Gsync) {
 	ws.Send(ws.Data{
 		Type: ws.TypeProject,
 		Message: deployMessage{
+			NamespaceID: gsync.Project.NamespaceID,
 			ProjectID:   gsync.Project.ID,
 			ProjectName: gsync.Project.Name,
 			State:       Queue,
@@ -198,7 +203,7 @@ func (gsync *Gsync) exec() {
 		}
 		ws.Send(ws.Data{
 			Type:    ws.TypeProject,
-			Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Fail, Message: err.Error()},
+			Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Fail, Message: err.Error()},
 		})
 		log.Errorf(projectLogFormat, gsync.Project.ID, err)
 		if err := gsync.Project.DeployFail(); err != nil {
@@ -246,7 +251,7 @@ func (gsync *Gsync) exec() {
 	log.Tracef(projectLogFormat, gsync.Project.ID, "deploy success")
 	ws.Send(ws.Data{
 		Type:    ws.TypeProject,
-		Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Success, Message: "Success", Ext: gsync.CommitInfo},
+		Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Success, Message: "Success", Ext: gsync.CommitInfo},
 	})
 	gsync.notify(model.ProjectSuccess, "")
 

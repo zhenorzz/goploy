@@ -12,9 +12,9 @@ LoginLockDuration = 1800
 
 [cors]
 enabled = false
-origins = '*'
+origins = 'http://localhost:8000'
 methods = 'GET, POST, PUT, DELETE, OPTIONS'
-headers = 'X-API-KEY'
+headers = 'Content-Type, X-API-KEY, G-N-ID'
 credentials = true
 
 [cookie]

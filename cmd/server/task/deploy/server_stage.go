@@ -24,7 +24,7 @@ import (
 func (gsync *Gsync) serverStage() error {
 	ws.Send(ws.Data{
 		Type:    ws.TypeProject,
-		Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Sync"},
+		Message: deployMessage{NamespaceID: gsync.Project.NamespaceID, ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Sync"},
 	})
 	ch := make(chan syncMessage, len(gsync.ProjectServers))
 	gsync.PublishTrace.Type = model.Deploy

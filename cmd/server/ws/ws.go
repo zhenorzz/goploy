@@ -12,6 +12,7 @@ import (
 	"github.com/zhenorzz/goploy/internal/server"
 	"github.com/zhenorzz/goploy/internal/server/response"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -34,8 +35,9 @@ const (
 
 // Client stores a client information
 type Client struct {
-	Conn     *websocket.Conn
-	UserInfo model.User
+	Conn        *websocket.Conn
+	UserInfo    model.User
+	NamespaceID int64
 }
 
 // Data is message struct
@@ -94,21 +96,35 @@ func Send(d Data) {
 	GetHub().Data <- &d
 }
 
-func (hub *Hub) connect(gp *server.Goploy) server.Response {
-	upgrader := websocket.Upgrader{
-		CheckOrigin: func(r *http.Request) bool {
-			if config.Toml.CORS.Enabled {
-				if config.Toml.CORS.Origins == "*" {
-					return true
-				} else if strings.Contains(config.Toml.CORS.Origins, r.Header.Get("origin")) {
-					return true
-				}
-			}
-			if strings.Contains(r.Header.Get("origin"), strings.Split(r.Host, ":")[0]) {
+func checkOrigin(r *http.Request) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return false
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	if strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	if config.Toml.CORS.Enabled {
+		for _, allowed := range strings.Split(config.Toml.CORS.Origins, ",") {
+			allowed = strings.TrimSpace(allowed)
+			if allowed == "*" && !config.Toml.CORS.Credentials {
 				return true
 			}
-			return false
-		},
+			if allowed != "" && allowed != "*" && strings.EqualFold(allowed, origin) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (hub *Hub) connect(gp *server.Goploy) server.Response {
+	upgrader := websocket.Upgrader{
+		CheckOrigin: checkOrigin,
 	}
 	c, err := upgrader.Upgrade(gp.ResponseWriter, gp.Request, nil)
 	if err != nil {
@@ -119,8 +135,9 @@ func (hub *Hub) connect(gp *server.Goploy) server.Response {
 	c.SetReadDeadline(time.Now().Add(pongWait))
 	c.SetPongHandler(func(string) error { c.SetReadDeadline(time.Now().Add(pongWait)); return nil })
 	client := &Client{
-		Conn:     c,
-		UserInfo: gp.UserInfo,
+		Conn:        c,
+		UserInfo:    gp.UserInfo,
+		NamespaceID: gp.Namespace.ID,
 	}
 	hub.Register <- client
 
@@ -174,8 +191,15 @@ func (hub *Hub) run() {
 					continue
 				}
 				// check userIDs list
-				for _, userID := range data.UserIDs {
-					if client.UserInfo.ID != userID {
+				if len(data.UserIDs) > 0 {
+					matched := false
+					for _, userID := range data.UserIDs {
+						if client.UserInfo.ID == userID {
+							matched = true
+							break
+						}
+					}
+					if !matched {
 						continue
 					}
 				}
