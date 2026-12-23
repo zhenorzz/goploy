@@ -1,11 +1,11 @@
 # Goploy multi-arch Docker image (linux/amd64, linux/arm64)
-# Database schema is initialized automatically on first startup (see database/goploy.sql).
+# Database schema is initialized automatically on first startup (see database/sqlite/goploy.sql and database/mysql/goploy.sql).
 FROM alpine:3.21
 
 LABEL maintainer="zhenorzz@gmail.com" \
       org.opencontainers.image.source="https://github.com/zhenorzz/goploy"
 
-ARG GOPLOY_VER=v1.19.2
+ARG GOPLOY_VER=v1.20.0
 ARG TARGETARCH=amd64
 ARG ALPINE_MIRROR=""
 
