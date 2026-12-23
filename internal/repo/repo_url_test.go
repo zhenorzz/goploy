@@ -33,6 +33,9 @@ func TestParseRepoURL(t *testing.T) {
 		{name: "empty", raw: "", wantErr: true},
 		{name: "no scheme no colon", raw: "just-a-path", wantErr: true},
 		{name: "scheme without host", raw: "http://", wantErr: true},
+		{name: "leading dash git flag injection", raw: "--upload-pack=id@127.0.0.1:repo.git", wantErr: true},
+		{name: "scp host starts with dash", raw: "git@-f/etc/passwd:repo.git", wantErr: true},
+		{name: "whitespace option injection", raw: "svn+ssh://127.0.0.1/repo --config-option=config:tunnels:ssh=sh", wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -133,6 +136,10 @@ func TestValidateRepoURL(t *testing.T) {
 		{"gopher scheme rejected", model.RepoGit, "gopher://127.0.0.1:6379/x", true},
 		{"ssh loopback allowed", model.RepoGit, "ssh://127.0.0.1/repo.git", false},
 		{"scp loopback allowed", model.RepoGit, "git@127.0.0.1:repo.git", false},
+		{"git flag injection blocked", model.RepoGit, "--upload-pack=id@127.0.0.1:repo.git", true},
+		{"svn option injection blocked", model.RepoSVN, "svn+ssh://127.0.0.1/repo --config-option=config:tunnels:ssh=sh", true},
+		{"sftp with allowed flags passes", model.RepoSFTP, "sftp://127.0.0.1/data --user=deploy --keyFile=/root/.ssh/id_rsa", false},
+		{"sftp unknown flag blocked", model.RepoSFTP, "sftp://127.0.0.1/data --badflag=1", true},
 		{"unknown repo type", "bogus", "https://github.com/o/r.git", true},
 	}
 	for _, tt := range tests {

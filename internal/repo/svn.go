@@ -26,10 +26,13 @@ func (SvnRepo) CanRollback() bool {
 
 // Ping -
 func (SvnRepo) Ping(url string) error {
+	if strings.HasPrefix(strings.TrimSpace(url), "-") {
+		return ErrInvalidRepoURL
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), repoProbeTimeout)
 	defer cancel()
 	svn := pkg.SVN{}
-	if err := svn.LS(ctx, strings.Split(url, " ")...); err != nil {
+	if err := svn.LS(ctx, "--", url); err != nil {
 		if ctx.Err() != nil {
 			return err
 		}
@@ -48,10 +51,11 @@ func (SvnRepo) create(projectID int64, url string) error {
 		log.Trace("The project fail to remove, projectID:" + strconv.FormatInt(projectID, 10) + " ,error: " + err.Error())
 		return err
 	}
+	if strings.HasPrefix(strings.TrimSpace(url), "-") {
+		return ErrInvalidRepoURL
+	}
 	svn := pkg.SVN{}
-	options := strings.Split(url, " ")
-	options = append(options, srcPath)
-	if err := svn.Clone(options...); err != nil {
+	if err := svn.Clone("--", url, srcPath); err != nil {
 		log.Error("The project fail to initialize, projectID:" + strconv.FormatInt(projectID, 10) + " ,error: " + err.Error() + ", detail: " + svn.Err.String())
 		return err
 	}
@@ -67,7 +71,7 @@ func (svnRepo SvnRepo) Follow(projectID int64, target string, url string, _ stri
 
 	// the length of commit id is 40
 	log.Trace("projectID:" + strconv.FormatInt(projectID, 10) + " svn up")
-	if strings.Index(target, "r") == 0 {
+	if strings.HasPrefix(target, "r") {
 		if err := svn.Pull("-r", target); err != nil {
 			log.Error(err.Error() + ", detail: " + svn.Err.String())
 			return errors.New(svn.Err.String())

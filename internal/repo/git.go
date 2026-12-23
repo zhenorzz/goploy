@@ -24,10 +24,13 @@ func (GitRepo) CanRollback() bool {
 }
 
 func (GitRepo) Ping(url string) error {
+	if strings.HasPrefix(strings.TrimSpace(url), "-") {
+		return ErrInvalidRepoURL
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), repoProbeTimeout)
 	defer cancel()
 	git := pkg.GIT{}
-	if err := git.LsRemote(ctx, "-h", url); err != nil {
+	if err := git.LsRemote(ctx, "-h", "--", url); err != nil {
 		if ctx.Err() != nil {
 			return err
 		}
@@ -47,8 +50,11 @@ func (GitRepo) create(projectID int64, url string, branch string) error {
 		log.Error(fmt.Sprintf("The project fail to remove, projectID:%d, error: %s", projectID, err.Error()))
 		return err
 	}
+	if strings.HasPrefix(strings.TrimSpace(url), "-") {
+		return ErrInvalidRepoURL
+	}
 	git := pkg.GIT{}
-	if err := git.Clone(url, srcPath); err != nil {
+	if err := git.Clone("--", url, srcPath); err != nil {
 		log.Error(fmt.Sprintf("The project fail to initialize, projectID:%d, error:%s, detail:%s", projectID, err.Error(), git.Err.String()))
 		return err
 	}
@@ -72,6 +78,9 @@ func (GitRepo) create(projectID int64, url string, branch string) error {
 }
 
 func (gitRepo GitRepo) Follow(projectID int64, target string, url string, branch string) error {
+	if strings.HasPrefix(strings.TrimSpace(target), "-") {
+		return errors.New("invalid git target")
+	}
 	if err := gitRepo.create(projectID, url, branch); err != nil {
 		return err
 	}
@@ -106,10 +115,13 @@ func (gitRepo GitRepo) Follow(projectID int64, target string, url string, branch
 }
 
 func (GitRepo) RemoteBranchList(url string) ([]string, error) {
+	if strings.HasPrefix(strings.TrimSpace(url), "-") {
+		return []string{}, ErrInvalidRepoURL
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), repoProbeTimeout)
 	defer cancel()
 	git := pkg.GIT{}
-	if err := git.LsRemote(ctx, "-h", url); err != nil {
+	if err := git.LsRemote(ctx, "-h", "--", url); err != nil {
 		return []string{}, err
 	}
 
@@ -160,6 +172,9 @@ func (GitRepo) CommitLog(projectID int64, rows int) ([]CommitInfo, error) {
 }
 
 func (GitRepo) BranchLog(projectID int64, branch string, rows int) ([]CommitInfo, error) {
+	if strings.HasPrefix(strings.TrimSpace(branch), "-") {
+		return []CommitInfo{}, errors.New("invalid git branch")
+	}
 	git := pkg.GIT{Dir: config.GetProjectPath(projectID)}
 
 	if err := git.Log(branch, "--stat", "--pretty=format:`start`%H`%an`%at`%s`%d`", "-n", strconv.Itoa(rows)); err != nil {

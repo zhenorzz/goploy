@@ -34,8 +34,8 @@ func (p Project) Handler() []server.Route {
 	return []server.Route{
 		server.NewRoute("/project/getList", http.MethodGet, p.GetList).Permissions(config.ShowProjectPage),
 		server.NewRoute("/project/getLabelList", http.MethodGet, p.GetLabelList),
-		server.NewRoute("/project/pingRepos", http.MethodGet, p.PingRepos),
-		server.NewRoute("/project/getRemoteBranchList", http.MethodGet, p.GetRemoteBranchList),
+		server.NewRoute("/project/pingRepos", http.MethodGet, p.PingRepos).Permissions(config.AddProject, config.EditProject),
+		server.NewRoute("/project/getRemoteBranchList", http.MethodGet, p.GetRemoteBranchList).Permissions(config.AddProject, config.EditProject),
 		server.NewRoute("/project/getBindServerList", http.MethodGet, p.GetBindServerList),
 		server.NewRoute("/project/getBindUserList", http.MethodGet, p.GetBindUserList),
 		server.NewRoute("/project/getProjectFileList", http.MethodGet, p.GetProjectFileList).Permissions(config.FileSync),
@@ -133,9 +133,8 @@ func (Project) PingRepos(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: "repository is not accessible"}
 	}
 
-	if strings.HasSuffix(reqData.URL, "git@") {
-		host := strings.Split(reqData.URL, "git@")[1]
-		host = strings.Split(host, ":")[0]
+	if strings.HasPrefix(reqData.URL, "git@") {
+		host := strings.Split(strings.TrimPrefix(reqData.URL, "git@"), ":")[0]
 		homeDir, err := os.UserHomeDir()
 		if err != nil {
 			return response.JSON{Code: response.Error, Message: err.Error()}
@@ -148,7 +147,7 @@ func (Project) PingRepos(gp *server.Goploy) server.Response {
 		if err := cmd.Run(); err != nil {
 			cmdOutbuf.Reset()
 			cmdErrbuf.Reset()
-			cmd := exec.Command("ssh-keyscan", host)
+			cmd := exec.Command("ssh-keyscan", "--", host)
 			cmd.Stdout = &cmdOutbuf
 			cmd.Stderr = &cmdErrbuf
 			if err := cmd.Run(); err != nil {
@@ -201,9 +200,8 @@ func (Project) GetRemoteBranchList(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: "repository is not accessible"}
 	}
 
-	if strings.Contains(reqData.URL, "git@") {
-		host := strings.Split(reqData.URL, "git@")[1]
-		host = strings.Split(host, ":")[0]
+	if strings.HasPrefix(reqData.URL, "git@") {
+		host := strings.Split(strings.TrimPrefix(reqData.URL, "git@"), ":")[0]
 		homeDir, err := os.UserHomeDir()
 		if err != nil {
 			return response.JSON{Code: response.Error, Message: err.Error()}
@@ -216,7 +214,7 @@ func (Project) GetRemoteBranchList(gp *server.Goploy) server.Response {
 		if err := cmd.Run(); err != nil {
 			cmdOutbuf.Reset()
 			cmdErrbuf.Reset()
-			cmd := exec.Command("ssh-keyscan", host)
+			cmd := exec.Command("ssh-keyscan", "--", host)
 			cmd.Stdout = &cmdOutbuf
 			cmd.Stderr = &cmdErrbuf
 			if err := cmd.Run(); err != nil {
@@ -619,7 +617,7 @@ func (Project) Edit(gp *server.Goploy) server.Response {
 		srcPath := config.GetProjectPath(projectData.ID)
 		_, err := os.Stat(srcPath)
 		if err == nil || os.IsNotExist(err) == false {
-			cmd := exec.Command("git", "remote", "set-url", "origin", reqData.URL)
+			cmd := exec.Command("git", "remote", "set-url", "origin", "--", reqData.URL)
 			cmd.Dir = srcPath
 			if err := cmd.Run(); err != nil {
 				return response.JSON{Code: response.Error, Message: "Project change url fail, you can do it manually, reason: " + err.Error()}

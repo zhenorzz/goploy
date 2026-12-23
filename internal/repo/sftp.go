@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -163,9 +164,32 @@ func (sftpRepo SftpRepo) dial(rawURL string) (*ssh.Client, error) {
 		port, _ = strconv.Atoi(h[1])
 	}
 
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	sshDir, err := filepath.Abs(filepath.Join(homeDir, ".ssh"))
+	if err != nil {
+		return nil, err
+	}
+	absKeyFile := keyFile
+	if absKeyFile == "" {
+		absKeyFile = filepath.Join(sshDir, "id_rsa")
+	} else if !filepath.IsAbs(absKeyFile) {
+		absKeyFile = filepath.Join(sshDir, absKeyFile)
+	}
+	absKeyFile, err = filepath.Abs(absKeyFile)
+	if err != nil || !pkg.IsPathWithinBase(sshDir, absKeyFile) {
+		return nil, fmt.Errorf("keyFile must be inside .ssh")
+	}
+	resolvedKeyFile, err := filepath.EvalSymlinks(absKeyFile)
+	if err != nil || !pkg.IsPathWithinBase(sshDir, resolvedKeyFile) {
+		return nil, fmt.Errorf("keyFile must be inside .ssh")
+	}
+
 	client, err := pkg.SSHConfig{
 		User: user,
-		Path: keyFile,
+		Path: resolvedKeyFile,
 		Host: host,
 		Port: port,
 	}.Dial()
@@ -179,7 +203,6 @@ func (sftpRepo SftpRepo) dial(rawURL string) (*ssh.Client, error) {
 func (SftpRepo) parseURL(rawURL string) (_url, user, keyFile string) {
 	_url = rawURL
 	user = "root"
-	keyFile = "/root/.ssh/id_rsa"
 	urlSplit := strings.Split(rawURL, " ")
 	for _, item := range urlSplit {
 		if item == "" {

@@ -51,7 +51,22 @@ func ValidateRepoURL(repoType, rawURL string) error {
 		return ErrInvalidRepoURL
 	}
 
-	scheme, host, isHTTP, err := parseRepoURL(rawURL)
+	targetURL := rawURL
+	if repoType == model.RepoSFTP {
+		// SFTP URLs may carry --user=... and --keyFile=... flags alongside the URL.
+		targetURL = ""
+		for _, item := range strings.Fields(rawURL) {
+			if strings.HasPrefix(item, "--user=") || strings.HasPrefix(item, "--keyFile=") {
+				continue
+			}
+			if strings.HasPrefix(item, "-") || targetURL != "" {
+				return ErrInvalidRepoURL
+			}
+			targetURL = item
+		}
+	}
+
+	scheme, host, isHTTP, err := parseRepoURL(targetURL)
 	if err != nil {
 		return err
 	}
@@ -71,13 +86,13 @@ func ValidateRepoURL(repoType, rawURL string) error {
 // handling scheme:// and SCP-like "[user@]host:path" forms.
 func parseRepoURL(raw string) (scheme, host string, isHTTP bool, err error) {
 	raw = strings.TrimSpace(raw)
-	if raw == "" {
+	if raw == "" || strings.HasPrefix(raw, "-") || strings.ContainsAny(raw, " \t\r\n\x00") {
 		return "", "", false, ErrInvalidRepoURL
 	}
 
 	if strings.Contains(raw, "://") {
 		u, perr := url.Parse(raw)
-		if perr != nil || u.Hostname() == "" {
+		if perr != nil || u.Hostname() == "" || strings.HasPrefix(u.Hostname(), "-") {
 			return "", "", false, ErrInvalidRepoURL
 		}
 		s := strings.ToLower(u.Scheme)
@@ -90,7 +105,7 @@ func parseRepoURL(raw string) (scheme, host string, isHTTP bool, err error) {
 		if at := strings.LastIndexByte(userHost, '@'); at >= 0 {
 			userHost = userHost[at+1:]
 		}
-		if userHost == "" {
+		if userHost == "" || strings.HasPrefix(userHost, "-") {
 			return "", "", false, ErrInvalidRepoURL
 		}
 		return "ssh", userHost, false, nil

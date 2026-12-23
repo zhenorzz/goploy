@@ -24,9 +24,9 @@ type Repository api.API
 
 func (r Repository) Handler() []server.Route {
 	return []server.Route{
-		server.NewRoute("/repository/getCommitList", http.MethodGet, r.GetCommitList),
-		server.NewRoute("/repository/getBranchList", http.MethodGet, r.GetBranchList),
-		server.NewRoute("/repository/getTagList", http.MethodGet, r.GetTagList),
+		server.NewRoute("/repository/getCommitList", http.MethodGet, r.GetCommitList).Permissions(config.ShowDeployPage, config.DeployProject, config.ShowProjectPage),
+		server.NewRoute("/repository/getBranchList", http.MethodGet, r.GetBranchList).Permissions(config.ShowDeployPage, config.DeployProject, config.ShowProjectPage),
+		server.NewRoute("/repository/getTagList", http.MethodGet, r.GetTagList).Permissions(config.ShowDeployPage, config.DeployProject, config.ShowProjectPage),
 		server.NewRoute("/repository/getFileList", http.MethodGet, r.GetFileList).Permissions(config.ManageRepository),
 		server.NewRoute("/repository/previewFile", http.MethodGet, r.PreviewFile).Permissions(config.ManageRepository),
 		server.NewRoute("/repository/downloadFile", http.MethodGet, r.DownloadFile).Permissions(config.ManageRepository),
