@@ -11,6 +11,7 @@ import (
 	"fmt"
 	log "github.com/sirupsen/logrus"
 	"github.com/zhenorzz/goploy/config"
+	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/pkg"
 	"os"
 	"strconv"
@@ -26,8 +27,8 @@ func (SvnRepo) CanRollback() bool {
 
 // Ping -
 func (SvnRepo) Ping(url string) error {
-	if strings.HasPrefix(strings.TrimSpace(url), "-") {
-		return ErrInvalidRepoURL
+	if err := ValidateRepoURLSyntax(model.RepoSVN, url); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), repoProbeTimeout)
 	defer cancel()
@@ -51,8 +52,8 @@ func (SvnRepo) create(projectID int64, url string) error {
 		log.Trace("The project fail to remove, projectID:" + strconv.FormatInt(projectID, 10) + " ,error: " + err.Error())
 		return err
 	}
-	if strings.HasPrefix(strings.TrimSpace(url), "-") {
-		return ErrInvalidRepoURL
+	if err := ValidateRepoURLSyntax(model.RepoSVN, url); err != nil {
+		return err
 	}
 	svn := pkg.SVN{}
 	if err := svn.Clone("--", url, srcPath); err != nil {

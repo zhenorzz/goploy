@@ -14,6 +14,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 	"github.com/zhenorzz/goploy/config"
+	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/pkg"
 )
 
@@ -24,8 +25,8 @@ func (GitRepo) CanRollback() bool {
 }
 
 func (GitRepo) Ping(url string) error {
-	if strings.HasPrefix(strings.TrimSpace(url), "-") {
-		return ErrInvalidRepoURL
+	if err := ValidateRepoURLSyntax(model.RepoGit, url); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), repoProbeTimeout)
 	defer cancel()
@@ -50,8 +51,8 @@ func (GitRepo) create(projectID int64, url string, branch string) error {
 		log.Error(fmt.Sprintf("The project fail to remove, projectID:%d, error: %s", projectID, err.Error()))
 		return err
 	}
-	if strings.HasPrefix(strings.TrimSpace(url), "-") {
-		return ErrInvalidRepoURL
+	if err := ValidateRepoURLSyntax(model.RepoGit, url); err != nil {
+		return err
 	}
 	git := pkg.GIT{}
 	if err := git.Clone("--", url, srcPath); err != nil {
@@ -78,7 +79,8 @@ func (GitRepo) create(projectID int64, url string, branch string) error {
 }
 
 func (gitRepo GitRepo) Follow(projectID int64, target string, url string, branch string) error {
-	if strings.HasPrefix(strings.TrimSpace(target), "-") {
+	trimmedTarget := strings.TrimSpace(target)
+	if trimmedTarget == "" || strings.HasPrefix(trimmedTarget, "-") {
 		return errors.New("invalid git target")
 	}
 	if err := gitRepo.create(projectID, url, branch); err != nil {
@@ -172,12 +174,13 @@ func (GitRepo) CommitLog(projectID int64, rows int) ([]CommitInfo, error) {
 }
 
 func (GitRepo) BranchLog(projectID int64, branch string, rows int) ([]CommitInfo, error) {
-	if strings.HasPrefix(strings.TrimSpace(branch), "-") {
+	trimmedBranch := strings.TrimSpace(branch)
+	if trimmedBranch == "" || strings.HasPrefix(trimmedBranch, "-") {
 		return []CommitInfo{}, errors.New("invalid git branch")
 	}
 	git := pkg.GIT{Dir: config.GetProjectPath(projectID)}
 
-	if err := git.Log(branch, "--stat", "--pretty=format:`start`%H`%an`%at`%s`%d`", "-n", strconv.Itoa(rows)); err != nil {
+	if err := git.Log("--stat", "--pretty=format:`start`%H`%an`%at`%s`%d`", "-n", strconv.Itoa(rows), branch, "--"); err != nil {
 		return []CommitInfo{}, err
 	}
 
@@ -213,7 +216,7 @@ func (GitRepo) TagLog(projectID int64, rows int) ([]CommitInfo, error) {
 
 	firstNTags := tags[:rows]
 	for _, tag := range firstNTags {
-		if err := git.Tag("-d", tag); err != nil {
+		if err := git.Tag("-d", "--", tag); err != nil {
 			return []CommitInfo{}, err
 		}
 	}

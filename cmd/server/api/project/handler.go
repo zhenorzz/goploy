@@ -469,6 +469,12 @@ func (Project) Add(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if reqData.RepoType != model.RepoEmpty && reqData.URL != "" {
+		if err := repo.ValidateRepoURLSyntax(reqData.RepoType, reqData.URL); err != nil {
+			return response.JSON{Code: response.Error, Message: err.Error()}
+		}
+	}
+
 	for _, serverID := range reqData.ServerIDs {
 		if _, err := (model.Server{ID: serverID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
 			return response.JSON{Code: response.Deny, Message: "no permission to bind server"}
@@ -571,6 +577,12 @@ func (Project) Edit(gp *server.Goploy) server.Response {
 
 	if err := verifyProjectScript(reqData.Script); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	if reqData.RepoType != model.RepoEmpty && reqData.URL != "" {
+		if err := repo.ValidateRepoURLSyntax(reqData.RepoType, reqData.URL); err != nil {
+			return response.JSON{Code: response.Error, Message: err.Error()}
+		}
 	}
 
 	projectData, err := model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()

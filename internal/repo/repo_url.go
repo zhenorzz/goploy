@@ -42,14 +42,35 @@ var repoSchemes = map[string]map[string]bool{
 	model.RepoSFTP: {"sftp": true, "ssh": true},
 }
 
+// ValidateRepoURLSyntax performs offline syntax and per-type scheme allowlist
+// validation without making network requests.
+func ValidateRepoURLSyntax(repoType, rawURL string) error {
+	_, _, err := parseAllowedRepoURL(repoType, rawURL)
+	return err
+}
+
 // ValidateRepoURL enforces a per-type scheme allowlist, blocks never-legit
 // addresses (cloud metadata, link-local, multicast, unspecified), and requires
 // a genuine smart-HTTP advertisement for HTTP(S) Git URLs. Loopback and private
 // ranges stay allowed for same-box/internal hosting.
 func ValidateRepoURL(repoType, rawURL string) error {
+	host, isHTTP, err := parseAllowedRepoURL(repoType, rawURL)
+	if err != nil {
+		return err
+	}
+
+	if isHTTP {
+		return smartHTTPPrecheck(rawURL)
+	}
+	// Subprocess-based clients (git/svn) can't be IP-pinned, so best-effort
+	// resolve-and-check before handing the URL off.
+	return checkHostAddress(host)
+}
+
+func parseAllowedRepoURL(repoType, rawURL string) (host string, isHTTP bool, err error) {
 	allowed, ok := repoSchemes[repoType]
 	if !ok {
-		return ErrInvalidRepoURL
+		return "", false, ErrInvalidRepoURL
 	}
 
 	targetURL := rawURL
@@ -61,7 +82,7 @@ func ValidateRepoURL(repoType, rawURL string) error {
 				continue
 			}
 			if strings.HasPrefix(item, "-") || targetURL != "" {
-				return ErrInvalidRepoURL
+				return "", false, ErrInvalidRepoURL
 			}
 			targetURL = item
 		}
@@ -69,18 +90,12 @@ func ValidateRepoURL(repoType, rawURL string) error {
 
 	scheme, host, isHTTP, err := parseRepoURL(targetURL)
 	if err != nil {
-		return err
+		return "", false, err
 	}
 	if !allowed[scheme] {
-		return ErrInvalidRepoURL
+		return "", false, ErrInvalidRepoURL
 	}
-
-	if isHTTP {
-		return smartHTTPPrecheck(rawURL)
-	}
-	// Subprocess-based clients (git/svn) can't be IP-pinned, so best-effort
-	// resolve-and-check before handing the URL off.
-	return checkHostAddress(host)
+	return host, isHTTP, nil
 }
 
 // parseRepoURL splits a repository URL into its lower-cased scheme and host,
@@ -101,7 +116,11 @@ func parseRepoURL(raw string) (scheme, host string, isHTTP bool, err error) {
 	}
 
 	// SCP-like: "[user@]host:path" -- a ":" with no "/" before it and no "://".
+	// Reject "::" (Git remote-helper syntax such as "ext::...").
 	if idx := strings.IndexByte(raw, ':'); idx > 0 && strings.IndexByte(raw[:idx], '/') < 0 {
+		if strings.HasPrefix(raw[idx:], "::") {
+			return "", "", false, ErrInvalidRepoURL
+		}
 		userHost := raw[:idx]
 		if at := strings.LastIndexByte(userHost, '@'); at >= 0 {
 			userHost = userHost[at+1:]
