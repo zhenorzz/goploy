@@ -5,8 +5,13 @@
 package middleware
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/zhenorzz/goploy/config"
 	"github.com/zhenorzz/goploy/internal/model"
@@ -36,17 +41,53 @@ func HasProjectPermission(gp *server.Goploy) error {
 }
 
 func FilterEvent(gp *server.Goploy) error {
-	if XGitHubEvent := gp.Request.Header.Get("X-GitHub-Event"); len(XGitHubEvent) != 0 && XGitHubEvent == "push" {
+	secret := config.Toml.APP.WebhookSecret
+	h := gp.Request.Header
+
+	switch {
+	case h.Get("X-GitHub-Event") == "push":
+		if secret != "" {
+			mac := hmac.New(sha256.New, []byte(secret))
+			mac.Write(gp.Body)
+			expected := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+			if !hmac.Equal([]byte(expected), []byte(strings.ToLower(h.Get("X-Hub-Signature-256")))) {
+				return errors.New("invalid webhook signature")
+			}
+		}
 		return nil
-	} else if XGitLabEvent := gp.Request.Header.Get("X-Gitlab-Event"); len(XGitLabEvent) != 0 && XGitLabEvent == "Push Hook" {
+	case h.Get("X-Gitlab-Event") == "Push Hook":
+		if secret != "" && subtle.ConstantTimeCompare([]byte(secret), []byte(h.Get("X-Gitlab-Token"))) != 1 {
+			return errors.New("invalid webhook token")
+		}
 		return nil
-	} else if XGiteeEvent := gp.Request.Header.Get("X-Gitee-Event"); len(XGiteeEvent) != 0 && XGiteeEvent == "Push Hook" {
+	case h.Get("X-Gitee-Event") == "Push Hook":
+		if secret != "" && subtle.ConstantTimeCompare([]byte(secret), []byte(h.Get("X-Gitee-Token"))) != 1 {
+			return errors.New("invalid webhook token")
+		}
 		return nil
-	} else if XSVNEvent := gp.Request.Header.Get("X-SVN-Event"); len(XSVNEvent) != 0 && XSVNEvent == "push" {
+	case h.Get("X-SVN-Event") == "push":
+		if secret != "" {
+			token := h.Get("X-SVN-Token")
+			if token == "" {
+				token = h.Get("X-Goploy-Token")
+			}
+			if subtle.ConstantTimeCompare([]byte(secret), []byte(token)) != 1 {
+				return errors.New("invalid webhook token")
+			}
+		}
 		return nil
-	} else if XSVNEvent := gp.Request.Header.Get("X-Codeup-Event"); len(XSVNEvent) != 0 && XSVNEvent == "Push Hook" {
+	case h.Get("X-Codeup-Event") == "Push Hook":
+		if secret != "" {
+			token := h.Get("X-Codeup-Token")
+			if token == "" {
+				token = h.Get("X-Goploy-Token")
+			}
+			if subtle.ConstantTimeCompare([]byte(secret), []byte(token)) != 1 {
+				return errors.New("invalid webhook token")
+			}
+		}
 		return nil
-	} else {
+	default:
 		return errors.New("only receive push event")
 	}
 }

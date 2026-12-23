@@ -929,7 +929,7 @@ func (Deploy) Webhook(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if project.State != model.Disable {
+	if project.State != model.Enable {
 		return response.JSON{Code: response.Deny, Message: "Project is disabled"}
 	}
 
@@ -941,7 +941,11 @@ func (Deploy) Webhook(gp *server.Goploy) server.Response {
 	if project.RepoType == model.RepoSVN {
 		branch = reqData.Ref
 	} else {
-		branch = strings.Split(reqData.Ref, "/")[2]
+		parts := strings.Split(reqData.Ref, "/")
+		if len(parts) < 3 {
+			return response.JSON{Code: response.IllegalParam, Message: "invalid ref"}
+		}
+		branch = strings.Join(parts[2:], "/")
 	}
 
 	if project.Branch != branch {

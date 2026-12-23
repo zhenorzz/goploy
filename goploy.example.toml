@@ -9,6 +9,8 @@ passwordPeriod = 0
 LoginMaxErrorTimes = 5
 # The duration of lockout after reaching the maximum number of login attempts
 LoginLockDuration = 1800
+# Optional shared secret to verify /deploy/webhook signatures
+webhookSecret = ''
 
 [cors]
 enabled = false

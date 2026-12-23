@@ -18,6 +18,7 @@ type APPConfig struct {
 	PasswordPeriod     int           `toml:"passwordPeriod"`
 	LoginMaxErrorTimes int           `toml:"loginMaxErrorTimes"`
 	LoginLockDuration  time.Duration `toml:"loginLockDuration"`
+	WebhookSecret      string        `toml:"webhookSecret"`
 }
 
 func (a *APPConfig) OnChange() error {
