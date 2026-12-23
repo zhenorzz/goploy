@@ -6,7 +6,9 @@ package deploy
 
 import (
 	"bytes"
+	"crypto/hmac"
 	"crypto/md5"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -955,10 +957,27 @@ func (Deploy) Webhook(gp *server.Goploy) server.Response {
 	return response.JSON{Message: "receive push signal"}
 }
 
+func signReviewCallback(reviewID, expires int64) string {
+	mac := hmac.New(sha256.New, []byte(config.Toml.JWT.Key))
+	mac.Write([]byte(fmt.Sprintf("goploy:review-callback:%d:%d", reviewID, expires)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
 func (Deploy) Callback(gp *server.Goploy) server.Response {
 	projectReviewID, err := strconv.ParseInt(gp.URLQuery.Get("project_review_id"), 10, 64)
+	if err != nil || projectReviewID <= 0 {
+		return response.JSON{Code: response.Deny, Message: "invalid project_review_id"}
+	}
+	expires, err := strconv.ParseInt(gp.URLQuery.Get("expires"), 10, 64)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "invalid callback signature"}
+	}
+	if expires < time.Now().Unix() {
+		return response.JSON{Code: response.Deny, Message: "callback link expired"}
+	}
+	sign := strings.ToLower(gp.URLQuery.Get("sign"))
+	if !hmac.Equal([]byte(signReviewCallback(projectReviewID, expires)), []byte(sign)) {
+		return response.JSON{Code: response.Deny, Message: "invalid callback signature"}
 	}
 
 	projectReviewModel := model.ProjectReview{
@@ -1064,11 +1083,13 @@ func projectReview(gp *server.Goploy, project model.Project, commitID string, br
 		return err
 	}
 	if len(reviewURL) > 0 {
+		expires := time.Now().Add(7 * 24 * time.Hour).Unix()
+		sign := signReviewCallback(id, expires)
 		callback := "http://"
 		if gp.Request.TLS != nil {
 			callback = "https://"
 		}
-		callback += gp.Request.Host + "/deploy/callback?project_review_id=" + strconv.FormatInt(id, 10)
+		callback += fmt.Sprintf("%s/deploy/callback?project_review_id=%d&expires=%d&sign=%s", gp.Request.Host, id, expires, sign)
 		callback = url.QueryEscape(callback)
 		reviewURL = strings.Replace(reviewURL, "__CALLBACK__", callback, 1)
 
