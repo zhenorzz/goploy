@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/zhenorzz/goploy/internal/model"
+	"github.com/zhenorzz/goploy/internal/pkg"
 )
 
 func TestParseRepoURL(t *testing.T) {
@@ -85,7 +86,7 @@ func TestIsBlockedIP(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := isBlockedIP(net.ParseIP(tt.ip)); got != tt.want {
+			if got := pkg.IsBlockedIP(net.ParseIP(tt.ip)); got != tt.want {
 				t.Errorf("isBlockedIP(%s) = %v, want %v", tt.ip, got, tt.want)
 			}
 		})

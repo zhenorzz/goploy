@@ -6,15 +6,16 @@ package monitor
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"github.com/zhenorzz/goploy/internal/model"
+	"github.com/zhenorzz/goploy/internal/pkg"
 	"golang.org/x/crypto/ssh"
-	"net"
-	"net/http"
 	"os/exec"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -96,7 +97,7 @@ func (m Monitor) Check() error {
 	case 3:
 		err = m.CheckHostAlive()
 	case 4:
-		m.Target.Script = fmt.Sprintf("ps -ef|grep -v grep|grep %s", m.Target.Process)
+		m.Target.Script = fmt.Sprintf("ps -ef|grep -v grep|grep -- %s", pkg.QuoteShellPath("linux", m.Target.Process))
 		fallthrough
 	case 5:
 		err = m.CheckScript()
@@ -107,13 +108,14 @@ func (m Monitor) Check() error {
 }
 
 func (m Monitor) CheckSite() error {
+	client := pkg.NewSafeHTTPClient(m.Target.Timeout * time.Second)
 	for _, url := range m.Target.Items {
-		client := http.Client{
-			Timeout: m.Target.Timeout * time.Second,
-		}
-		if resp, err := client.Get(url); err != nil {
+		resp, err := client.Get(url)
+		if err != nil {
 			return err
-		} else if resp.StatusCode < 200 || resp.StatusCode >= 400 {
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode < 200 || resp.StatusCode >= 400 {
 			return errors.New("Unexpected response status code: " + strconv.Itoa(resp.StatusCode))
 		}
 	}
@@ -122,7 +124,7 @@ func (m Monitor) CheckSite() error {
 
 func (m Monitor) CheckPort() error {
 	for _, address := range m.Target.Items {
-		conn, err := net.DialTimeout("tcp", address, m.Target.Timeout*time.Second)
+		conn, err := pkg.DialChecked(context.Background(), "tcp", address, m.Target.Timeout*time.Second)
 		if err != nil {
 			return err
 		}
@@ -134,11 +136,14 @@ func (m Monitor) CheckPort() error {
 func (m Monitor) CheckHostAlive() error {
 	var stdout, stderr bytes.Buffer
 	for _, addr := range m.Target.Items {
+		if strings.HasPrefix(strings.TrimSpace(addr), "-") {
+			return errors.New("invalid host address")
+		}
 		var arg []string
 		if runtime.GOOS == "windows" {
 			arg = append(arg, "-n", "1", "-w", strconv.Itoa(int(m.Target.Timeout*1000)), addr)
 		} else {
-			arg = append(arg, "-c", "1", "-W", strconv.Itoa(int(m.Target.Timeout)), addr)
+			arg = append(arg, "-c", "1", "-W", strconv.Itoa(int(m.Target.Timeout)), "--", addr)
 		}
 
 		stdout.Reset()
@@ -177,59 +182,47 @@ func (m Monitor) CheckScript() error {
 	return nil
 }
 func (m Monitor) RunFailScript(serverID int64) error {
-	if m.FailScript.IsValid() {
-		sId := m.FailScript.ServerID
-		if sId == 0 && serverID != -1 {
-			sId = serverID
-		}
-
-		if sId != -1 {
-			server, client, session, err := NewServerSession(m.NamespaceID, sId, m.Target.Timeout*time.Second)
-			if err != nil {
-				return err
-			}
-
-			err = session.Run(server.ReplaceVars(m.FailScript.Content))
-			_ = client.Close()
-			_ = session.Close()
-			return err
-		} else {
-			cmd := exec.Command(m.FailScript.Content)
-			if output, err := cmd.CombinedOutput(); err != nil {
-				return fmt.Errorf("err: %s, detail: %s", err, string(output))
-			}
-		}
-
+	if !m.FailScript.IsValid() {
+		return nil
 	}
-	return nil
+	sId := m.FailScript.ServerID
+	if sId == 0 && serverID > 0 {
+		sId = serverID
+	}
+	if sId <= 0 {
+		return errors.New("no target server specified")
+	}
+
+	server, client, session, err := NewServerSession(m.NamespaceID, sId, m.Target.Timeout*time.Second)
+	if err != nil {
+		return err
+	}
+	err = session.Run(server.ReplaceVars(m.FailScript.Content))
+	_ = client.Close()
+	_ = session.Close()
+	return err
 }
+
 func (m Monitor) RunSuccessScript(serverID int64) error {
-	if m.SuccessScript.IsValid() {
-		sId := m.SuccessScript.ServerID
-
-		if sId == 0 && serverID != -1 {
-			sId = serverID
-		}
-
-		if sId != -1 {
-			server, client, session, err := NewServerSession(m.NamespaceID, sId, m.Target.Timeout*time.Second)
-			if err != nil {
-				return err
-			}
-
-			err = session.Run(server.ReplaceVars(m.SuccessScript.Content))
-			_ = client.Close()
-			_ = session.Close()
-			return err
-		} else {
-			cmd := exec.Command(m.SuccessScript.Content)
-			if output, err := cmd.CombinedOutput(); err != nil {
-				return fmt.Errorf("err: %s, detail: %s", err, string(output))
-			}
-		}
-
+	if !m.SuccessScript.IsValid() {
+		return nil
 	}
-	return nil
+	sId := m.SuccessScript.ServerID
+	if sId == 0 && serverID > 0 {
+		sId = serverID
+	}
+	if sId <= 0 {
+		return errors.New("no target server specified")
+	}
+
+	server, client, session, err := NewServerSession(m.NamespaceID, sId, m.Target.Timeout*time.Second)
+	if err != nil {
+		return err
+	}
+	err = session.Run(server.ReplaceVars(m.SuccessScript.Content))
+	_ = client.Close()
+	_ = session.Close()
+	return err
 }
 
 func NewServerSession(namespaceID, serverID int64, timeout time.Duration) (model.Server, *ssh.Client, *ssh.Session, error) {

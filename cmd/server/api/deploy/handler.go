@@ -1109,7 +1109,7 @@ func projectReview(gp *server.Goploy, project model.Project, commitID string, br
 		callback = url.QueryEscape(callback)
 		reviewURL = strings.Replace(reviewURL, "__CALLBACK__", callback, 1)
 
-		resp, err := http.Get(reviewURL)
+		resp, err := pkg.NewSafeHTTPClient(15 * time.Second).Get(reviewURL)
 		if err != nil {
 			return err
 		}

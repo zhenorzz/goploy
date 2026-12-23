@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/zhenorzz/goploy/internal/model"
+	"github.com/zhenorzz/goploy/internal/pkg"
 )
 
 // ErrRepoUnreachable is the client-safe error for an unreachable repository;
@@ -122,18 +123,11 @@ func checkHostAddress(host string) error {
 		return fmt.Errorf("%w: resolve %q", ErrRepoUnreachable, host)
 	}
 	for _, ip := range ips {
-		if isBlockedIP(ip) {
+		if pkg.IsBlockedIP(ip) {
 			return fmt.Errorf("%w: blocked address for %q", ErrRepoUnreachable, host)
 		}
 	}
 	return nil
-}
-
-// isBlockedIP blocks only never-legit ranges (link-local incl. cloud metadata,
-// multicast, unspecified); loopback/private stay allowed.
-func isBlockedIP(ip net.IP) bool {
-	return ip.IsUnspecified() || ip.IsMulticast() ||
-		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()
 }
 
 // smartHTTPPrecheck requires a genuine smart-HTTP advertisement (status 200,
@@ -156,7 +150,7 @@ func smartHTTPPrecheck(rawURL string) error {
 		},
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-				return dialChecked(ctx, network, addr)
+				return pkg.DialChecked(ctx, network, addr, 5*time.Second)
 			},
 		},
 	}
@@ -182,35 +176,6 @@ func smartHTTPPrecheck(rawURL string) error {
 		return fmt.Errorf("%w: malformed advertisement", ErrRepoUnreachable)
 	}
 	return nil
-}
-
-// dialChecked skips blocked IPs and dials a validated one directly, pinning
-// the connection so resolution can't redirect to a blocked address.
-func dialChecked(ctx context.Context, network, addr string) (net.Conn, error) {
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return nil, err
-	}
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil {
-		return nil, err
-	}
-	dialer := &net.Dialer{Timeout: 5 * time.Second}
-	var lastErr error
-	for _, ip := range ips {
-		if isBlockedIP(ip.IP) {
-			continue
-		}
-		conn, derr := dialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
-		if derr == nil {
-			return conn, nil
-		}
-		lastErr = derr
-	}
-	if lastErr != nil {
-		return nil, lastErr
-	}
-	return nil, fmt.Errorf("%w: blocked address", ErrRepoUnreachable)
 }
 
 // readFirstPktLine reads one git pkt-line: 4 hex length digits then payload;

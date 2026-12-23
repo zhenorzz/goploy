@@ -6,10 +6,12 @@ import (
 	"fmt"
 	log "github.com/sirupsen/logrus"
 	"github.com/zhenorzz/goploy/internal/model"
+	"github.com/zhenorzz/goploy/internal/pkg"
 	"github.com/zhenorzz/goploy/internal/repo"
 	"io"
 	"net/http"
 	"text/template"
+	"time"
 )
 
 type DeployData struct {
@@ -38,6 +40,7 @@ const (
 )
 
 func Send(name string, useBy string, data any, notifyType uint8, notifyTarget string) error {
+	httpClient := pkg.NewSafeHTTPClient(15 * time.Second)
 	if notifyType == model.NotifyCustom {
 		type message struct {
 			Data any `json:"data"`
@@ -46,11 +49,12 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 			Data: data,
 		}
 		b, _ := json.Marshal(msg)
-		_, err := http.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
+		resp, err := httpClient.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
 		if err != nil {
 			log.Error(fmt.Sprintf("%s notify exec err: %s", name, err))
 			return err
 		}
+		_ = resp.Body.Close()
 		return nil
 	}
 
@@ -113,7 +117,7 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 			},
 		}
 		b, _ := json.Marshal(msg)
-		resp, err = http.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
+		resp, err = httpClient.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
 	} else if notifyType == model.NotifyDingTalk {
 		type markdown struct {
 			Title string `json:"title"`
@@ -131,7 +135,7 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 			},
 		}
 		b, _ := json.Marshal(msg)
-		resp, err = http.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
+		resp, err = httpClient.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
 	} else if notifyType == model.NotifyFeiShu {
 		type content struct {
 			Text string `json:"text"`
@@ -148,7 +152,7 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 			},
 		}
 		b, _ := json.Marshal(msg)
-		resp, err = http.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
+		resp, err = httpClient.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
 	}
 
 	if err != nil {
