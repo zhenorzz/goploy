@@ -37,6 +37,10 @@ func (Cron) GetList(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if _, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
+
 	crons, err := model.Cron{ServerID: reqData.ServerID}.GetList()
 
 	if err != nil {
@@ -60,6 +64,10 @@ func (Cron) GetLogs(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.IllegalParam, Message: err.Error()}
+	}
+
+	if _, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	crons, err := model.CronLog{ServerID: reqData.ServerID, CronID: reqData.CronID}.GetList(reqData.Page, reqData.Rows)
@@ -87,6 +95,10 @@ func (Cron) Add(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	if _, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	id, err := model.Cron{
@@ -123,7 +135,15 @@ func (Cron) Edit(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	err := model.Cron{
+	existingCron, err := model.Cron{ID: reqData.ID}.GetData()
+	if err != nil {
+		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := (model.Server{ID: existingCron.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
+
+	err = model.Cron{
 		ID:          reqData.ID,
 		Expression:  reqData.Expression,
 		Command:     reqData.Command,
@@ -146,6 +166,14 @@ func (Cron) Remove(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	existingCron, err := model.Cron{ID: reqData.ID}.GetData()
+	if err != nil {
+		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := (model.Server{ID: existingCron.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	if err := (model.Cron{ID: reqData.ID}).RemoveRow(); err != nil {

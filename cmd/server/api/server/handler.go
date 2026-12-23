@@ -117,6 +117,10 @@ func (Server) GetBindProjectList(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if _, err := (model.Server{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
+
 	projectServers, err := model.ProjectServer{ServerID: reqData.ID}.GetBindProjectListByServerID()
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -383,6 +387,9 @@ func (s Server) Add(gp *server.Goploy) server.Response {
 	if reqData.NamespaceID != 0 && reqData.NamespaceID != gp.Namespace.ID {
 		return response.JSON{Code: response.Error, Message: "invalid namespace"}
 	}
+	if reqData.NamespaceID == 0 && gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "only super manager can add global server"}
+	}
 
 	srv := model.Server{
 		NamespaceID:  reqData.NamespaceID,
@@ -447,8 +454,12 @@ func (s Server) Edit(gp *server.Goploy) server.Response {
 	if reqData.NamespaceID != 0 && reqData.NamespaceID != gp.Namespace.ID {
 		return response.JSON{Code: response.Error, Message: "invalid namespace"}
 	}
-	if _, err := (model.Server{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+	existingSrv, err := (model.Server{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if (existingSrv.NamespaceID == 0 || reqData.NamespaceID == 0) && gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "only super manager can edit global server"}
 	}
 	srv := model.Server{
 		ID:           reqData.ID,
@@ -492,8 +503,12 @@ func (Server) Toggle(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Server{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+	existingSrv, err := (model.Server{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if existingSrv.NamespaceID == 0 && gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "only super manager can toggle global server"}
 	}
 
 	if err := (model.Server{ID: reqData.ID, State: reqData.State}).ToggleRow(); err != nil {
@@ -1013,6 +1028,10 @@ func (Server) Report(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	if _, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	datetimeRange := strings.Split(reqData.DatetimeRange, ",")

@@ -25,6 +25,47 @@ type Cron struct {
 
 type Crons []Cron
 
+func (c Cron) GetData() (Cron, error) {
+	var cron Cron
+	err := sq.
+		Select(
+			"id",
+			"server_id",
+			"expression",
+			"command",
+			"single_mode",
+			"log_level",
+			"description",
+			"state",
+			"creator",
+			"editor",
+			"insert_time",
+			"update_time",
+		).
+		From(cronTable).
+		Where(sq.Eq{"id": c.ID}).
+		RunWith(DB).
+		QueryRow().
+		Scan(
+			&cron.ID,
+			&cron.ServerID,
+			&cron.Expression,
+			&cron.Command,
+			&cron.SingleMode,
+			&cron.LogLevel,
+			&cron.Description,
+			&cron.State,
+			&cron.Creator,
+			&cron.Editor,
+			&cron.InsertTime,
+			&cron.UpdateTime,
+		)
+	if err != nil {
+		return cron, err
+	}
+	return cron, nil
+}
+
 func (c Cron) GetList() (Crons, error) {
 	rows, err := sq.
 		Select(

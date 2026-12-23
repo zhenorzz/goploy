@@ -109,6 +109,10 @@ func (Namespace) GetBindUserList(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if gp.UserInfo.SuperManager != model.SuperManager && reqData.ID != gp.Namespace.ID {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
+
 	namespaceUsers, err := model.NamespaceUser{NamespaceID: reqData.ID}.GetBindUserListByNamespaceID()
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -173,6 +177,9 @@ func (Namespace) Edit(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if gp.UserInfo.SuperManager != model.SuperManager && reqData.ID != gp.Namespace.ID {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 	err := model.Namespace{
 		ID:   reqData.ID,
 		Name: reqData.Name,
@@ -201,6 +208,21 @@ func (Namespace) AddUser(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		if reqData.NamespaceID != gp.Namespace.ID {
+			return response.JSON{Code: response.Deny, Message: "no permission"}
+		}
+		rolePermissions, err := model.RolePermission{RoleID: reqData.RoleID}.GetList()
+		if err != nil {
+			return response.JSON{Code: response.Error, Message: err.Error()}
+		}
+		for _, rp := range rolePermissions {
+			if _, ok := gp.Namespace.PermissionIDs[rp.PermissionID]; !ok {
+				return response.JSON{Code: response.Deny, Message: "cannot assign a role with permissions you do not hold"}
+			}
+		}
 	}
 
 	namespaceUsersModel := model.NamespaceUsers{}
@@ -235,6 +257,16 @@ func (Namespace) RemoveUser(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		targetNU, err := model.NamespaceUser{ID: reqData.NamespaceUserID}.GetData()
+		if err != nil {
+			return response.JSON{Code: response.Error, Message: err.Error()}
+		}
+		if targetNU.NamespaceID != gp.Namespace.ID {
+			return response.JSON{Code: response.Deny, Message: "no permission"}
+		}
 	}
 
 	if err := (model.NamespaceUser{ID: reqData.NamespaceUserID}).DeleteRow(); err != nil {

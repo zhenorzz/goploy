@@ -31,6 +31,21 @@ type NamespaceUser struct {
 // NamespaceUsers -
 type NamespaceUsers []NamespaceUser
 
+func (nu NamespaceUser) GetData() (NamespaceUser, error) {
+	var namespaceUser NamespaceUser
+	err := sq.
+		Select("id, namespace_id, user_id, role_id").
+		From(namespaceUserTable).
+		Where(sq.Eq{"id": nu.ID}).
+		RunWith(DB).
+		QueryRow().
+		Scan(&namespaceUser.ID, &namespaceUser.NamespaceID, &namespaceUser.UserID, &namespaceUser.RoleID)
+	if err != nil {
+		return namespaceUser, err
+	}
+	return namespaceUser, nil
+}
+
 func (nu NamespaceUser) GetUserNamespaceList() (NamespaceUsers, error) {
 	rows, err := sq.
 		Select("namespace_id, namespace.name").

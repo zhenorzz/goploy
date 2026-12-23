@@ -116,6 +116,14 @@ func (Deploy) GetPreview(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if _, ok := gp.Namespace.PermissionIDs[config.GetAllDeployList]; ok {
+		if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+			return response.JSON{Code: response.Deny, Message: "no permission"}
+		}
+	} else if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID, UserID: gp.UserInfo.ID}).GetUserProjectData(); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
+
 	commitDate := strings.Split(reqData.CommitDate, ",")
 	for i, date := range commitDate {
 		tm2, _ := time.Parse("2006-01-02 15:04:05", date)
@@ -611,10 +619,18 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if len(publishTraceList) == 0 {
+		return response.JSON{Code: response.Error, Message: "No deploy record"}
+	}
 	projectID := publishTraceList[0].ProjectID
-	project, err := model.Project{ID: projectID}.GetData()
+	var project model.Project
+	if _, ok := gp.Namespace.PermissionIDs[config.GetAllDeployList]; ok {
+		project, err = model.Project{ID: projectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	} else {
+		project, err = model.Project{ID: projectID, NamespaceID: gp.Namespace.ID, UserID: gp.UserInfo.ID}.GetUserProjectData()
+	}
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	projectServers, err := model.ProjectServer{ProjectID: projectID}.GetBindServerListByProjectID()

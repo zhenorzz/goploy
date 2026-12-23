@@ -471,6 +471,17 @@ func (Project) Add(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	for _, serverID := range reqData.ServerIDs {
+		if _, err := (model.Server{ID: serverID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+			return response.JSON{Code: response.Deny, Message: "no permission to bind server"}
+		}
+	}
+	for _, userID := range reqData.UserIDs {
+		if _, err := (model.NamespaceUser{NamespaceID: gp.Namespace.ID, UserID: userID}).GetDataByUserNamespace(); err != nil {
+			return response.JSON{Code: response.Deny, Message: "no permission to bind user"}
+		}
+	}
+
 	projectID, err := model.Project{
 		NamespaceID:         gp.Namespace.ID,
 		Name:                reqData.Name,
@@ -567,6 +578,17 @@ func (Project) Edit(gp *server.Goploy) server.Response {
 	projectData, err := model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+
+	for _, serverID := range reqData.ServerIDs {
+		if _, err := (model.Server{ID: serverID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+			return response.JSON{Code: response.Deny, Message: "no permission to bind server"}
+		}
+	}
+	for _, userID := range reqData.UserIDs {
+		if _, err := (model.NamespaceUser{NamespaceID: gp.Namespace.ID, UserID: userID}).GetDataByUserNamespace(); err != nil {
+			return response.JSON{Code: response.Deny, Message: "no permission to bind user"}
+		}
 	}
 
 	err = model.Project{
