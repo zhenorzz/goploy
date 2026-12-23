@@ -204,23 +204,23 @@ func (ps ProjectServer) ToSSHOption() string {
 		if ps.Server.JumpPath != "" {
 			jumpPath := pkg.QuoteShellPath("linux", ps.Server.JumpPath)
 			if ps.Server.JumpPassword != "" {
-				proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e -P assphrase ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
+				proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e -P assphrase ssh -o StrictHostKeyChecking=accept-new -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
 			} else {
-				proxyCommand = fmt.Sprintf(`-o ProxyCommand="ssh -o StrictHostKeyChecking=no -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
+				proxyCommand = fmt.Sprintf(`-o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new -W %%h:%%p -i %s -p %d %s" `, jumpPath, ps.Server.JumpPort, jumpTarget)
 			}
 		} else {
-			proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e ssh -o StrictHostKeyChecking=no -W %%h:%%p -p %d %s" `, ps.Server.JumpPort, jumpTarget)
+			proxyCommand = fmt.Sprintf(`-o ProxyCommand="SSHPASS=$GOPLOY_JUMP_SSHPASS sshpass -e ssh -o StrictHostKeyChecking=accept-new -W %%h:%%p -p %d %s" `, ps.Server.JumpPort, jumpTarget)
 		}
 	}
 	if ps.Server.Path != "" {
 		serverPath := quote(ps.Server.Path)
 		if ps.Server.Password != "" {
-			return fmt.Sprintf(`sshpass -e -P assphrase ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
+			return fmt.Sprintf(`sshpass -e -P assphrase ssh -o StrictHostKeyChecking=accept-new %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
 		} else {
-			return fmt.Sprintf(`ssh -o StrictHostKeyChecking=no %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
+			return fmt.Sprintf(`ssh -o StrictHostKeyChecking=accept-new %s -p %d -i %s`, proxyCommand, ps.Server.Port, serverPath)
 		}
 	} else {
-		return fmt.Sprintf(`sshpass -e ssh -o StrictHostKeyChecking=no %s -p %d`, proxyCommand, ps.Server.Port)
+		return fmt.Sprintf(`sshpass -e ssh -o StrictHostKeyChecking=accept-new %s -p %d`, proxyCommand, ps.Server.Port)
 	}
 }
 

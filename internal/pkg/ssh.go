@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
 	"net"
 	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -138,24 +141,66 @@ func (sshConfig SSHConfig) getConfig(user, password, path string) (*ssh.ClientCo
 		return nil, errors.New("no password or private key available")
 	}
 
-	config := ssh.Config{
-		Ciphers: []string{"aes128-ctr", "aes192-ctr", "aes256-ctr", "aes128-gcm@openssh.com", "arcfour256", "arcfour128", "aes128-cbc", "3des-cbc", "aes192-cbc", "aes256-cbc"},
-	}
-
 	timeout := 30 * time.Second
 	if sshConfig.Timeout > 0 {
 		timeout = sshConfig.Timeout
 	}
 
 	return &ssh.ClientConfig{
-		User:    user,
-		Auth:    auth,
-		Timeout: timeout,
-		Config:  config,
-		HostKeyCallback: func(hostname string, remote net.Addr, key ssh.PublicKey) error {
-			return nil
-		},
+		User:            user,
+		Auth:            auth,
+		Timeout:         timeout,
+		HostKeyCallback: verifyOrTrustHostKey,
 	}, nil
+}
+
+var knownHostsMu sync.Mutex
+
+func verifyOrTrustHostKey(hostname string, remote net.Addr, key ssh.PublicKey) error {
+	knownHostsMu.Lock()
+	defer knownHostsMu.Unlock()
+
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	sshDir := filepath.Join(homeDir, ".ssh")
+	if err := os.MkdirAll(sshDir, 0700); err != nil {
+		return err
+	}
+	knownHostsPath := filepath.Join(sshDir, "known_hosts")
+	if _, err := os.Stat(knownHostsPath); os.IsNotExist(err) {
+		if err := os.WriteFile(knownHostsPath, nil, 0600); err != nil {
+			return err
+		}
+	}
+
+	cb, err := knownhosts.New(knownHostsPath)
+	if err != nil {
+		return err
+	}
+
+	err = cb(hostname, remote, key)
+	if err == nil {
+		return nil
+	}
+
+	var keyErr *knownhosts.KeyError
+	if errors.As(err, &keyErr) && len(keyErr.Want) == 0 {
+		line := knownhosts.Line([]string{knownhosts.Normalize(hostname)}, key) + "\n"
+		f, openErr := os.OpenFile(knownHostsPath, os.O_APPEND|os.O_WRONLY, 0600)
+		if openErr != nil {
+			return openErr
+		}
+		_, writeErr := f.WriteString(line)
+		closeErr := f.Close()
+		if writeErr != nil {
+			return writeErr
+		}
+		return closeErr
+	}
+
+	return fmt.Errorf("ssh host key mismatch for %s: %w", hostname, err)
 }
 
 func (sshConfig SSHConfig) SetTimeout(duration time.Duration) SSHConfig {

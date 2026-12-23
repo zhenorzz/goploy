@@ -154,9 +154,10 @@ func (FtpRepo) dial(_url string) (*ftp.ServerConn, error) {
 		ftp.DialWithTimeout(10 * time.Second),
 	}
 
-	if enableTLS == true {
+	if enableTLS {
 		opts = append(opts, ftp.DialWithTLS(&tls.Config{
-			InsecureSkipVerify: true,
+			ServerName: u.Hostname(),
+			MinVersion: tls.VersionTLS12,
 		}))
 	}
 
