@@ -1514,6 +1514,29 @@ func (Server) GetNginxPath(gp *server.Goploy) server.Response {
 	}
 }
 
+func isValidNginxBinary(p string) bool {
+	base := strings.ToLower(path.Base(strings.ReplaceAll(p, `\`, "/")))
+	return base == "nginx" || base == "nginx.exe" || base == "openresty"
+}
+
+func isValidNginxDir(dir string) bool {
+	cleanDir := path.Clean(strings.ReplaceAll(dir, `\`, "/"))
+	if !strings.HasPrefix(cleanDir, "/") {
+		return false
+	}
+	for _, seg := range strings.Split(strings.ToLower(cleanDir), "/") {
+		if seg == "nginx" || seg == "openresty" {
+			return true
+		}
+	}
+	return false
+}
+
+func isSingleFilename(name string) bool {
+	name = strings.ReplaceAll(name, `\`, "/")
+	return name != "" && name != "." && name != ".." && !strings.Contains(name, "/") && !strings.ContainsRune(name, 0)
+}
+
 func (Server) GetNginxConfigList(gp *server.Goploy) server.Response {
 	type ReqData struct {
 		ServerID int64  `schema:"serverId" validate:"gt=0"`
@@ -1522,6 +1545,9 @@ func (Server) GetNginxConfigList(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.IllegalParam, Message: err.Error()}
+	}
+	if !isValidNginxBinary(reqData.Dir) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx binary path"}
 	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
@@ -1640,6 +1666,9 @@ func (Server) ManageNginx(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if !isValidNginxBinary(reqData.Path) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx binary path"}
+	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -1711,6 +1740,9 @@ func (Server) GetNginxConfContent(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.IllegalParam, Message: err.Error()}
 	}
+	if !isValidNginxDir(reqData.Dir) || !isSingleFilename(reqData.Filename) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx config path"}
+	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -1758,6 +1790,9 @@ func (Server) EditNginxConfig(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if !isValidNginxDir(reqData.Dir) || !isSingleFilename(reqData.Filename) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx config path"}
+	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -1801,6 +1836,9 @@ func (Server) CopyNginxConfig(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if !isValidNginxDir(reqData.Dir) || !isSingleFilename(reqData.SrcName) || !isSingleFilename(reqData.DstName) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx config path"}
+	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -1840,6 +1878,9 @@ func (Server) RenameNginxConfig(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if !isValidNginxDir(reqData.Dir) || !isSingleFilename(reqData.CurrentName) || !isSingleFilename(reqData.NewName) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx config path"}
+	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -1873,6 +1914,10 @@ func (Server) DeleteNginxConfig(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	cleanFile := path.Clean(strings.ReplaceAll(reqData.File, `\`, "/"))
+	if !isValidNginxDir(path.Dir(cleanFile)) || !isSingleFilename(path.Base(cleanFile)) {
+		return response.JSON{Code: response.IllegalParam, Message: "invalid nginx config path"}
 	}
 
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
