@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/docker/docker/api/types"
@@ -103,9 +104,11 @@ func ResolveHostProjectPath(projectPath, containerRepoRoot, hostRepoRoot string)
 	return hostRoot + "/" + relSlash
 }
 
-// ParseVolumeMount parses a Docker volume spec ("source:target" or
-// "source:target:ro|rw") into a mount.Mount. Absolute host paths become bind
-// mounts; bare names (e.g. "npm_cache:/root/.npm") become named Docker volumes.
+var validVolumeName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
+
+// ParseVolumeMount parses a Docker named volume spec ("name:target" or
+// "name:target:ro|rw") into a mount.Mount. Host bind mounts are rejected to
+// prevent build containers from escaping to the host filesystem.
 func ParseVolumeMount(spec string) (mount.Mount, error) {
 	spec = strings.TrimSpace(spec)
 	if spec == "" {
@@ -113,7 +116,7 @@ func ParseVolumeMount(spec string) (mount.Mount, error) {
 	}
 	parts := strings.Split(spec, ":")
 	if len(parts) < 2 || len(parts) > 3 {
-		return mount.Mount{}, fmt.Errorf("invalid volume spec %q: expected source:target[:ro|rw]", spec)
+		return mount.Mount{}, fmt.Errorf("invalid volume spec %q: expected name:target[:ro|rw]", spec)
 	}
 	source := strings.TrimSpace(parts[0])
 	target := strings.TrimSpace(parts[1])
@@ -131,16 +134,15 @@ func ParseVolumeMount(spec string) (mount.Mount, error) {
 	if source == "" || target == "" {
 		return mount.Mount{}, fmt.Errorf("invalid volume spec %q: source and target are required", spec)
 	}
+	if !validVolumeName.MatchString(source) {
+		return mount.Mount{}, fmt.Errorf("invalid volume source %q: only named Docker volumes are allowed", source)
+	}
 	if !strings.HasPrefix(target, "/") {
 		return mount.Mount{}, fmt.Errorf("invalid volume target %q: must be an absolute path", target)
 	}
 
-	mountType := mount.TypeVolume
-	if strings.HasPrefix(source, "/") {
-		mountType = mount.TypeBind
-	}
 	return mount.Mount{
-		Type:     mountType,
+		Type:     mount.TypeVolume,
 		Source:   source,
 		Target:   target,
 		ReadOnly: readOnly,
@@ -149,7 +151,19 @@ func ParseVolumeMount(spec string) (mount.Mount, error) {
 
 func (c *Config) Setup() (err error) {
 	if c.Server.IP != "" {
-		c.Client, err = client.NewClientWithOpts(client.WithHost(fmt.Sprintf("tcp://%s:2375", c.Server.IP)), client.WithAPIVersionNegotiation())
+		if certPath := strings.TrimSpace(os.Getenv("DOCKER_CERT_PATH")); certPath != "" {
+			c.Client, err = client.NewClientWithOpts(
+				client.WithHost(fmt.Sprintf("tcp://%s:2376", c.Server.IP)),
+				client.WithTLSClientConfig(
+					filepath.Join(certPath, "ca.pem"),
+					filepath.Join(certPath, "cert.pem"),
+					filepath.Join(certPath, "key.pem"),
+				),
+				client.WithAPIVersionNegotiation(),
+			)
+		} else {
+			c.Client, err = client.NewClientWithOpts(client.WithHost(fmt.Sprintf("tcp://%s:2375", c.Server.IP)), client.WithAPIVersionNegotiation())
+		}
 	} else {
 		c.Client, err = client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	}

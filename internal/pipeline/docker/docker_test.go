@@ -225,8 +225,8 @@ func TestParseVolumeMount(t *testing.T) {
 			want: mount.Mount{Type: mount.TypeVolume, Source: "go_mod_cache", Target: "/go/pkg/mod", ReadOnly: true},
 		},
 		{
-			spec: "/data/cache:/cache:rw",
-			want: mount.Mount{Type: mount.TypeBind, Source: "/data/cache", Target: "/cache", ReadOnly: false},
+			spec: "build.cache:/cache:rw",
+			want: mount.Mount{Type: mount.TypeVolume, Source: "build.cache", Target: "/cache", ReadOnly: false},
 		},
 	}
 	for _, tc := range valid {
@@ -246,6 +246,10 @@ func TestParseVolumeMount(t *testing.T) {
 		":/root/.npm",
 		"npm_cache:/root/.npm:invalid",
 		"a:b:ro:extra",
+		"/data/cache:/cache:rw",
+		"/:/host:rw",
+		"/var/run/docker.sock:/var/run/docker.sock",
+		"../escape:/mnt",
 	}
 	for _, spec := range invalid {
 		if _, err := ParseVolumeMount(spec); err == nil {
@@ -270,7 +274,7 @@ func TestRunExitCodeZeroWithStderrSucceeds(t *testing.T) {
 		Name:       "build frontend",
 		Image:      "node:22-alpine",
 		Env:        []string{"NODE_ENV=production", "CI=true"},
-		Volumes:    []string{"npm_cache:/root/.npm", "/data/shared:/shared:ro"},
+		Volumes:    []string{"npm_cache:/root/.npm", "shared_cache:/shared:ro"},
 		ScriptName: "step-0.sh",
 	}
 
@@ -296,8 +300,8 @@ func TestRunExitCodeZeroWithStderrSucceeds(t *testing.T) {
 	if fake.createdHost.Mounts[1].Type != mount.TypeVolume || fake.createdHost.Mounts[1].Source != "npm_cache" {
 		t.Fatalf("unexpected named volume mount: %+v", fake.createdHost.Mounts[1])
 	}
-	if fake.createdHost.Mounts[2].Type != mount.TypeBind || !fake.createdHost.Mounts[2].ReadOnly {
-		t.Fatalf("unexpected bind mount: %+v", fake.createdHost.Mounts[2])
+	if fake.createdHost.Mounts[2].Type != mount.TypeVolume || !fake.createdHost.Mounts[2].ReadOnly {
+		t.Fatalf("unexpected read-only named volume mount: %+v", fake.createdHost.Mounts[2])
 	}
 	if len(fake.killedNames) != 1 || len(fake.removedNames) != 1 {
 		t.Fatalf("expected container cleanup kill+remove, killed=%v removed=%v", fake.killedNames, fake.removedNames)
