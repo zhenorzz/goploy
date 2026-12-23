@@ -400,7 +400,7 @@ CREATE TRIGGER IF NOT EXISTS `trg_notification_template_update_time` AFTER UPDAT
 INSERT OR IGNORE INTO `user`(`id`, `account`, `password`, `name`, `contact`, `state`, `super_manager`) VALUES (1, 'admin', '$2a$10$89ZJ2xeJj35GOw11Qiucr.phaEZP4.kBX6aKTs7oWFp1xcGBBgijm', '超管', '', 1, 1);
 INSERT OR IGNORE INTO `namespace`(`id`, `name`) VALUES (1, 'goploy');
 INSERT OR IGNORE INTO `namespace_user`(`id`, `namespace_id`, `user_id`, `role_id`) VALUES (1, 1, 1, 0);
-INSERT OR IGNORE INTO `system_config` (`id`, `key`, `value`) VALUES (1, 'version', '1.20.0');
+INSERT OR IGNORE INTO `system_config` (`id`, `key`, `value`) VALUES (1, 'version', '1.20.1');
 INSERT OR IGNORE INTO `role`(`id`, `name`, `description`) VALUES (1, 'manager', '');
 INSERT OR IGNORE INTO `role`(`id`, `name`, `description`) VALUES (2, 'member', '');
 INSERT OR IGNORE INTO `permission`(`id`, `pid`, `name`, `sort`, `description`) VALUES (1, 0, 'Log', 0, '');

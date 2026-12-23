@@ -1,6 +1,6 @@
 {
   "name": "goploy",
-  "version": "1.20.0",
+  "version": "1.20.1",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=22.13.0"
