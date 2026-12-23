@@ -5,7 +5,9 @@
 package model
 
 import (
+	"database/sql"
 	sq "github.com/Masterminds/squirrel"
+	"time"
 )
 
 const serverAgentLogTable = "`server_agent_log`"
@@ -39,6 +41,7 @@ func (sal ServerAgentLog) GetListBetweenTime(low, high string) (ServerAgentLogs,
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	serverAgentLogs := ServerAgentLogs{}
 	for rows.Next() {
 		var serverAgentLog ServerAgentLog
@@ -69,15 +72,20 @@ func (sal ServerAgentLog) GetCycleValue(groupCycle int, formula string) (value s
 			Select("avg(value) as value")
 	}
 
+	since := time.Now().Add(-time.Duration(groupCycle) * time.Minute).Format(time.DateTime)
+	var nullVal sql.NullString
 	err = builder.
 		From(serverAgentLogTable).
 		Where(sq.Eq{"server_id": sal.ServerID}).
 		Where(sq.Eq{"item": sal.Item}).
-		Where("now() - interval ? minute", groupCycle).
+		Where(sq.GtOrEq{"report_time": since}).
 		RunWith(DB).
 		QueryRow().
-		Scan(&value)
-	return
+		Scan(&nullVal)
+	if err != nil {
+		return "", err
+	}
+	return nullVal.String, nil
 }
 
 // AddRow return LastInsertId

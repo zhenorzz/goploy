@@ -58,7 +58,7 @@ func (pt PublishTrace) GetList(page, limit uint64) (PublishTraces, error) {
 			fmt.Sprintf("min(%s.publisher_id)", publishTraceTable),
 			fmt.Sprintf("min(%s.publisher_name)", publishTraceTable),
 			fmt.Sprintf("min(%s.state)", publishTraceTable),
-			fmt.Sprintf("IFNULL(GROUP_CONCAT(IF(%s.state = 0, %[1]s.detail, NULL)), '') as detail", publishTraceTable),
+			fmt.Sprintf("IFNULL(GROUP_CONCAT(CASE WHEN %s.state = 0 THEN %[1]s.detail ELSE NULL END), '') as detail", publishTraceTable),
 			fmt.Sprintf("min(%s.insert_time) as insert_time", publishTraceTable),
 		).
 		From(publishTraceTable).
@@ -84,6 +84,7 @@ func (pt PublishTrace) GetList(page, limit uint64) (PublishTraces, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	publishTraces := PublishTraces{}
 	for rows.Next() {
 		var publishTrace PublishTrace
@@ -136,7 +137,7 @@ func (pt PublishTrace) GetListByTokenInNamespace() (PublishTraces, error) {
 			"pt.token",
 			"pt.project_id",
 			"pt.project_name",
-			"if(pt.state = 0, pt.detail, '') as detail",
+			"CASE WHEN pt.state = 0 THEN pt.detail ELSE '' END as detail",
 			"pt.state",
 			"pt.publisher_id",
 			"pt.publisher_name",
@@ -194,7 +195,7 @@ func (pt PublishTrace) GetPreview(
 			"token",
 			"MIN(publisher_name) publisher_name",
 			"MIN(state) state",
-			"GROUP_CONCAT(IF(type = 2 and ext != '', JSON_EXTRACT(ext, '$.commit') , '') SEPARATOR '') as ext",
+			"IFNULL(MAX(CASE WHEN type = 2 AND ext != '' THEN JSON_EXTRACT(ext, '$.commit') END), '') as ext",
 			"MIN(insert_time) insert_time",
 			"MAX(update_time) update_time",
 		).
@@ -218,7 +219,7 @@ func (pt PublishTrace) GetPreview(
 		builder = builder.Where(sq.Like{"ext": "%" + filename + "%"})
 	}
 	if len(commitDate) > 1 {
-		builder = builder.Where(`substring(ext, POSITION('"timestamp":' IN ext) + 12, 10) between ? and ?`, commitDate[0], commitDate[1])
+		builder = builder.Where(`SUBSTR(ext, INSTR(ext, '"timestamp":') + 12, 10) BETWEEN ? AND ?`, commitDate[0], commitDate[1])
 	}
 	if len(deployDate) > 1 {
 		builder = builder.Where("insert_time between ? and ?", deployDate[0], deployDate[1])
@@ -235,6 +236,7 @@ func (pt PublishTrace) GetPreview(
 	if err != nil {
 		return nil, pagination, err
 	}
+	defer rows.Close()
 	publishTraces := PublishTraces{}
 	for rows.Next() {
 		var publishTrace PublishTrace
@@ -271,7 +273,7 @@ func (pt PublishTrace) GetPreview(
 		builder = builder.Where(sq.Like{"ext": "%" + filename + "%"})
 	}
 	if len(commitDate) > 1 {
-		builder = builder.Where(`substring(ext, POSITION('"timestamp":' IN ext) + 12, 10) between ? and ?`, commitDate[0], commitDate[1])
+		builder = builder.Where(`SUBSTR(ext, INSTR(ext, '"timestamp":') + 12, 10) BETWEEN ? AND ?`, commitDate[0], commitDate[1])
 	}
 	if len(deployDate) > 1 {
 		builder = builder.Where("insert_time between ? and ?", deployDate[0], deployDate[1])
@@ -279,7 +281,7 @@ func (pt PublishTrace) GetPreview(
 	if pt.State == 0 {
 		builder = builder.Where("EXISTS (SELECT id FROM " + publishTraceTable + " AS pt where pt.state = 0 AND pt.token = publish_trace.token)")
 	} else if pt.State == 1 {
-		builder = builder.Where("! EXISTS (SELECT id FROM " + publishTraceTable + " AS pt where pt.state = 0 AND pt.token = publish_trace.token)")
+		builder = builder.Where("NOT EXISTS (SELECT id FROM " + publishTraceTable + " AS pt where pt.state = 0 AND pt.token = publish_trace.token)")
 	}
 
 	err = builder.RunWith(DB).

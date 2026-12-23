@@ -172,7 +172,7 @@ func (User) Login(gp *server.Goploy) server.Response {
 			return response.JSON{Code: response.PasswordExpired, Message: "The password cannot be the same as the previous one"}
 		}
 		if err := (model.User{ID: userData.ID, Password: reqData.NewPassword, PasswordUpdateTime: sql.NullString{
-			String: time.Now().Format("20060102150405"),
+			String: time.Now().Format(time.DateTime),
 			Valid:  true,
 		}}).UpdatePassword(); err != nil {
 			return response.JSON{Code: response.Error, Message: err.Error()}
@@ -192,7 +192,7 @@ func (User) Login(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format("20060102150405")}.UpdateLastLoginTime()
+	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
 	cookie := http.Cookie{
 		Name:     config.Toml.Cookie.Name,
@@ -264,7 +264,7 @@ func (User) ExtLogin(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format("20060102150405")}.UpdateLastLoginTime()
+	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
 	cookie := http.Cookie{
 		Name:     config.Toml.Cookie.Name,
@@ -512,7 +512,7 @@ func (User) ChangePassword(gp *server.Goploy) server.Response {
 	}
 
 	if err := (model.User{ID: gp.UserInfo.ID, Password: reqData.NewPassword, PasswordUpdateTime: sql.NullString{
-		String: time.Now().Format("20060102150405"),
+		String: time.Now().Format(time.DateTime),
 		Valid:  true,
 	}}).UpdatePassword(); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -582,7 +582,7 @@ func (User) MediaLogin(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format("20060102150405")}.UpdateLastLoginTime()
+	_ = model.User{ID: userData.ID, LastLoginTime: time.Now().Format(time.DateTime)}.UpdateLastLoginTime()
 
 	cookie := http.Cookie{
 		Name:     config.Toml.Cookie.Name,

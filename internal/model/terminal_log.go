@@ -89,11 +89,12 @@ func (tl TerminalLog) GetList(page, limit uint64) (TerminalLogs, error) {
 		builder = builder.Where(sq.Eq{serverTable + ".name": tl.ServerName})
 	}
 
-	rows, err := builder.Limit(limit).Offset((page - 1) * limit).OrderBy("id DESC").
+	rows, err := builder.Limit(limit).Offset((page - 1) * limit).OrderBy(terminalLogTable + ".id DESC").
 		RunWith(DB).Query()
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	terminalLogs := TerminalLogs{}
 	for rows.Next() {
 		var terminalLog TerminalLog

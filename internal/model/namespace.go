@@ -57,6 +57,7 @@ func (ns Namespace) GetAllByUserID() (Namespaces, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	namespaces := Namespaces{}
 	for rows.Next() {
 		var namespace Namespace
@@ -78,6 +79,7 @@ func (ns Namespace) GetList() (Namespaces, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	namespaces := Namespaces{}
 	for rows.Next() {

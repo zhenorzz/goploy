@@ -31,7 +31,7 @@ func (gsync *Gsync) serverStage() error {
 	var serverSync = func(projectServer model.ProjectServer, index int) {
 		project := gsync.Project
 		publishTraceModel := gsync.PublishTrace
-		publishTraceModel.InsertTime = time.Now().Format("20060102150405")
+		publishTraceModel.InsertTime = time.Now().Format(time.DateTime)
 		// write after deploy script for rsync
 		var dockerScript docker.Script
 		scriptName := fmt.Sprintf("goploy-after-deploy-p%d-s%d.%s", project.ID, projectServer.ServerID, pkg.GetScriptExt(project.Script.AfterDeploy.Mode))
@@ -127,7 +127,7 @@ func (gsync *Gsync) serverStage() error {
 
 			for stepIndex, step := range dockerScript.Steps {
 				publishTraceModel.Type = model.AfterDeploy
-				publishTraceModel.InsertTime = time.Now().Format("20060102150405")
+				publishTraceModel.InsertTime = time.Now().Format(time.DateTime)
 
 				step.ScriptName = fmt.Sprintf("goploy-after-deploy-p%d-s%d-y%d", project.ID, projectServer.ServerID, stepIndex)
 				dockerOutput, dockerErr := dockerConfig.Run(step)
@@ -191,7 +191,7 @@ func (gsync *Gsync) serverStage() error {
 			}
 			completeAfterDeployCmd := strings.Join(afterDeployCommands, "&&")
 			publishTraceModel.Type = model.AfterDeploy
-			publishTraceModel.InsertTime = time.Now().Format("20060102150405")
+			publishTraceModel.InsertTime = time.Now().Format(time.DateTime)
 			ext, _ = json.Marshal(struct {
 				ServerID   int64  `json:"serverId"`
 				ServerName string `json:"serverName"`

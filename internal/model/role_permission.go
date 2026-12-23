@@ -43,6 +43,7 @@ func (rp RolePermission) GetList() (RolePermissions, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	rolePermissions := RolePermissions{}
 	for rows.Next() {

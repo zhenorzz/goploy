@@ -87,6 +87,7 @@ func (pp ProjectProcess) GetListByProjectID(page, limit uint64) (ProjectProcesse
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectProcesses := ProjectProcesses{}
 	for rows.Next() {
 		var projectProcess ProjectProcess

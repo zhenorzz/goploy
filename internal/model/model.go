@@ -8,13 +8,13 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path"
+	"path/filepath"
+	"sort"
+
 	"github.com/hashicorp/go-version"
 	"github.com/zhenorzz/goploy/config"
 	"github.com/zhenorzz/goploy/database"
-	"github.com/zhenorzz/goploy/internal/pkg"
-	"path/filepath"
-	"sort"
-	"strings"
 )
 
 // Pagination struct
@@ -45,6 +45,7 @@ const (
 
 type SQLRunner struct {
 	*sql.DB
+	driver DBDriver
 	config.BaseObserver
 }
 
@@ -63,72 +64,46 @@ func Init() {
 }
 
 func connectDB() error {
-	if runner, err := Open(config.Toml.DB); err != nil {
+	runner, err := Open(config.Toml.DB)
+	if err != nil {
 		return err
-	} else {
-		DB = runner
-		return nil
 	}
+	oldDB := DB.DB
+	DB = runner
+	if oldDB != nil {
+		_ = oldDB.Close()
+	}
+	return nil
 }
 
 func Open(dbConfig config.DBConfig) (*SQLRunner, error) {
-	dbConn := fmt.Sprintf(
-		"%s:%s@(%s:%s)/%s?charset=utf8mb4,utf8",
-		dbConfig.User,
-		dbConfig.Password,
-		dbConfig.Host,
-		dbConfig.Port,
-		dbConfig.Database,
-	)
-
-	{
-		// @see https://github.com/go-sql-driver/mysql/wiki/Examples#a-word-on-sqlopen
-		var err error
-		db, err := sql.Open(dbConfig.Type, dbConn)
-		if err != nil {
-			return nil, err
-		}
-
-		// ping db to make sure the db has connected
-		if err = db.Ping(); err != nil {
-			return nil, err
-		}
-		return &SQLRunner{DB: db}, nil
+	dbConfig.NormalizeType()
+	driver, err := newDriver(dbConfig.Type)
+	if err != nil {
+		return nil, err
 	}
+	db, err := driver.Open(dbConfig)
+	if err != nil {
+		return nil, err
+	}
+	return &SQLRunner{DB: db, driver: driver}, nil
 }
 
 func (db *SQLRunner) CreateDB(name string) error {
-	query := fmt.Sprintf("CREATE DATABASE IF NOT EXISTS `%s`", name)
-	_, err := db.Exec(query)
-	if err != nil {
-		return err
-	}
-	return nil
+	return db.driver.CreateDB(db.DB, name)
 }
 
 func (db *SQLRunner) UseDB(name string) error {
-	query := fmt.Sprintf("USE `%s`", name)
-	_, err := db.Exec(query)
-	if err != nil {
-		return err
-	}
-	return nil
+	return db.driver.UseDB(db.DB, name)
 }
 
 func (db *SQLRunner) ImportSQL(sqlPath string) error {
-	sqlContent, err := database.File.ReadFile(sqlPath)
+	sqlContent, err := database.File.ReadFile(path.Join(db.driver.Name(), sqlPath))
 	if err != nil {
 		return err
 	}
-	for _, query := range strings.Split(string(sqlContent), ";") {
-		query = pkg.ClearNewline(query)
-		if len(query) == 0 {
-			continue
-		}
-		_, err := db.Exec(query)
-		if err != nil {
-			return err
-		}
+	if err := db.driver.ImportSQL(db.DB, string(sqlContent)); err != nil {
+		return fmt.Errorf("exec sql failed (%s): %w", sqlPath, err)
 	}
 	return nil
 }
@@ -161,7 +136,7 @@ func Update(targetVerStr string) error {
 		return errors.New("currentVer greater than targetVer")
 	}
 
-	sqlEntries, err := database.File.ReadDir(".")
+	sqlEntries, err := database.File.ReadDir(DB.driver.Name())
 	if err != nil {
 		return err
 	}

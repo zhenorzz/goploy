@@ -60,6 +60,7 @@ func (sm ServerMonitor) GetAll() (ServerMonitors, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	serverMonitors := ServerMonitors{}
 	for rows.Next() {
 		var serverMonitor ServerMonitor
@@ -115,6 +116,7 @@ func (sm ServerMonitor) GetAllModBy(number int, time string) (ServerMonitors, er
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	serverMonitors := ServerMonitors{}
 	for rows.Next() {
 		var serverMonitor ServerMonitor

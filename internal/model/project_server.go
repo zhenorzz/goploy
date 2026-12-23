@@ -58,6 +58,7 @@ func (ps ProjectServer) GetBindServerListByProjectID() (ProjectServers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectServers := ProjectServers{}
 	for rows.Next() {
 		var projectServer ProjectServer
@@ -108,6 +109,7 @@ func (ps ProjectServer) GetBindProjectListByServerID() (ProjectServers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectServers := ProjectServers{}
 	for rows.Next() {
 		var projectServer ProjectServer

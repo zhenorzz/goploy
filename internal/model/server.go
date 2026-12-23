@@ -76,6 +76,7 @@ func (s Server) GetList() (Servers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	servers := Servers{}
 	for rows.Next() {
 		var server Server
@@ -128,6 +129,7 @@ func (s Server) GetAll() (Servers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	servers := Servers{}
 	for rows.Next() {
 		var server Server

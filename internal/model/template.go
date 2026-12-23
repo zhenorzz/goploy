@@ -56,6 +56,7 @@ func (t Template) GetAll() (Templates, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	templates := Templates{}
 	for rows.Next() {
 		var template Template

@@ -76,6 +76,7 @@ func (sp ServerProcess) GetList() (ServerProcesses, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	serverProcesses := ServerProcesses{}
 	for rows.Next() {
 		var serverProcess ServerProcess

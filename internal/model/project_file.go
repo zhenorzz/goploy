@@ -33,6 +33,7 @@ func (pf ProjectFile) GetListByProjectID() (ProjectFiles, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectFiles := ProjectFiles{}
 	for rows.Next() {
 		var projectFile ProjectFile

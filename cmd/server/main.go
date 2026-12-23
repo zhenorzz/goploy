@@ -35,6 +35,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -42,6 +43,7 @@ import (
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
+	_ "modernc.org/sqlite"
 )
 
 var (
@@ -154,6 +156,10 @@ func main() {
 			println("Task shutdown timeout, err: %v\n", err)
 		}
 		println("Task shutdown gracefully")
+
+		if err := model.DB.Close(); err != nil {
+			println("DB close error, err: %v\n", err)
+		}
 	}()
 	srv.Spin()
 }
@@ -169,7 +175,7 @@ func install() {
 		APP:    config.APPConfig{DeployLimit: int32(runtime.NumCPU()), ShutdownTimeout: 10},
 		Cookie: config.CookieConfig{Name: "goploy_token", Expire: 86400},
 		JWT:    config.JWTConfig{Key: time.Now().String()},
-		DB:     config.DBConfig{Type: "mysql", Host: "127.0.0.1", Port: "3306", Database: "goploy"},
+		DB:     config.DBConfig{Type: "sqlite"},
 		Log:    config.LogConfig{Path: "stdout"},
 		Web:    config.WebConfig{Port: "80"},
 	}
@@ -177,21 +183,24 @@ func install() {
 	if !runningInDocker() {
 		cfg = readStdin(cfg)
 	} else {
-		cfg.DB.Host = os.Getenv("DB_HOST")
-		cfg.DB.User = os.Getenv("DB_USER")
-		cfg.DB.Password = os.Getenv("DB_USER_PASSWORD")
-		cfg.DB.Database = os.Getenv("DB_NAME")
-		cfg.DB.Port = os.Getenv("DB_PORT")
-		if cfg.DB.Port == "" {
-			cfg.DB.Port = "3306"
+		cfg.DB = config.DBConfig{
+			Type:     os.Getenv("DB_TYPE"),
+			Host:     os.Getenv("DB_HOST"),
+			Port:     os.Getenv("DB_PORT"),
+			User:     os.Getenv("DB_USER"),
+			Password: os.Getenv("DB_USER_PASSWORD"),
+			Database: os.Getenv("DB_NAME"),
 		}
+		cfg.DB.SetDefault()
 	}
 
 	println("Start to install the database...")
 
-	// open connection without database
 	dbConfig := cfg.DB
-	dbConfig.Database = ""
+	if dbConfig.Type != "sqlite" {
+		// open connection without database
+		dbConfig.Database = ""
+	}
 	runner, err := model.Open(dbConfig)
 	if err != nil {
 		panic(err)
@@ -254,52 +263,59 @@ func readStdin(cfg config.Config) config.Config {
 	inputReader := bufio.NewReader(os.Stdin)
 	println("Installation guidelines (Enter to confirm input)")
 
-	println("Please enter the mysql user:")
-	mysqlUser, err := inputReader.ReadString('\n')
+	println("Please enter the database type(sqlite/mysql, default sqlite):")
+	dbType, err := inputReader.ReadString('\n')
 	if err != nil {
 		panic("There were errors reading, exiting program.")
 	}
-	cfg.DB.User = pkg.ClearNewline(mysqlUser)
+	cfg.DB.Type = pkg.ClearNewline(dbType)
+	cfg.DB.NormalizeType()
 
-	println("Please enter the mysql password:")
-	mysqlPassword, err := inputReader.ReadString('\n')
-	if err != nil {
-		panic("There were errors reading, exiting program.")
-	}
-	mysqlPassword = pkg.ClearNewline(mysqlPassword)
-	if len(mysqlPassword) != 0 {
-		cfg.DB.Password = mysqlPassword
-	}
+	if cfg.DB.Type == "sqlite" {
+		defaultDBPath := filepath.Join(config.GetAssetDir(), "goploy.db")
+		println("Please enter the sqlite database file path(default " + defaultDBPath + "):")
+		sqlitePath, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.Database = pkg.ClearNewline(sqlitePath)
+	} else {
+		println("Please enter the mysql user:")
+		mysqlUser, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.User = pkg.ClearNewline(mysqlUser)
 
-	println("Please enter the mysql host(default 127.0.0.1, without port):")
-	mysqlHost, err := inputReader.ReadString('\n')
-	if err != nil {
-		panic("There were errors reading, exiting program.")
-	}
-	mysqlHost = pkg.ClearNewline(mysqlHost)
-	if len(mysqlHost) != 0 {
-		cfg.DB.Host = mysqlHost
-	}
+		println("Please enter the mysql password:")
+		mysqlPassword, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.Password = pkg.ClearNewline(mysqlPassword)
 
-	println("Please enter the mysql port(default 3306):")
-	mysqlPort, err := inputReader.ReadString('\n')
-	if err != nil {
-		panic("There were errors reading, exiting program.")
-	}
-	mysqlPort = pkg.ClearNewline(mysqlPort)
-	if len(mysqlPort) != 0 {
-		cfg.DB.Port = mysqlPort
-	}
+		println("Please enter the mysql host(default 127.0.0.1, without port):")
+		mysqlHost, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.Host = pkg.ClearNewline(mysqlHost)
 
-	println("Please enter the database name(default goploy):")
-	mysqlDB, err := inputReader.ReadString('\n')
-	if err != nil {
-		panic("There were errors reading, exiting program.")
+		println("Please enter the mysql port(default 3306):")
+		mysqlPort, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.Port = pkg.ClearNewline(mysqlPort)
+
+		println("Please enter the database name(default goploy):")
+		mysqlDB, err := inputReader.ReadString('\n')
+		if err != nil {
+			panic("There were errors reading, exiting program.")
+		}
+		cfg.DB.Database = pkg.ClearNewline(mysqlDB)
 	}
-	mysqlDB = pkg.ClearNewline(mysqlDB)
-	if len(mysqlDB) != 0 {
-		cfg.DB.Database = mysqlDB
-	}
+	cfg.DB.SetDefault()
 
 	println("Please enter the absolute path of the log directory(default stdout):")
 	logPath, err := inputReader.ReadString('\n')

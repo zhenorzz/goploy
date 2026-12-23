@@ -33,6 +33,7 @@ func (p Permission) GetList() (Permissions, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	permissions := Permissions{}
 	for rows.Next() {

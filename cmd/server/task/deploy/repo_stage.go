@@ -16,7 +16,7 @@ func (gsync *Gsync) repoStage() error {
 		Message: deployMessage{ProjectID: gsync.Project.ID, ProjectName: gsync.Project.Name, State: Deploying, Message: "Repo follow"},
 	})
 	gsync.PublishTrace.Type = model.Pull
-	gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
+	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
 	var err error
 	r, _ := repo.GetRepo(gsync.Project.RepoType)
 	if len(gsync.CommitID) == 0 {

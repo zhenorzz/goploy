@@ -788,7 +788,7 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 		if needToPublish == false {
 			_ = model.PublishTrace{
 				Token:      reqData.Token,
-				UpdateTime: time.Now().Format("20060102150405"),
+				UpdateTime: time.Now().Format(time.DateTime),
 			}.EditUpdateTimeByToken()
 			project.PublisherID = gp.UserInfo.ID
 			project.PublisherName = gp.UserInfo.Name

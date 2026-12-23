@@ -81,6 +81,7 @@ func (r Role) GetList() (Roles, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	roles := Roles{}
 	for rows.Next() {
@@ -105,6 +106,7 @@ func (r Role) GetAll() (Roles, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	roles := Roles{}
 	for rows.Next() {
 		var role Role

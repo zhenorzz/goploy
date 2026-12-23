@@ -47,6 +47,7 @@ func (ll LoginLog) GetList(page, limit uint64) (LoginLogs, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	loginLogs := LoginLogs{}
 	for rows.Next() {
 		var loginLog LoginLog

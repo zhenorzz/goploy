@@ -49,6 +49,7 @@ func (c Cron) GetList() (Crons, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	crons := Crons{}
 	for rows.Next() {
 		var cron Cron

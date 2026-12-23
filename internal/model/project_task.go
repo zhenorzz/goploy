@@ -57,7 +57,7 @@ func (pt ProjectTask) GetNamespaceData() (ProjectTask, error) {
 // GetListByProjectID -
 func (pt ProjectTask) GetListByProjectID(pagination Pagination) (ProjectTasks, Pagination, error) {
 	rows, err := sq.
-		Select("id, project_id, branch, commit, date, is_run, state, creator, creator_id, editor, editor_id, insert_time, update_time").
+		Select("id, project_id, branch, `commit`, date, is_run, state, creator, creator_id, editor, editor_id, insert_time, update_time").
 		From(projectTaskTable).
 		Where(sq.Eq{"project_id": pt.ProjectID}).
 		Limit(pagination.Rows).
@@ -69,6 +69,7 @@ func (pt ProjectTask) GetListByProjectID(pagination Pagination) (ProjectTasks, P
 	if err != nil {
 		return nil, pagination, err
 	}
+	defer rows.Close()
 	projectTasks := ProjectTasks{}
 	for rows.Next() {
 		var projectTask ProjectTask
@@ -108,7 +109,7 @@ func (pt ProjectTask) GetListByProjectID(pagination Pagination) (ProjectTasks, P
 // GetNotRunListLTDate -
 func (pt ProjectTask) GetNotRunListLTDate(date string) (ProjectTasks, error) {
 	rows, err := sq.
-		Select("id, project_id, commit, date").
+		Select("id, project_id, `commit`, date").
 		From(projectTaskTable).
 		Where(sq.LtOrEq{"date": date}).
 		Where(sq.Eq{"state": Enable, "is_run": NotRun}).
@@ -118,6 +119,7 @@ func (pt ProjectTask) GetNotRunListLTDate(date string) (ProjectTasks, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectTasks := ProjectTasks{}
 	for rows.Next() {
 		var projectTask ProjectTask
@@ -139,7 +141,7 @@ func (pt ProjectTask) GetNotRunListLTDate(date string) (ProjectTasks, error) {
 func (pt ProjectTask) AddRow() (int64, error) {
 	result, err := sq.
 		Insert(projectTaskTable).
-		Columns("project_id", "branch", "commit", "date", "creator", "creator_id").
+		Columns("project_id", "branch", "`commit`", "date", "creator", "creator_id").
 		Values(pt.ProjectID, pt.Branch, pt.CommitID, pt.Date, pt.Creator, pt.CreatorID).
 		RunWith(DB).
 		Exec()

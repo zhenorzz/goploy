@@ -126,6 +126,7 @@ func (u User) GetList() (Users, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	users := Users{}
 	for rows.Next() {
 		var user User
@@ -195,7 +196,7 @@ func (u User) EditRow() error {
 		if err != nil {
 			return err
 		}
-		builder = builder.Set("password", hashedPassword)
+		builder = builder.Set("password", string(hashedPassword))
 	}
 	_, err := builder.RunWith(DB).Exec()
 	return err

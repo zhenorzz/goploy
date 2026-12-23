@@ -45,6 +45,7 @@ func (pr ProjectReview) GetListByProjectID(pagination Pagination) (ProjectReview
 	if err != nil {
 		return nil, pagination, err
 	}
+	defer rows.Close()
 	projectReviews := ProjectReviews{}
 	for rows.Next() {
 		var projectReview ProjectReview

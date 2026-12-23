@@ -133,7 +133,7 @@ func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 		ServerID:    serverID,
 		RemoteAddr:  gp.Request.RemoteAddr,
 		UserAgent:   gp.Request.UserAgent(),
-		StartTime:   time.Now().Format("20060102150405"),
+		StartTime:   time.Now().Format(time.DateTime),
 	}.AddRow()
 	if err != nil {
 		_ = c.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, err.Error()))
@@ -201,7 +201,7 @@ func (hub *Hub) xterm(gp *server.Goploy) server.Response {
 
 	if err := (model.TerminalLog{
 		ID:      tlID,
-		EndTime: time.Now().Format("20060102150405"),
+		EndTime: time.Now().Format(time.DateTime),
 	}.EditRow()); err != nil {
 		log.Error(err.Error())
 	}

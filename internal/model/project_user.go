@@ -36,6 +36,7 @@ func (pu ProjectUser) GetBindUserListByProjectID() (ProjectUsers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projectUsers := ProjectUsers{}
 	for rows.Next() {
 		var projectUser ProjectUser

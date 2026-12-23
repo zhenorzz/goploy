@@ -57,6 +57,7 @@ func (m Monitor) GetList() (Monitors, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	monitors := Monitors{}
 	for rows.Next() {
 		var monitor Monitor
@@ -137,6 +138,7 @@ func (m Monitor) GetAllByState() (Monitors, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	monitors := Monitors{}
 	for rows.Next() {
 		var monitor Monitor
@@ -178,7 +180,7 @@ func (m Monitor) AddRow() (int64, error) {
 	result, err := sq.
 		Insert(monitorTable).
 		Columns("namespace_id", "name", "type", "target", "second", "times", "silent_cycle", "notify_type", "notify_target", "description", "error_content", "success_script", "fail_script", "success_server_id", "fail_server_id").
-		Values(m.NamespaceID, m.Name, m.Type, target, m.Second, m.Times, m.SilentCycle, m.NotifyType, m.NotifyTarget, m.Description, "", m.SuccessScript, m.FailScript, m.SuccessServerID, m.FailServerID).
+		Values(m.NamespaceID, m.Name, m.Type, string(target), m.Second, m.Times, m.SilentCycle, m.NotifyType, m.NotifyTarget, m.Description, "", m.SuccessScript, m.FailScript, m.SuccessServerID, m.FailServerID).
 		RunWith(DB).
 		Exec()
 	if err != nil {
@@ -198,7 +200,7 @@ func (m Monitor) EditRow() error {
 		SetMap(sq.Eq{
 			"name":              m.Name,
 			"type":              m.Type,
-			"target":            target,
+			"target":            string(target),
 			"second":            m.Second,
 			"times":             m.Times,
 			"silent_cycle":      m.SilentCycle,

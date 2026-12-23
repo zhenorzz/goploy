@@ -25,12 +25,17 @@ expire = 86400
 key = '2021-12-14 18:43:15.8805255 +0800 CST m=+0.004156701'
 
 [db]
-type = 'mysql'
-user = 'root'
-password = ''
-host = '127.0.0.1'
-port = '3306'
-database = 'goploy'
+# Supported types: 'sqlite' | 'mysql'
+type = 'sqlite'
+# For sqlite, database is the file path (defaults to <AssetDir>/goploy.db when empty)
+database = 'goploy.db'
+# For mysql:
+# type = 'mysql'
+# user = 'root'
+# password = ''
+# host = '127.0.0.1'
+# port = '3306'
+# database = 'goploy'
 
 [log]
 path = 'stdout'

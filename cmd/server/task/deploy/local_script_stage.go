@@ -24,7 +24,7 @@ func (gsync *Gsync) afterPullScriptStage() error {
 	}
 
 	gsync.PublishTrace.Type = model.AfterPull
-	gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
+	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
 	return gsync.runLocalScript()
 }
 
@@ -34,7 +34,7 @@ func (gsync *Gsync) deployFinishScriptStage() error {
 	}
 
 	gsync.PublishTrace.Type = model.DeployFinish
-	gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
+	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
 	return gsync.runLocalScript()
 }
 
@@ -115,7 +115,7 @@ func (gsync *Gsync) runLocalScript() error {
 		defer dockerConfig.Close()
 
 		for stepIndex, step := range dockerScript.Steps {
-			gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
+			gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
 			displayScript := strings.Join(step.Commands, "\n")
 			execScript := docker.BuildStepScript(step.Commands, "")
 			tmpScriptName := scriptName + fmt.Sprintf("-y%d", stepIndex)

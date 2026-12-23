@@ -42,6 +42,7 @@ func (nu NamespaceUser) GetUserNamespaceList() (NamespaceUsers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	namespaceUsers := NamespaceUsers{}
 	for rows.Next() {
 		var namespaceUser NamespaceUser
@@ -74,6 +75,7 @@ func (nu NamespaceUser) GetBindUserListByNamespaceID() (NamespaceUsers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	namespaceUsers := NamespaceUsers{}
 	for rows.Next() {
 		var namespaceUser NamespaceUser
@@ -105,6 +107,7 @@ func (nu NamespaceUser) GetAllUserByNamespaceID() (NamespaceUsers, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	namespaceUsers := NamespaceUsers{}
 	for rows.Next() {
 		var namespaceUser NamespaceUser

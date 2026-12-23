@@ -43,6 +43,7 @@ func (nt NotificationTemplate) GetList() (NotificationTemplates, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	notificationTemplates := NotificationTemplates{}
 	for rows.Next() {
@@ -74,6 +75,7 @@ func (nt NotificationTemplate) GetAll() (NotificationTemplates, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	notificationTemplates := NotificationTemplates{}
 	for rows.Next() {
 		var notificationTemplate NotificationTemplate

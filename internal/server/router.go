@@ -181,7 +181,7 @@ func (rt *Router) doRequest(w http.ResponseWriter, r *http.Request) (*Goploy, Re
 			http.SetCookie(w, &cookie)
 		}
 	}
-	r.Header.Add("_time", time.Now().Format("20060102150405"))
+	r.Header.Add("_time", time.Now().Format(time.DateTime))
 	gp.Request = r
 	gp.ResponseWriter = w
 	gp.URLQuery = r.URL.Query()

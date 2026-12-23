@@ -43,6 +43,7 @@ func (cl CronLog) GetList(page, limit uint64) (CronLogs, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	cronLogs := CronLogs{}
 	for rows.Next() {
 		var cronLog CronLog

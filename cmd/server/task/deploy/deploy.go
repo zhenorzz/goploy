@@ -177,7 +177,7 @@ func AddTask(gsync Gsync) {
 		PublisherID:   gsync.UserInfo.ID,
 		PublisherName: gsync.UserInfo.Name,
 		Ext:           string(ext),
-		InsertTime:    time.Now().Format("20060102150405"),
+		InsertTime:    time.Now().Format(time.DateTime),
 		Type:          model.Queue,
 		State:         model.Success,
 	}
@@ -238,7 +238,7 @@ func (gsync *Gsync) exec() {
 
 	gsync.PublishTrace.Type = model.PublishFinish
 	gsync.PublishTrace.State = model.Success
-	gsync.PublishTrace.InsertTime = time.Now().Format("20060102150405")
+	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
 	if _, err := gsync.PublishTrace.AddRow(); err != nil {
 		log.Errorf(projectLogFormat, gsync.Project.ID, err)
 	}

@@ -33,7 +33,7 @@ func AddLoginLog(gp *server.Goploy, resp server.Response) {
 		UserAgent:  gp.Request.UserAgent(),
 		Referer:    gp.Request.Referer(),
 		Reason:     respJson.Message,
-		LoginTime:  time.Now().Format("20060102150405"),
+		LoginTime:  time.Now().Format(time.DateTime),
 	}.AddRow()
 	if err != nil {
 		log.Error(err.Error())
@@ -64,7 +64,7 @@ func AddOPLog(gp *server.Goploy, resp server.Response) {
 		API:          gp.Request.URL.Path,
 		RequestTime:  gp.Request.Header.Get("_time"),
 		RequestData:  requestData,
-		ResponseTime: time.Now().Format("20060102150405"),
+		ResponseTime: time.Now().Format(time.DateTime),
 		ResponseData: responseData,
 	}.AddRow()
 	if err != nil {

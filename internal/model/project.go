@@ -144,7 +144,7 @@ func (p Project) AddRow() (int64, error) {
 			p.SymlinkBackupNumber,
 			p.Review,
 			p.ReviewURL,
-			script,
+			string(script),
 			p.TransferType,
 			p.TransferOption,
 			p.DeployServerMode,
@@ -180,7 +180,7 @@ func (p Project) EditRow() error {
 			"symlink_backup_number": p.SymlinkBackupNumber,
 			"review":                p.Review,
 			"review_url":            p.ReviewURL,
-			"script":                script,
+			"script":                string(script),
 			"transfer_type":         p.TransferType,
 			"transfer_option":       p.TransferOption,
 			"deploy_server_mode":    p.DeployServerMode,
@@ -296,6 +296,7 @@ func (p Project) GetLabelList() (labels []string, err error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	labelMap := map[string]bool{}
 	var label string
 	for rows.Next() {
@@ -355,13 +356,14 @@ func (p Project) GetList() (Projects, error) {
 	}
 
 	rows, err := builder.
-		OrderBy("id DESC").
+		OrderBy("project.id DESC").
 		RunWith(DB).
 		Query()
 
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projects := Projects{}
 	for rows.Next() {
 		var project Project
@@ -444,6 +446,7 @@ func (p Project) GetDeployList() (Projects, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 	projects := Projects{}
 	for rows.Next() {
 		var project Project
