@@ -366,6 +366,10 @@ func (User) Add(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if reqData.SuperManager == model.SuperManager && gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can create a super manager"}
+	}
+
 	userInfo, err := model.User{Account: reqData.Account}.GetDataByAccount()
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -427,6 +431,15 @@ func (User) Edit(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		if userInfo.SuperManager == model.SuperManager || userInfo.ID == 1 {
+			return response.JSON{Code: response.Deny, Message: "Only super manager can edit a super manager"}
+		}
+		if reqData.SuperManager == model.SuperManager {
+			return response.JSON{Code: response.Deny, Message: "Only super manager can grant super manager role"}
+		}
+	}
+
 	err = model.User{
 		ID:           reqData.ID,
 		Password:     reqData.Password,
@@ -476,6 +489,13 @@ func (User) Remove(gp *server.Goploy) server.Response {
 	}
 	if reqData.ID == 1 {
 		return response.JSON{Code: response.Error, Message: "Can not delete the super manager"}
+	}
+	targetUser, err := model.User{ID: reqData.ID}.GetData()
+	if err != nil {
+		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if targetUser.SuperManager == model.SuperManager && gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can delete a super manager"}
 	}
 	if err := (model.User{ID: reqData.ID}).RemoveRow(); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}

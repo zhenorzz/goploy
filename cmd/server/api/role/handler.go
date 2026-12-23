@@ -229,6 +229,14 @@ func (Role) ChangePermission(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		for _, permissionID := range reqData.PermissionIDs {
+			if _, ok := gp.Namespace.PermissionIDs[permissionID]; !ok {
+				return response.JSON{Code: response.Deny, Message: "Cannot grant permissions you do not hold"}
+			}
+		}
+	}
+
 	if err := (model.RolePermission{RoleID: reqData.RoleID}).DeleteByRoleID(); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}

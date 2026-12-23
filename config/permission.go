@@ -89,6 +89,6 @@ const (
 	DeleteNginxConfig       = 83
 	UnbindServerProject     = 84
 	ManageRepository        = 85
-	ShowNotificationPage    = 85
-	EditNotification        = 85
+	ShowNotificationPage    = 86
+	EditNotification        = 87
 )
