@@ -168,16 +168,17 @@
           >
             <div class="card-header">
               <div class="card-title">
-                <el-link
+                <a
                   v-if="isLink(row.name)"
                   :href="row.name"
                   target="_blank"
-                  underline="never"
+                  rel="noopener noreferrer"
+                  :title="row.name"
                   class="card-title-link"
                 >
-                  {{ row.name }}
-                  <el-icon><Link /></el-icon>
-                </el-link>
+                  <span class="card-title-link-text">{{ row.name }}</span>
+                  <el-icon class="card-title-link-icon"><Link /></el-icon>
+                </a>
                 <span v-else class="card-title-text" :title="row.name">
                   {{ row.name }}
                 </span>
@@ -1305,6 +1306,7 @@ function restorePublishForm() {
   flex: 1;
   min-width: 0;
   &-text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1313,11 +1315,28 @@ function restorePublishForm() {
     color: var(--el-text-color-primary);
   }
   &-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: 15px;
     font-weight: 600;
+    color: var(--el-color-primary);
+    text-decoration: none;
+    &:hover {
+      color: var(--el-color-primary-light-3);
+    }
+    &-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &-icon {
+      flex-shrink: 0;
+    }
   }
   &-id {
     font-family: Consolas, Menlo, Monaco, monospace;
