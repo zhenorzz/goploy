@@ -93,6 +93,7 @@ func (User) Login(gp *server.Goploy) server.Response {
 		if err != nil {
 			return response.JSON{Code: response.Deny, Message: err.Error()}
 		}
+		defer conn.Close()
 
 		if config.Toml.LDAP.BindDN != "" {
 			if err := conn.Bind(config.Toml.LDAP.BindDN, config.Toml.LDAP.Password); err != nil {
@@ -100,7 +101,7 @@ func (User) Login(gp *server.Goploy) server.Response {
 			}
 		}
 
-		filter := fmt.Sprintf("(%s=%s)", config.Toml.LDAP.UID, reqData.Account)
+		filter := fmt.Sprintf("(%s=%s)", config.Toml.LDAP.UID, ldap.EscapeFilter(reqData.Account))
 		if config.Toml.LDAP.UserFilter != "" {
 			filter = fmt.Sprintf("(&(%s)%s)", config.Toml.LDAP.UserFilter, filter)
 		}
@@ -136,7 +137,9 @@ func (User) Login(gp *server.Goploy) server.Response {
 				State:    model.Enable,
 			}
 			userData.ID, err = userData.AddRow()
-			return response.JSON{Code: response.Error, Message: err.Error()}
+			if err != nil {
+				return response.JSON{Code: response.Error, Message: err.Error()}
+			}
 		}
 
 	} else {
