@@ -9,7 +9,6 @@ import (
 	"golang.org/x/crypto/ssh"
 	"io"
 	"net/http"
-	"strconv"
 )
 
 type SftpFile struct {
@@ -38,14 +37,7 @@ func (sf SftpFile) Write(w http.ResponseWriter, _ *http.Request) error {
 		return err
 	}
 
-	if sf.Disposition == "attachment" {
-		w.Header().Set("Content-Disposition", "attachment;filename="+fileStat.Name())
-		w.Header().Set("Content-Type", "application/octet-stream")
-	} else {
-		w.Header().Set("Content-Disposition", "inline;filename="+fileStat.Name())
-	}
-
-	w.Header().Set("Content-Length", strconv.FormatInt(fileStat.Size(), 10))
+	writeFileHeaders(w, sf.Disposition, fileStat.Name(), fileStat.Size())
 	_, err = io.Copy(w, srcFile)
 
 	return err
