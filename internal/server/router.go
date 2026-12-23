@@ -146,6 +146,9 @@ func (rt *Router) doRequest(w http.ResponseWriter, r *http.Request) (*Goploy, Re
 		if unParseToken != "" {
 			claims := jwt.MapClaims{}
 			token, err := jwt.ParseWithClaims(unParseToken, claims, func(token *jwt.Token) (interface{}, error) {
+				if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+					return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+				}
 				return []byte(config.Toml.JWT.Key), nil
 			})
 
@@ -153,7 +156,12 @@ func (rt *Router) doRequest(w http.ResponseWriter, r *http.Request) (*Goploy, Re
 				return gp, response.JSON{Code: response.LoginExpired, Message: "Login expired"}
 			}
 
-			gp.UserInfo, err = model.User{ID: int64(claims["id"].(float64))}.GetData()
+			userIDFloat, ok := claims["id"].(float64)
+			if !ok || userIDFloat <= 0 {
+				return gp, response.JSON{Code: response.LoginExpired, Message: "Invalid token claims"}
+			}
+
+			gp.UserInfo, err = model.User{ID: int64(userIDFloat)}.GetData()
 			if err != nil {
 				return gp, response.JSON{Code: response.Deny, Message: "Get user information error"}
 			}
