@@ -39,14 +39,90 @@ const (
 	UseByServerMonitor = "server_monitor"
 )
 
+type safeProject model.Project
+type safeServer model.Server
+type safeMonitor model.Monitor
+type safeServerMonitor model.ServerMonitor
+type safeCommitInfo repo.CommitInfo
+
+type safeProjectServer struct {
+	ID          int64      `json:"id"`
+	ProjectID   int64      `json:"projectId"`
+	NamespaceID int64      `json:"namespaceId"`
+	ServerID    int64      `json:"serverId"`
+	Server      safeServer `json:"server"`
+	InsertTime  string     `json:"insertTime"`
+	UpdateTime  string     `json:"updateTime"`
+}
+
+func toSafeServer(s model.Server) safeServer {
+	s.Password = ""
+	s.JumpPassword = ""
+	s.Path = ""
+	s.JumpPath = ""
+	return safeServer(s)
+}
+
+func sanitizeNotifyData(data any) any {
+	switch v := data.(type) {
+	case DeployData:
+		servers := make([]safeProjectServer, 0, len(v.ProjectServers))
+		for _, ps := range v.ProjectServers {
+			servers = append(servers, safeProjectServer{
+				ID:          ps.ID,
+				ProjectID:   ps.ProjectID,
+				NamespaceID: ps.NamespaceID,
+				ServerID:    ps.ServerID,
+				Server:      toSafeServer(ps.Server),
+				InsertTime:  ps.InsertTime,
+				UpdateTime:  ps.UpdateTime,
+			})
+		}
+		return struct {
+			DeployState    uint8
+			Project        safeProject
+			ProjectServers []safeProjectServer
+			CommitInfo     safeCommitInfo
+			DeployDetail   string
+		}{
+			DeployState:    v.DeployState,
+			Project:        safeProject(v.Project),
+			ProjectServers: servers,
+			CommitInfo:     safeCommitInfo(v.CommitInfo),
+			DeployDetail:   v.DeployDetail,
+		}
+	case MonitorData:
+		return struct {
+			Monitor  safeMonitor
+			ErrorMsg string
+		}{
+			Monitor:  safeMonitor(v.Monitor),
+			ErrorMsg: v.ErrorMsg,
+		}
+	case ServerMonitorData:
+		return struct {
+			Server        safeServer
+			ServerMonitor safeServerMonitor
+			CycleValue    string
+		}{
+			Server:        toSafeServer(v.Server),
+			ServerMonitor: safeServerMonitor(v.ServerMonitor),
+			CycleValue:    v.CycleValue,
+		}
+	default:
+		return nil
+	}
+}
+
 func Send(name string, useBy string, data any, notifyType uint8, notifyTarget string) error {
 	httpClient := pkg.NewSafeHTTPClient(15 * time.Second)
+	safeData := sanitizeNotifyData(data)
 	if notifyType == model.NotifyCustom {
 		type message struct {
 			Data any `json:"data"`
 		}
 		msg := message{
-			Data: data,
+			Data: safeData,
 		}
 		b, _ := json.Marshal(msg)
 		resp, err := httpClient.Post(notifyTarget, "application/json", bytes.NewBuffer(b))
@@ -71,7 +147,7 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 		return err
 	}
 
-	err = tmpl.Execute(&buf, data)
+	err = tmpl.Execute(&buf, safeData)
 	if err != nil {
 		log.Error(fmt.Sprintf("%s execute notification title error: %s", name, err))
 		return err
@@ -87,7 +163,7 @@ func Send(name string, useBy string, data any, notifyType uint8, notifyTarget st
 
 	buf.Reset()
 
-	err = tmpl.Execute(&buf, data)
+	err = tmpl.Execute(&buf, safeData)
 	if err != nil {
 		log.Error(fmt.Sprintf("%s execute notification template error: %s", name, err))
 		return err
