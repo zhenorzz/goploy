@@ -777,12 +777,12 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 					afterDeployCommands = append(afterDeployCommands, cmdEntity.Remove(afterDeployScriptPath))
 
 					session, err = client.NewSession()
-					defer session.Close()
 					if err != nil {
 						log.Error("projectID:" + strconv.FormatInt(project.ID, 10) + " new session err: " + err.Error())
 						ch <- false
 						return
 					}
+					defer session.Close()
 
 					// redirect to project path
 					if output, err := session.CombinedOutput(strings.Join(afterDeployCommands, "&&")); err != nil {
@@ -820,7 +820,10 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 	}
 
 	if needToPublish == true {
-		repoEntity, _ := repo.GetRepo(project.RepoType)
+		repoEntity, err := repo.GetRepo(project.RepoType)
+		if err != nil {
+			return response.JSON{Code: response.Error, Message: err.Error()}
+		}
 		if !repoEntity.CanRollback() {
 			return response.JSON{Code: response.Error, Message: fmt.Sprintf("plesae enable symlink to rollback the %s repo", project.RepoType)}
 		}

@@ -437,7 +437,7 @@ func (Project) GetReposFileList(gp *server.Goploy) server.Response {
 func (Project) Add(gp *server.Goploy) server.Response {
 	type ReqData struct {
 		Name                string              `json:"name" validate:"required"`
-		RepoType            string              `json:"repoType" validate:"required"`
+		RepoType            string              `json:"repoType" validate:"required,oneof=git svn ftp sftp empty"`
 		URL                 string              `json:"url"`
 		Label               string              `json:"label"`
 		Path                string              `json:"path" validate:"required"`
@@ -547,7 +547,7 @@ func (Project) Edit(gp *server.Goploy) server.Response {
 	type ReqData struct {
 		ID                  int64               `json:"id" validate:"required,gt=0"`
 		Name                string              `json:"name"`
-		RepoType            string              `json:"repoType"`
+		RepoType            string              `json:"repoType" validate:"required,oneof=git svn ftp sftp empty"`
 		URL                 string              `json:"url"`
 		Label               string              `json:"label"`
 		Path                string              `json:"path"`

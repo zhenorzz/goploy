@@ -17,12 +17,13 @@ func (gsync *Gsync) repoStage() error {
 	})
 	gsync.PublishTrace.Type = model.Pull
 	gsync.PublishTrace.InsertTime = time.Now().Format(time.DateTime)
-	var err error
-	r, _ := repo.GetRepo(gsync.Project.RepoType)
-	if len(gsync.CommitID) == 0 {
-		err = r.Follow(gsync.Project.ID, "origin/"+gsync.Project.Branch, gsync.Project.URL, gsync.Project.Branch)
-	} else {
-		err = r.Follow(gsync.Project.ID, gsync.CommitID, gsync.Project.URL, gsync.Project.Branch)
+	r, err := repo.GetRepo(gsync.Project.RepoType)
+	if err == nil {
+		if len(gsync.CommitID) == 0 {
+			err = r.Follow(gsync.Project.ID, "origin/"+gsync.Project.Branch, gsync.Project.URL, gsync.Project.Branch)
+		} else {
+			err = r.Follow(gsync.Project.ID, gsync.CommitID, gsync.Project.URL, gsync.Project.Branch)
+		}
 	}
 
 	if err != nil {
