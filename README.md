@@ -55,10 +55,11 @@
 - [Preview](#preview)
 - [Architecture](#architecture)
 - [Quick Start](#quick-start)
-  - [Option 1: Docker Compose (Recommended)](#option-1-docker-compose-recommended)
-  - [Option 2: Docker (Existing MySQL)](#option-2-docker-existing-mysql)
-  - [Option 3: Prebuilt Binary](#option-3-prebuilt-binary)
-  - [Option 4: Build from Tag](#option-4-build-from-tag)
+  - [Option 1: Single Container with SQLite (Fastest)](#option-1-single-container-with-sqlite-fastest)
+  - [Option 2: Docker Compose with MySQL (Recommended for Production)](#option-2-docker-compose-with-mysql-recommended-for-production)
+  - [Option 3: Docker (Existing MySQL)](#option-3-docker-existing-mysql)
+  - [Option 4: Prebuilt Binary](#option-4-prebuilt-binary)
+  - [Option 5: Build from Tag](#option-5-build-from-tag)
 - [Ecosystem](#ecosystem)
 - [Development](#development)
   - [Tech Stack & Prerequisites](#tech-stack--prerequisites)
@@ -144,11 +145,26 @@ flowchart LR
 
 ## Quick Start
 
-Goploy requires **MySQL**. On first startup, it automatically initializes the database schema and generates `goploy.toml`.
+Goploy works out of the box with embedded **SQLite** (default, zero external database required) and also supports **MySQL** (`5.7+` / `8.0+`) for high-concurrency production setups. On first startup, it automatically initializes the database schema and generates `goploy.toml`.
 
 > **Default Credentials**: `admin` / `admin!@#` *(change immediately after first login)*
 
-### Option 1: Docker Compose (Recommended)
+### Option 1: Single Container with SQLite (Fastest)
+
+No external database needed. When `DB_HOST` is not set, Goploy automatically initializes SQLite at `/opt/goploy/repository/goploy.db`:
+
+```bash
+docker run -d \
+  --name goploy \
+  --restart unless-stopped \
+  -p 8080:80 \
+  -v goploy_data:/opt/goploy/repository \
+  zhenorzz/goploy:latest
+```
+
+Then open [http://localhost:8080](http://localhost:8080).
+
+### Option 2: Docker Compose with MySQL (Recommended for Production)
 
 Save the following as `docker-compose.yml` and run `docker compose up -d`:
 
@@ -192,7 +208,7 @@ volumes:
 
 Then open [http://localhost:8080](http://localhost:8080).
 
-### Option 2: Docker (Existing MySQL)
+### Option 3: Docker (Existing MySQL)
 
 ```bash
 docker run -d \
@@ -211,7 +227,7 @@ docker run -d \
 > [!NOTE]
 > Use a reachable host IP or Docker network hostname for `DB_HOST` (in default bridge networking, `127.0.0.1` points to the container itself). See [docker/Dockerfile](./docker/Dockerfile) for build details.
 
-### Option 3: Prebuilt Binary
+### Option 4: Prebuilt Binary
 
 1. Download the binary for your platform from [GitHub Releases](https://github.com/zhenorzz/goploy/releases).
 2. Make it executable (Linux/macOS) and start Goploy:
@@ -223,7 +239,7 @@ chmod +x ./goploy
 
 > On Windows, run `goploy.exe`; on macOS, run `goploy.mac` (or `goploy_arm64.mac` for Apple Silicon).
 
-3. Follow the interactive setup wizard in your terminal to configure MySQL and the web port.
+3. Follow the interactive setup wizard in your terminal to choose SQLite (default) or MySQL and set the web port.
 4. Open `http://<your-ip>:<port>` in your browser.
 
 **Common CLI Flags**
@@ -235,7 +251,7 @@ chmod +x ./goploy
 | `-version` | Print the current Goploy version |
 | `-help` | Show available CLI options |
 
-### Option 4: Build from Tag
+### Option 5: Build from Tag
 
 Requires **Go >= 1.25.0** and **Node.js >= 22.13.0**.
 
@@ -268,7 +284,7 @@ go build -o goploy cmd/server/main.go
 
 ### Tech Stack & Prerequisites
 
-- **Backend**: Go (`>= 1.25.0`), MySQL (`5.7+` / `8.0+`), Gorilla WebSocket, Koanf (TOML hot-reload)
+- **Backend**: Go (`>= 1.25.0`), SQLite (embedded default) / MySQL (`5.7+` / `8.0+`), Gorilla WebSocket, Koanf (TOML hot-reload)
 - **Frontend**: Node.js (`>= 22.13.0`), Vue 3, TypeScript, Vite, Element Plus, Pinia
 
 ### Backend

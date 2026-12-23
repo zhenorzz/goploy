@@ -34,7 +34,23 @@
 
 ## Quick Start
 
-### Option 1: Docker Compose (Recommended)
+### Option 1: Single Container with SQLite (Fastest)
+
+No external database required. SQLite is enabled automatically when `DB_HOST` is not set and persists to `/opt/goploy/repository/goploy.db`:
+
+```bash
+docker run -d \
+  --name goploy \
+  --restart unless-stopped \
+  -p 8080:80 \
+  -e TZ=Asia/Shanghai \
+  -v goploy_data:/opt/goploy/repository \
+  zhenorzz/goploy:latest
+```
+
+Open `http://localhost:8080` and sign in with `admin` / `admin!@#`.
+
+### Option 2: Docker Compose with MySQL (Recommended for Production)
 
 Save as `docker-compose.yml` and run `docker compose up -d`:
 
@@ -81,7 +97,7 @@ volumes:
 
 Open `http://localhost:8080` and sign in with `admin` / `admin!@#`.
 
-### Option 2: `docker run` (Existing MySQL)
+### Option 3: `docker run` (Existing MySQL)
 
 ```bash
 docker run -d \
@@ -107,21 +123,22 @@ docker run -d \
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DB_HOST` | *(required)* | MySQL host address |
+| `DB_TYPE` | `sqlite` (or `mysql` if `DB_HOST` is set) | Database driver: `sqlite` or `mysql` |
+| `DB_HOST` | *(required for MySQL)* | MySQL host address |
 | `DB_PORT` | `3306` | MySQL port |
-| `DB_USER` | *(required)* | MySQL username |
-| `DB_USER_PASSWORD` | *(required)* | MySQL password |
-| `DB_NAME` | `goploy` | Database name (auto-created on first run) |
+| `DB_USER` | *(required for MySQL)* | MySQL username |
+| `DB_USER_PASSWORD` | *(required for MySQL)* | MySQL password |
+| `DB_NAME` | `/opt/goploy/repository/goploy.db` (SQLite) / `goploy` (MySQL) | SQLite file path or MySQL database name |
 | `TZ` | `UTC` | Container timezone for logs and cron (e.g. `Asia/Shanghai`) |
 | `DOCKER_HOST_REPOSITORY_PATH` | *(optional)* | Host path mapped to `/opt/goploy/repository`, required when using YAML Docker builds with `/var/run/docker.sock` |
 
-> **Note**: Database environment variables are used on **first startup** to initialize MySQL and write `/opt/goploy/repository/goploy.toml`. To change database settings later, edit `goploy.toml` inside your mounted volume.
+> **Note**: Database environment variables are used on **first startup** to initialize the database (SQLite or MySQL) and write `/opt/goploy/repository/goploy.toml`. To change database settings later, edit `goploy.toml` inside your mounted volume.
 
 ---
 
 ## Volumes & Networking
 
-- **`/opt/goploy/repository`**: Persists cloned repositories, `goploy.toml`, and runtime assets.
+- **`/opt/goploy/repository`**: Persists cloned repositories, `goploy.toml`, the SQLite database file (`goploy.db` when using SQLite), and runtime assets.
 - **`/root/.ssh`** *(optional)*: Mount your SSH private keys (e.g. `id_rsa` / `id_ed25519`) so Rsync and SSH can connect to target servers. On Windows hosts, see [fixing SSH key permissions](https://stackoverflow.com/questions/9270734/ssh-permissions-are-too-open-error).
 - **Custom internal hostnames**: Use `--add-host=git.internal:10.0.0.10` (or `extra_hosts` in Compose) instead of bind-mounting `/etc/hosts`.
 

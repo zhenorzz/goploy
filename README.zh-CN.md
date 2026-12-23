@@ -55,10 +55,11 @@
 - [效果预览](#效果预览)
 - [架构原理](#架构原理)
 - [快速开始](#快速开始)
-  - [方式一：Docker Compose（推荐）](#方式一docker-compose推荐)
-  - [方式二：Docker（已有 MySQL）](#方式二docker已有-mysql)
-  - [方式三：二进制发布包](#方式三二进制发布包)
-  - [方式四：从 Tag 源码构建](#方式四从-tag-源码构建)
+  - [方式一：单容器 SQLite 启动（最快）](#方式一单容器-sqlite-启动最快)
+  - [方式二：Docker Compose + MySQL（生产推荐）](#方式二docker-compose--mysql生产推荐)
+  - [方式三：Docker（已有 MySQL）](#方式三docker已有-mysql)
+  - [方式四：二进制发布包](#方式四二进制发布包)
+  - [方式五：从 Tag 源码构建](#方式五从-tag-源码构建)
 - [周边生态](#周边生态)
 - [本地开发](#本地开发)
   - [技术栈与环境要求](#技术栈与环境要求)
@@ -146,11 +147,26 @@ flowchart LR
 
 ## 快速开始
 
-Goploy 依赖 **MySQL** 数据库。首次启动时会自动初始化数据库表结构并生成 `goploy.toml` 配置文件。
+Goploy 默认内置 **SQLite**（零外部依赖，开箱即用），同时也支持 **MySQL**（`5.7+` / `8.0+`）以满足高并发生产环境需求。首次启动时会自动初始化数据库表结构并生成 `goploy.toml` 配置文件。
 
 > **默认登录账号**：`admin` / `admin!@#` *（首次登录后请及时修改）*
 
-### 方式一：Docker Compose（推荐）
+### 方式一：单容器 SQLite 启动（最快）
+
+无需额外部署数据库。未配置 `DB_HOST` 时，Goploy 会自动在 `/opt/goploy/repository/goploy.db` 初始化 SQLite 数据库：
+
+```bash
+docker run -d \
+  --name goploy \
+  --restart unless-stopped \
+  -p 8080:80 \
+  -v goploy_data:/opt/goploy/repository \
+  zhenorzz/goploy:latest
+```
+
+启动完成后浏览器访问 [http://localhost:8080](http://localhost:8080)。
+
+### 方式二：Docker Compose + MySQL（生产推荐）
 
 将以下内容保存为 `docker-compose.yml` 后执行 `docker compose up -d`：
 
@@ -194,7 +210,7 @@ volumes:
 
 启动完成后浏览器访问 [http://localhost:8080](http://localhost:8080)。
 
-### 方式二：Docker（已有 MySQL）
+### 方式三：Docker（已有 MySQL）
 
 ```bash
 docker run -d \
@@ -213,7 +229,7 @@ docker run -d \
 > [!NOTE]
 > `DB_HOST` 请填写容器可访问的数据库 IP 或 Docker 网络服务名（默认 bridge 网络下 `127.0.0.1` 指向容器自身而非宿主机）。镜像构建细节参考 [docker/Dockerfile](./docker/Dockerfile)。
 
-### 方式三：二进制发布包
+### 方式四：二进制发布包
 
 1. 前往 [GitHub Releases](https://github.com/zhenorzz/goploy/releases) 下载对应系统的二进制文件。
 2. 赋予执行权限（Linux / macOS）并启动：
@@ -225,7 +241,7 @@ chmod +x ./goploy
 
 > Windows 请运行 `goploy.exe`，macOS 请运行 `goploy.mac`（Apple Silicon 请使用 `goploy_arm64.mac`）。
 
-3. 根据终端中的交互式安装向导填写 MySQL 连接信息与监听端口。
+3. 根据终端中的交互式安装向导选择 SQLite（默认）或 MySQL 并填写监听端口。
 4. 浏览器访问 `http://<IP>:<端口>`。
 
 **常用命令行参数**
@@ -237,7 +253,7 @@ chmod +x ./goploy
 | `-version` | 查看当前版本号 |
 | `-help` | 查看所有命令行参数 |
 
-### 方式四：从 Tag 源码构建
+### 方式五：从 Tag 源码构建
 
 需要 **Go >= 1.25.0** 与 **Node.js >= 22.13.0**。
 
@@ -270,7 +286,7 @@ go build -o goploy cmd/server/main.go
 
 ### 技术栈与环境要求
 
-- **后端**：Go（`>= 1.25.0`）、MySQL（`5.7+` / `8.0+`）、Gorilla WebSocket、Koanf（TOML 热重载）
+- **后端**：Go（`>= 1.25.0`）、SQLite（默认内置）/ MySQL（`5.7+` / `8.0+`）、Gorilla WebSocket、Koanf（TOML 热重载）
 - **前端**：Node.js（`>= 22.13.0`）、Vue 3、TypeScript、Vite、Element Plus、Pinia
 
 ### 后端开发

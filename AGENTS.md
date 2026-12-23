@@ -4,7 +4,7 @@
 
 Goploy (go + deploy) 是一个基于 Go + Vue 3 的 Web 部署系统，支持 Git/SVN/FTP/SFTP 代码发布与回滚、RBAC 权限管理、服务器监控、定时任务、终端模拟等功能。
 
-- **版本**: 1.17.5
+- **版本**: 1.20.0
 - **License**: GPLv3
 - **文档**: https://docs.goploy.cn
 - **API 文档**: https://api-doc.goploy.cn
@@ -13,9 +13,9 @@ Goploy (go + deploy) 是一个基于 Go + Vue 3 的 Web 部署系统，支持 Gi
 
 | 层级 | 技术 |
 |------|------|
-| Backend | Go 1.21+ (toolchain go1.22.5) |
+| Backend | Go 1.25+ |
 | Frontend | Vue 3 + TypeScript + Vite + Element Plus |
-| Database | MySQL (utf8mb4, InnoDB) |
+| Database | SQLite (默认, 纯 Go `modernc.org/sqlite`) / MySQL (`utf8mb4`, InnoDB) |
 | Query Builder | Squirrel |
 | Config | TOML (Koanf v2), 支持热重载 |
 | Auth | JWT + Cookie + API Key + LDAP (可选) |
@@ -33,13 +33,14 @@ cmd/server/              # 应用入口和 API 处理
   task/                  # 后台任务 (监控、部署队列)
   ws/                    # WebSocket (实时部署进度、Xterm终端、SFTP)
 config/                  # 配置管理 (TOML), 事件驱动的配置重载
-database/                # SQL 迁移文件 (按版本号命名, 如 1.17.2.sql)
-  goploy.sql             # 完整初始化 schema
-  embed.go               # Go embed 嵌入 SQL 文件
+database/                # SQL 初始化与版本迁移文件 (按驱动分目录)
+  mysql/                 # MySQL 全量 schema (goploy.sql) 与历史版本迁移 (如 1.17.2.sql)
+  sqlite/                # SQLite 全量 schema (goploy.sql, 含 update_time 触发器)
+  embed.go               # Go embed 嵌入 mysql/*.sql 与 sqlite/*.sql
 internal/
   cache/                 # 缓存层 (memory 实现, 可扩展 Redis)
   media/                 # 外部集成 (钉钉、飞书)
-  model/                 # 数据访问层, 每个实体一个文件
+  model/                 # 数据访问层, 每个实体一个文件; driver.go/mysql.go/sqlite.go 为数据库驱动工厂
   monitor/               # HTTP/TCP/Process/Script 健康检查
   notify/                # 通知系统 (微信、钉钉、飞书、Webhook)
   pipeline/docker/       # Docker 构建与执行
@@ -87,7 +88,7 @@ npm run build        # 生产构建
 配置文件: `goploy.toml` (参考 `goploy.example.toml`)
 
 关键配置项:
-- `[db]` — MySQL 连接 (必需)
+- `[db]` — 数据库配置，默认 SQLite (`type = 'sqlite'`, `database` 为文件路径)，也支持 MySQL (`type = 'mysql'`)
 - `[web]` — HTTP 端口 (默认 80)
 - `[jwt]` — JWT 密钥
 - `[app]` — deployLimit, shutdownTimeout, repositoryPath
@@ -95,9 +96,10 @@ npm run build        # 生产构建
 
 ## Database
 
-- 引擎: MySQL
-- 初始化: `database/goploy.sql`
-- 迁移: 启动时自动执行, 按版本号文件 (如 `database/1.17.2.sql`)
+- 引擎: SQLite (默认, WAL 模式 + `AFTER UPDATE` 触发器维护 `update_time`) / MySQL (`utf8mb4`, InnoDB)
+- 驱动抽象: `internal/model/driver.go` (`DBDriver` 接口 + 工厂), `mysql.go`, `sqlite.go`
+- 初始化: `database/sqlite/goploy.sql` 与 `database/mysql/goploy.sql`
+- 迁移: 启动时自动执行当前驱动目录下的增量版本文件 (如 `database/mysql/1.17.2.sql`)
 - 迁移逻辑: `model.Update(version)` 在 `internal/model/model.go`
 
 ## Code Conventions
@@ -126,7 +128,7 @@ srv.Router.Register(user.User{})
 
 ### 工厂模式
 
-仓库 (`internal/repo/factory.go`) 和传输器 (`internal/transmitter/factory.go`) 使用工厂模式创建具体实现。
+仓库 (`internal/repo/factory.go`)、传输器 (`internal/transmitter/factory.go`) 和数据库驱动 (`internal/model/driver.go`) 均使用工厂模式创建具体实现。
 
 ### 错误处理
 
@@ -156,6 +158,8 @@ go test -cover ./...
 现有测试文件:
 - `internal/server/decode_test.go`
 - `internal/model/model_test.go`
+- `internal/model/sqlite_test.go`
+- `config/db_test.go`
 - `cmd/server/api/user/ldap_test.go`
 
 ## Key API Endpoints
@@ -186,7 +190,7 @@ go test -cover ./...
 
 版本号在以下位置同步维护:
 - `cmd/server/main.go` — `appVersion` 常量 + `@version` 注解
-- `database/goploy.sql` — Schema 版本
+- `database/mysql/goploy.sql` 与 `database/sqlite/goploy.sql` — Schema 版本
 - `docker/Dockerfile` — `GOPLOY_VER` ARG
 - `web/package.json` — `version` 字段
 
