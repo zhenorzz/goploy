@@ -509,6 +509,7 @@ func (p Project) GetData() (Project, error) {
 			deploy_state, 
 			notify_type, 
 			notify_target, 
+			state, 
 			project.
 			last_publish_token, 
 			insert_time, 
@@ -539,6 +540,7 @@ func (p Project) GetData() (Project, error) {
 			&project.DeployState,
 			&project.NotifyType,
 			&project.NotifyTarget,
+			&project.State,
 			&project.LastPublishToken,
 			&project.InsertTime,
 			&project.UpdateTime)
@@ -579,6 +581,7 @@ func (p Project) GetNamespaceData() (Project, error) {
 			deploy_state,
 			notify_type,
 			notify_target,
+			state,
 			project.
 			last_publish_token,
 			insert_time,
@@ -609,6 +612,7 @@ func (p Project) GetNamespaceData() (Project, error) {
 			&project.DeployState,
 			&project.NotifyType,
 			&project.NotifyTarget,
+			&project.State,
 			&project.LastPublishToken,
 			&project.InsertTime,
 			&project.UpdateTime)

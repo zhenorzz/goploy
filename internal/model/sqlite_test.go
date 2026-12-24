@@ -402,3 +402,55 @@ func TestSQLiteConcurrentReadsAndWrites(t *testing.T) {
 		t.Fatalf("concurrent sqlite operation failed: %v", err)
 	}
 }
+
+func TestProjectGetDataIncludesState(t *testing.T) {
+	setupSQLiteTestDB(t)
+
+	projID, err := (Project{
+		NamespaceID: 1,
+		Name:        "webhook-demo",
+		RepoType:    RepoGit,
+		URL:         "https://example.com/demo.git",
+		Path:        "/var/www/demo",
+		Branch:      "main",
+	}).AddRow()
+	if err != nil {
+		t.Fatalf("Project.AddRow failed: %v", err)
+	}
+
+	got, err := (Project{ID: projID}).GetData()
+	if err != nil {
+		t.Fatalf("Project.GetData failed: %v", err)
+	}
+	if got.State != Enable {
+		t.Fatalf("expected GetData().State == Enable (%d), got %d", Enable, got.State)
+	}
+
+	gotNS, err := (Project{ID: projID, NamespaceID: 1}).GetNamespaceData()
+	if err != nil {
+		t.Fatalf("Project.GetNamespaceData failed: %v", err)
+	}
+	if gotNS.State != Enable {
+		t.Fatalf("expected GetNamespaceData().State == Enable (%d), got %d", Enable, gotNS.State)
+	}
+
+	if err := (Project{ID: projID}).RemoveRow(); err != nil {
+		t.Fatalf("Project.RemoveRow failed: %v", err)
+	}
+
+	got, err = (Project{ID: projID}).GetData()
+	if err != nil {
+		t.Fatalf("Project.GetData after disable failed: %v", err)
+	}
+	if got.State != Disable {
+		t.Fatalf("expected GetData().State == Disable (%d), got %d", Disable, got.State)
+	}
+
+	gotNS, err = (Project{ID: projID, NamespaceID: 1}).GetNamespaceData()
+	if err != nil {
+		t.Fatalf("Project.GetNamespaceData after disable failed: %v", err)
+	}
+	if gotNS.State != Disable {
+		t.Fatalf("expected GetNamespaceData().State == Disable (%d), got %d", Disable, gotNS.State)
+	}
+}
