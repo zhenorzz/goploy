@@ -54,7 +54,7 @@ var (
 	s    string
 )
 
-const appVersion = "1.20.1"
+const appVersion = "1.20.2"
 
 func init() {
 	flag.StringVar(&config.AssetDir, "asset-dir", "", "default: ./")
@@ -69,7 +69,7 @@ func init() {
 }
 
 // @title Goploy
-// @version 1.20.1
+// @version 1.20.2
 // @description A web deployment system tool!
 // @contact.name zhenorzz
 // @contact.url https://github.com/zhenorzz/goploy
