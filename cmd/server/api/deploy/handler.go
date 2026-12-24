@@ -1053,11 +1053,11 @@ func projectDeploy(gp *server.Goploy, project model.Project, commitID string, br
 		}
 	}
 
-	if len(customVariables) > 0 {
-		project.Script.CustomVariables = customVariables
-	} else {
-		project.Script.CustomVariables = []model.ProjectScriptCustomVariable{}
+	resolvedCustomVars, err := resolveCustomVariables(project.Script.CustomVariables, customVariables)
+	if err != nil {
+		return "", err
 	}
+	project.Script.CustomVariables = resolvedCustomVars
 
 	project.PublisherID = gp.UserInfo.ID
 	project.PublisherName = gp.UserInfo.Name
@@ -1075,6 +1075,48 @@ func projectDeploy(gp *server.Goploy, project model.Project, commitID string, br
 		Branch:         branch,
 	})
 	return project.LastPublishToken, nil
+}
+
+func resolveCustomVariables(stored, requested []model.ProjectScriptCustomVariable) ([]model.ProjectScriptCustomVariable, error) {
+	if len(stored) == 0 {
+		return []model.ProjectScriptCustomVariable{}, nil
+	}
+	reqValues := make(map[string]string, len(requested))
+	for _, v := range requested {
+		reqValues[v.Name] = v.Value
+	}
+
+	resolved := make([]model.ProjectScriptCustomVariable, 0, len(stored))
+	for _, def := range stored {
+		val, provided := reqValues[def.Name]
+		if def.Type == "list" {
+			if val != "" {
+				allowed := false
+				for _, opt := range strings.FieldsFunc(def.Value, func(r rune) bool { return r == ',' || r == '，' }) {
+					if strings.TrimSpace(opt) == val {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					return nil, fmt.Errorf("invalid value for custom variable %s", def.Name)
+				}
+			}
+		} else {
+			if !provided {
+				val = def.Value
+			}
+			if val != def.Value && strings.ContainsAny(val, ";|&$`()<>\r\n\"'\\\x00") {
+				return nil, fmt.Errorf("invalid value for custom variable %s", def.Name)
+			}
+		}
+		resolved = append(resolved, model.ProjectScriptCustomVariable{
+			Name:  def.Name,
+			Type:  def.Type,
+			Value: val,
+		})
+	}
+	return resolved, nil
 }
 
 func projectReview(gp *server.Goploy, project model.Project, commitID string, branch string) error {
