@@ -52,9 +52,9 @@ func (d Deploy) Handler() []server.Route {
 		server.NewRoute("/deploy/getPreview", http.MethodGet, d.GetPreview).Permissions(config.DeployDetail),
 		server.NewRoute("/deploy/review", http.MethodPut, d.Review).Permissions(config.DeployReview).LogFunc(middleware.AddOPLog),
 		server.NewRoute("/deploy/resetState", http.MethodPut, d.ResetState).Permissions(config.DeployResetState).LogFunc(middleware.AddOPLog),
-		server.NewRoute("/deploy/publish", http.MethodPost, d.Publish).Permissions(config.DeployProject).Middleware(middleware.HasProjectPermission).LogFunc(middleware.AddOPLog),
-		server.NewRoute("/deploy/rebuild", http.MethodPost, d.Rebuild).Permissions(config.DeployRollback).Middleware(middleware.HasProjectPermission).LogFunc(middleware.AddOPLog),
-		server.NewRoute("/deploy/greyPublish", http.MethodPost, d.GreyPublish).Permissions(config.GreyDeploy).Middleware(middleware.HasProjectPermission).LogFunc(middleware.AddOPLog),
+		server.NewRoute("/deploy/publish", http.MethodPost, d.Publish).Permissions(config.DeployProject).LogFunc(middleware.AddOPLog),
+		server.NewRoute("/deploy/rebuild", http.MethodPost, d.Rebuild).Permissions(config.DeployRollback).LogFunc(middleware.AddOPLog),
+		server.NewRoute("/deploy/greyPublish", http.MethodPost, d.GreyPublish).Permissions(config.GreyDeploy).LogFunc(middleware.AddOPLog),
 		server.NewWhiteRoute("/deploy/webhook", http.MethodPost, d.Webhook).Middleware(middleware.FilterEvent),
 		server.NewWhiteRoute("/deploy/callback", http.MethodGet, d.Callback),
 		server.NewRoute("/deploy/fileCompare", http.MethodPost, d.FileCompare).Permissions(config.FileCompare),
@@ -116,11 +116,7 @@ func (Deploy) GetPreview(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, ok := gp.Namespace.PermissionIDs[config.GetAllDeployList]; ok {
-		if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-			return response.JSON{Code: response.Deny, Message: "no permission"}
-		}
-	} else if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID, UserID: gp.UserInfo.ID}).GetUserProjectData(); err != nil {
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
 		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
@@ -284,8 +280,8 @@ func (Deploy) ResetState(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	if err := (model.Project{ID: reqData.ProjectID}).ResetState(); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
@@ -312,9 +308,9 @@ func (Deploy) FileCompare(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	project, err := model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	project, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	srcPath, _, err := pkg.ResolvePath(config.GetProjectPath(project.ID), reqData.FilePath)
@@ -414,9 +410,9 @@ func (Deploy) FileDiff(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	project, err := model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	project, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	srcPath, _, err := pkg.ResolvePath(config.GetProjectPath(project.ID), reqData.FilePath)
@@ -487,9 +483,9 @@ func (Deploy) ManageProcess(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	project, err := (model.Project{ID: projectProcess.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	project, err := api.CheckProjectAccess(gp, projectProcess.ProjectID, config.GetAllDeployList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	srv, err := (model.Server{ID: reqData.ServerID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
 	if err != nil {
@@ -570,9 +566,9 @@ func (Deploy) Publish(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	project, err := model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	project, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	token := ""
@@ -623,12 +619,7 @@ func (Deploy) Rebuild(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: "No deploy record"}
 	}
 	projectID := publishTraceList[0].ProjectID
-	var project model.Project
-	if _, ok := gp.Namespace.PermissionIDs[config.GetAllDeployList]; ok {
-		project, err = model.Project{ID: projectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
-	} else {
-		project, err = model.Project{ID: projectID, NamespaceID: gp.Namespace.ID, UserID: gp.UserInfo.ID}.GetUserProjectData()
-	}
+	project, err := api.CheckProjectAccess(gp, projectID, config.GetAllDeployList)
 	if err != nil {
 		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
@@ -892,16 +883,16 @@ func (Deploy) Review(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	project, err := api.CheckProjectAccess(gp, pr.ProjectID, config.GetAllDeployList)
+	if err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 
 	if pr.State != model.PENDING {
 		return response.JSON{Code: response.Error, Message: "Project review state is invalid"}
 	}
 
 	if reqData.State == model.APPROVE {
-		project, err := model.Project{ID: pr.ProjectID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
-		if err != nil {
-			return response.JSON{Code: response.Error, Message: err.Error()}
-		}
 		if _, err := projectDeploy(gp, project, pr.CommitID, pr.Branch, nil, nil); err != nil {
 			return response.JSON{Code: response.Error, Message: err.Error()}
 		}

@@ -36,8 +36,8 @@ func (p Project) Handler() []server.Route {
 		server.NewRoute("/project/getLabelList", http.MethodGet, p.GetLabelList),
 		server.NewRoute("/project/pingRepos", http.MethodGet, p.PingRepos).Permissions(config.AddProject, config.EditProject),
 		server.NewRoute("/project/getRemoteBranchList", http.MethodGet, p.GetRemoteBranchList).Permissions(config.AddProject, config.EditProject),
-		server.NewRoute("/project/getBindServerList", http.MethodGet, p.GetBindServerList),
-		server.NewRoute("/project/getBindUserList", http.MethodGet, p.GetBindUserList),
+		server.NewRoute("/project/getBindServerList", http.MethodGet, p.GetBindServerList).Permissions(config.ShowProjectPage, config.ShowDeployPage),
+		server.NewRoute("/project/getBindUserList", http.MethodGet, p.GetBindUserList).Permissions(config.ShowProjectPage, config.ShowDeployPage),
 		server.NewRoute("/project/getProjectFileList", http.MethodGet, p.GetProjectFileList).Permissions(config.FileSync),
 		server.NewRoute("/project/getProjectFileContent", http.MethodGet, p.GetProjectFileContent).Permissions(config.FileSync),
 		server.NewRoute("/project/getReposFileList", http.MethodGet, p.GetReposFileList).Permissions(config.FileCompare),
@@ -261,8 +261,8 @@ func (Project) GetBindServerList(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: id, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, id, config.GetAllProjectList, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	projectServers, err := model.ProjectServer{ProjectID: id}.GetBindServerListByProjectID()
 	if err != nil {
@@ -289,8 +289,8 @@ func (Project) GetBindUserList(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: id, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, id, config.GetAllProjectList, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	projectUsers, err := model.ProjectUser{ProjectID: id}.GetBindUserListByProjectID()
 	if err != nil {
@@ -317,8 +317,8 @@ func (Project) GetProjectFileList(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: id, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, id, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	projectFiles, err := model.ProjectFile{ProjectID: id}.GetListByProjectID()
 	if err != nil {
@@ -348,6 +348,9 @@ func (Project) GetProjectFileContent(gp *server.Goploy) server.Response {
 	projectFileData, err := model.ProjectFile{ID: id, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := api.CheckProjectAccess(gp, projectFileData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	filePath, _, err := pkg.ResolvePath(config.GetProjectFilePath(projectFileData.ProjectID), projectFileData.Filename)
 	if err != nil {
@@ -382,8 +385,8 @@ func (Project) GetReposFileList(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	repositoryPath := config.GetProjectPath(reqData.ID)
@@ -585,9 +588,9 @@ func (Project) Edit(gp *server.Goploy) server.Response {
 		}
 	}
 
-	projectData, err := model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	projectData, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllProjectList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	for _, serverID := range reqData.ServerIDs {
@@ -687,8 +690,8 @@ func (Project) SetAutoDeploy(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllProjectList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	err := model.Project{
 		ID:         reqData.ID,
@@ -717,9 +720,9 @@ func (Project) Remove(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	projectData, err := model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}.GetNamespaceData()
+	projectData, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllProjectList)
 	if err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	srcPath := config.GetProjectPath(projectData.ID)
@@ -753,8 +756,8 @@ func (Project) UploadFile(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	filename := reqData.Filename
@@ -839,8 +842,8 @@ func (Project) AddFile(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	filePath, normalizedFilename, err := pkg.ResolvePath(config.GetProjectFilePath(reqData.ProjectID), reqData.Filename)
@@ -899,6 +902,9 @@ func (Project) EditFile(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if _, err := api.CheckProjectAccess(gp, projectFileData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 
 	filePath, normalizedFilename, err := pkg.ResolvePath(config.GetProjectFilePath(projectFileData.ProjectID), projectFileData.Filename)
 	if err != nil {
@@ -938,6 +944,9 @@ func (Project) RemoveFile(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if _, err := api.CheckProjectAccess(gp, projectFileData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 
 	filePath, _, err := pkg.ResolvePath(config.GetProjectFilePath(projectFileData.ProjectID), projectFileData.Filename)
 	if err != nil {
@@ -973,8 +982,8 @@ func (Project) GetReviewList(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	ProjectReviews, pagination, err := model.ProjectReview{ProjectID: reqData.ID}.GetListByProjectID(reqData.Pagination)
@@ -1007,8 +1016,8 @@ func (Project) GetTaskList(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	projectTaskList, pagination, err := model.ProjectTask{ProjectID: reqData.ID}.GetListByProjectID(reqData.Pagination)
@@ -1044,8 +1053,8 @@ func (Project) AddTask(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	id, err := model.ProjectTask{
@@ -1085,8 +1094,12 @@ func (Project) RemoveTask(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.ProjectTask{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+	projectTaskData, err := (model.ProjectTask{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := api.CheckProjectAccess(gp, projectTaskData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	if err := (model.ProjectTask{ID: reqData.ID}).RemoveRow(); err != nil {
@@ -1112,8 +1125,8 @@ func (Project) GetProcessList(gp *server.Goploy) server.Response {
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	list, err := model.ProjectProcess{ProjectID: reqData.ProjectID}.GetListByProjectID(reqData.Page, reqData.Rows)
@@ -1150,8 +1163,8 @@ func (Project) AddProcess(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-		return response.JSON{Code: response.Error, Message: err.Error()}
+	if _, err := api.CheckProjectAccess(gp, reqData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	id, err := model.ProjectProcess{
@@ -1196,11 +1209,15 @@ func (Project) EditProcess(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.ProjectProcess{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+	projectProcessData, err := (model.ProjectProcess{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if _, err := api.CheckProjectAccess(gp, projectProcessData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 
-	err := model.ProjectProcess{
+	err = model.ProjectProcess{
 		ID:      reqData.ID,
 		Name:    reqData.Name,
 		Status:  reqData.Status,
@@ -1231,8 +1248,12 @@ func (Project) DeleteProcess(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
 
-	if _, err := (model.ProjectProcess{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
+	projectProcessData, err := (model.ProjectProcess{ID: reqData.ID, NamespaceID: gp.Namespace.ID}).GetNamespaceData()
+	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := api.CheckProjectAccess(gp, projectProcessData.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	if err := (model.ProjectProcess{ID: reqData.ID}).DeleteRow(); err != nil {

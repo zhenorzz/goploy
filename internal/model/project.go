@@ -629,10 +629,37 @@ func (p Project) GetNamespaceData() (Project, error) {
 
 func (p Project) GetUserProjectData() (Project, error) {
 	var project Project
+	var script []byte
 	err := sq.
-		Select("project_id, project.name, publisher_id, publisher_name, project.environment, project.branch, project.last_publish_token, project.deploy_state").
+		Select(`
+			project.id,
+			project.namespace_id,
+			project.name,
+			project.repo_type,
+			project.url,
+			project.label,
+			project.path,
+			project.environment,
+			project.branch,
+			project.symlink_path,
+			project.symlink_backup_number,
+			project.review,
+			project.review_url,
+			project.script,
+			project.transfer_type,
+			project.transfer_option,
+			project.deploy_server_mode,
+			project.auto_deploy,
+			project.publisher_id,
+			project.publisher_name,
+			project.deploy_state,
+			project.notify_type,
+			project.notify_target,
+			project.last_publish_token,
+			project.insert_time,
+			project.update_time`).
 		From(projectUserTable).
-		LeftJoin(projectTable+" ON project_user.project_id = project.id").
+		Join(projectTable+" ON project_user.project_id = project.id").
 		Where(sq.Eq{
 			"project_user.project_id": p.ID,
 			"project_user.user_id":    p.UserID,
@@ -641,15 +668,37 @@ func (p Project) GetUserProjectData() (Project, error) {
 		}).
 		RunWith(DB).
 		QueryRow().
-		Scan(&project.ID,
+		Scan(
+			&project.ID,
+			&project.NamespaceID,
 			&project.Name,
-			&project.PublisherID,
-			&project.PublisherName,
+			&project.RepoType,
+			&project.URL,
+			&project.Label,
+			&project.Path,
 			&project.Environment,
 			&project.Branch,
+			&project.SymlinkPath,
+			&project.SymlinkBackupNumber,
+			&project.Review,
+			&project.ReviewURL,
+			&script,
+			&project.TransferType,
+			&project.TransferOption,
+			&project.DeployServerMode,
+			&project.AutoDeploy,
+			&project.PublisherID,
+			&project.PublisherName,
+			&project.DeployState,
+			&project.NotifyType,
+			&project.NotifyTarget,
 			&project.LastPublishToken,
-			&project.DeployState)
+			&project.InsertTime,
+			&project.UpdateTime)
 	if err != nil {
+		return project, err
+	}
+	if err = json.Unmarshal(script, &project.Script); err != nil {
 		return project, err
 	}
 	return project, nil

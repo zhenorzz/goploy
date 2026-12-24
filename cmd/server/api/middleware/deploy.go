@@ -9,36 +9,12 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"strings"
 
 	"github.com/zhenorzz/goploy/config"
-	"github.com/zhenorzz/goploy/internal/model"
 	"github.com/zhenorzz/goploy/internal/server"
 )
-
-func HasProjectPermission(gp *server.Goploy) error {
-	type ReqData struct {
-		ProjectID int64 `json:"projectId"`
-	}
-	var reqData ReqData
-	if err := json.Unmarshal(gp.Body, &reqData); err != nil {
-		return err
-	}
-
-	if _, ok := gp.Namespace.PermissionIDs[config.GetAllDeployList]; ok {
-		if _, err := (model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID}).GetNamespaceData(); err != nil {
-			return errors.New("no permission")
-		}
-		return nil
-	}
-	_, err := model.Project{ID: reqData.ProjectID, NamespaceID: gp.Namespace.ID, UserID: gp.UserInfo.ID}.GetUserProjectData()
-	if err != nil {
-		return errors.New("no permission")
-	}
-	return nil
-}
 
 func FilterEvent(gp *server.Goploy) error {
 	secret := config.Toml.APP.WebhookSecret
