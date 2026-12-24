@@ -71,9 +71,10 @@
           :fixed="appStore.isMobile ? false : 'right'"
         >
           <template #default="scope">
-            <el-button
+            <Button
               :icon="CaretRight"
-              :title="$t('run')"
+              :tooltip="$t('run')"
+              :permissions="[pms.ExecServerProcess]"
               @click="handleProcess(scope.row)"
             />
             <Button

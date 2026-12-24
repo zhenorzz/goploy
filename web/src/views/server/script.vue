@@ -25,14 +25,15 @@
               :value="item.id"
             />
           </el-select>
-          <el-button
+          <Button
             :loading="running"
             :disabled="script == '' || serverIds.length == 0"
+            :permissions="[pms.ExecServerScript]"
             @click="handleRun"
           >
             {{ $t('run') }}
             <el-icon class="el-icon--right"><CaretRight /></el-icon>
-          </el-button>
+          </Button>
         </el-row>
         <el-row align="middle" style="gap: 8px">
           <el-select
@@ -222,6 +223,8 @@ import {
   CircleCheck,
   CircleClose,
 } from '@element-plus/icons-vue'
+import pms from '@/permission'
+import Button from '@/components/Permission/Button.vue'
 import CodeEditor, {
   type EditorVariable,
 } from '@/components/CodeEditor/index.vue'

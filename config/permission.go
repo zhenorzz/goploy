@@ -91,4 +91,6 @@ const (
 	ManageRepository        = 85
 	ShowNotificationPage    = 86
 	EditNotification        = 87
+	ExecServerProcess       = 88
+	ExecServerScript        = 89
 )
