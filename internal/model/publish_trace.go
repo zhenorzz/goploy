@@ -308,20 +308,20 @@ func (pt PublishTrace) GetDetail() (string, error) {
 	return detail, nil
 }
 
-func (pt PublishTrace) GetDetailInNamespace() (string, error) {
-	var detail string
+func (pt PublishTrace) GetDetailInNamespace() (PublishTrace, error) {
+	var trace PublishTrace
 	err := sq.
-		Select("pt.detail").
+		Select("pt.project_id, pt.detail").
 		From(publishTraceTable + " pt").
 		Join("`project` p ON p.id = pt.project_id").
 		Where(sq.Eq{"pt.id": pt.ID, "p.namespace_id": pt.NamespaceID}).
 		RunWith(DB).
 		QueryRow().
-		Scan(&detail)
+		Scan(&trace.ProjectID, &trace.Detail)
 	if err != nil {
-		return detail, err
+		return trace, err
 	}
-	return detail, nil
+	return trace, nil
 }
 
 // AddRow return LastInsertId

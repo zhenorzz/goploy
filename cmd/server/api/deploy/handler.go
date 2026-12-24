@@ -166,6 +166,9 @@ func (Deploy) GetPublishTrace(gp *server.Goploy) server.Response {
 	} else if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
+	if _, err := api.CheckProjectAccess(gp, publishTraceList[0].ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
+	}
 
 	type RespData struct {
 		PublishTraceList model.PublishTraces `json:"list"`
@@ -190,6 +193,9 @@ func (Deploy) GetPublishProgress(gp *server.Goploy) server.Response {
 		return response.JSON{Code: response.Error, Message: "No deploy record"}
 	} else if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := api.CheckProjectAccess(gp, publishTraceList[0].ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 	state := 1
 	message := ""
@@ -248,18 +254,21 @@ func (Deploy) GetPublishTraceDetail(gp *server.Goploy) server.Response {
 	if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
 	}
-	detail, err := model.PublishTrace{ID: id, NamespaceID: gp.Namespace.ID}.GetDetailInNamespace()
+	trace, err := model.PublishTrace{ID: id, NamespaceID: gp.Namespace.ID}.GetDetailInNamespace()
 	if errors.Is(err, sql.ErrNoRows) {
 		return response.JSON{Code: response.Error, Message: "No deploy record"}
 	} else if err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
+	}
+	if _, err := api.CheckProjectAccess(gp, trace.ProjectID, config.GetAllDeployList); err != nil {
+		return response.JSON{Code: response.Deny, Message: "no permission"}
 	}
 
 	type RespData struct {
 		Detail string `json:"detail"`
 	}
 	return response.JSON{
-		Data: RespData{Detail: detail},
+		Data: RespData{Detail: trace.Detail},
 	}
 }
 
