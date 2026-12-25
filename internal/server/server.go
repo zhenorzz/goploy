@@ -37,15 +37,18 @@ func (srv *Server) Spin() {
 	println("Log:           " + config.Toml.Log.Path)
 	println("Listen:        " + config.Toml.Web.Port)
 
+	mux := http.NewServeMux()
 	if config.Toml.Env == "production" {
 		subFS, err := fs.Sub(web.Dist, "dist")
 		if err != nil {
 			log.Fatal(err)
 		}
-		http.Handle("/assets/", statigz.FileServer(subFS.(fs.ReadDirFS)))
-		http.Handle("/favicon.ico", statigz.FileServer(subFS.(fs.ReadDirFS)))
+		fileServer := statigz.FileServer(subFS.(fs.ReadDirFS))
+		mux.Handle("/assets/", fileServer)
+		mux.Handle("/favicon.ico", fileServer)
 	}
-	http.Handle("/", srv.Router)
+	mux.Handle("/", srv.Router)
+	srv.Handler = Recovery(mux)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal("ListenAndServe: ", err.Error())
 	}

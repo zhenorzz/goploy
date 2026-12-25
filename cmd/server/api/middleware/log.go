@@ -95,12 +95,16 @@ func AddOPLog(gp *server.Goploy, resp server.Response) {
 			responseData = string(jsonBytes)
 		}
 	}
+	requestTime := ""
+	if !gp.RequestTime.IsZero() {
+		requestTime = gp.RequestTime.Format(time.DateTime)
+	}
 	err := model.OperationLog{
 		NamespaceID:  gp.Namespace.ID,
 		UserID:       gp.UserInfo.ID,
 		Router:       gp.Request.Header.Get("Router"),
 		API:          gp.Request.URL.Path,
-		RequestTime:  gp.Request.Header.Get("_time"),
+		RequestTime:  requestTime,
 		RequestData:  requestData,
 		ResponseTime: time.Now().Format(time.DateTime),
 		ResponseData: responseData,

@@ -7,6 +7,7 @@ import (
 	"github.com/zhenorzz/goploy/internal/validator"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 type Goploy struct {
@@ -19,15 +20,21 @@ type Goploy struct {
 	ResponseWriter http.ResponseWriter
 	URLQuery       url.Values
 	Body           []byte
+	RequestTime    time.Time
 }
 
-var decoder = schema.NewDecoder()
+var decoder = newSchemaDecoder()
+
+func newSchemaDecoder() *schema.Decoder {
+	d := schema.NewDecoder()
+	d.IgnoreUnknownKeys(true)
+	return d
+}
 
 // Decode data from URL query and body
 // if the URL query and body have the same field, the value in the body will be taken first
 func (g *Goploy) Decode(v interface{}) error {
 	if len(g.URLQuery) > 0 {
-		decoder.IgnoreUnknownKeys(true)
 		err := decoder.Decode(v, g.URLQuery)
 		if err != nil {
 			return err
