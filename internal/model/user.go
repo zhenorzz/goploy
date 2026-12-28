@@ -6,9 +6,11 @@ package model
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"github.com/zhenorzz/goploy/config"
+	"strings"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
@@ -88,15 +90,22 @@ func (u User) GetDataByContact() (User, error) {
 
 func (u User) GetDataByApiKey() (User, error) {
 	var user User
+	if strings.TrimSpace(u.ApiKey) == "" {
+		return user, sql.ErrNoRows
+	}
+	var storedKey string
 	err := sq.
-		Select("id, account, password, name, contact, super_manager, state, insert_time, update_time").
+		Select("id, account, password, name, contact, super_manager, state, insert_time, update_time, api_key").
 		From(userTable).
 		Where(sq.Eq{"api_key": u.ApiKey}).
 		RunWith(DB).
 		QueryRow().
-		Scan(&user.ID, &user.Account, &user.Password, &user.Name, &user.Contact, &user.SuperManager, &user.State, &user.InsertTime, &user.UpdateTime)
+		Scan(&user.ID, &user.Account, &user.Password, &user.Name, &user.Contact, &user.SuperManager, &user.State, &user.InsertTime, &user.UpdateTime, &storedKey)
 	if err != nil {
 		return user, err
+	}
+	if storedKey == "" || subtle.ConstantTimeCompare([]byte(storedKey), []byte(u.ApiKey)) != 1 {
+		return User{}, sql.ErrNoRows
 	}
 	return user, nil
 }
