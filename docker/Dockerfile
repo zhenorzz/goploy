@@ -5,7 +5,7 @@ FROM alpine:3.21
 LABEL maintainer="zhenorzz@gmail.com" \
       org.opencontainers.image.source="https://github.com/zhenorzz/goploy"
 
-ARG GOPLOY_VER=v1.20.2
+ARG GOPLOY_VER=v1.20.3
 ARG TARGETARCH=amd64
 ARG ALPINE_MIRROR=""
 
