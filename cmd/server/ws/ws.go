@@ -18,6 +18,9 @@ import (
 )
 
 const (
+	// Time allowed to write a message to the peer.
+	writeWait = 10 * time.Second
+
 	// Time allowed to read the next pong message from the peer.
 	pongWait = 60 * time.Second
 
@@ -174,6 +177,13 @@ func (hub *Hub) connect(gp *server.Goploy) server.Response {
 	return response.Empty{}
 }
 
+func (hub *Hub) removeClient(client *Client) {
+	if _, ok := hub.clients[client]; ok {
+		delete(hub.clients, client)
+		client.Conn.Close()
+	}
+}
+
 // Run goroutine run the sync hub
 func (hub *Hub) run() {
 	for {
@@ -181,10 +191,7 @@ func (hub *Hub) run() {
 		case client := <-hub.Register:
 			hub.clients[client] = true
 		case client := <-hub.Unregister:
-			if _, ok := hub.clients[client]; ok {
-				delete(hub.clients, client)
-				client.Conn.Close()
-			}
+			hub.removeClient(client)
 		case data := <-hub.Data:
 			for client := range hub.clients {
 				if data.Message.CanSendTo(client) != nil {
@@ -203,6 +210,7 @@ func (hub *Hub) run() {
 						continue
 					}
 				}
+				_ = client.Conn.SetWriteDeadline(time.Now().Add(writeWait))
 				if err := client.Conn.WriteJSON(
 					struct {
 						Type    int         `json:"type"`
@@ -210,14 +218,15 @@ func (hub *Hub) run() {
 					}{
 						Type:    data.Type,
 						Message: data.Message,
-					}); websocket.IsCloseError(err) {
-					hub.Unregister <- client
+					}); err != nil {
+					hub.removeClient(client)
 				}
 			}
 		case client := <-hub.ticker:
 			if _, ok := hub.clients[client]; ok {
+				_ = client.Conn.SetWriteDeadline(time.Now().Add(writeWait))
 				if err := client.Conn.WriteMessage(websocket.PingMessage, []byte{}); err != nil {
-					hub.Unregister <- client
+					hub.removeClient(client)
 				}
 			}
 		}
