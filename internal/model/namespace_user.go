@@ -219,12 +219,33 @@ func (nu NamespaceUser) AddAdminByUserID() error {
 }
 
 func (nu NamespaceUser) DeleteRow() error {
-	_, err := sq.
+	tx, err := DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Use the membership being removed to scope cleanup to this namespace.
+	_, err = sq.Delete(projectUserTable).
+		Where(`(project_id, user_id) IN (
+			SELECT p.id, nu.user_id FROM namespace_user nu
+			JOIN project p ON p.namespace_id = nu.namespace_id
+			WHERE nu.id = ?
+		)`, nu.ID).
+		RunWith(tx).
+		Exec()
+	if err != nil {
+		return err
+	}
+	_, err = sq.
 		Delete(namespaceUserTable).
 		Where(sq.Eq{"id": nu.ID}).
-		RunWith(DB).
+		RunWith(tx).
 		Exec()
-	return err
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (nu NamespaceUser) DeleteByUserID() error {
