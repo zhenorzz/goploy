@@ -27,12 +27,12 @@ type ProjectUsers []ProjectUser
 
 func (pu ProjectUser) GetBindUserListByProjectID() (ProjectUsers, error) {
 	rows, err := sq.
-		Select("project_user.id, project_id, project_user.user_id, user.name, project_user.insert_time, project_user.update_time").
+		Select("project_user.id, project_user.project_id, project_user.user_id, user.name, project_user.insert_time, project_user.update_time").
 		From(projectUserTable).
 		Join(projectTable + " ON project.id = project_user.project_id").
 		Join(namespaceUserTable + " ON namespace_user.namespace_id = project.namespace_id AND namespace_user.user_id = project_user.user_id").
 		LeftJoin(userTable + " ON project_user.user_id = user.id").
-		Where(sq.Eq{"project_id": pu.ProjectID}).
+		Where(sq.Eq{"project_user.project_id": pu.ProjectID}).
 		RunWith(DB).
 		Query()
 	if err != nil {

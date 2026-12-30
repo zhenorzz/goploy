@@ -397,6 +397,35 @@ func TestNamespaceUserDeleteProjectBindings(t *testing.T) {
 	}
 }
 
+func TestStaleProjectUserMigration(t *testing.T) {
+	db := setupSQLiteTestDB(t)
+	_, err := db.Exec(`
+		INSERT INTO namespace_user (namespace_id, user_id) VALUES (2, 2);
+		INSERT INTO project (id, namespace_id, script) VALUES (1, 1, '{}'), (2, 2, '{}');
+		INSERT INTO project_user (project_id, user_id) VALUES (1, 1), (1, 2), (2, 2), (999, 1);
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Update("1.20.4"); err != nil {
+		t.Fatalf("Update(1.20.4) failed: %v", err)
+	}
+	for _, tc := range []struct {
+		projectID, userID int64
+		want              bool
+	}{{1, 1, true}, {1, 2, false}, {2, 2, true}, {999, 1, false}} {
+		var got bool
+		err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_user WHERE project_id = ? AND user_id = ?)", tc.projectID, tc.userID).Scan(&got)
+		if err != nil || got != tc.want {
+			t.Errorf("project %d user %d: bound=%v, want %v (err=%v)", tc.projectID, tc.userID, got, tc.want, err)
+		}
+	}
+	sc, err := (SystemConfig{Key: "version"}).GetDataByKey()
+	if err != nil || sc.Value != "1.20.4" {
+		t.Fatalf("expected system_config version 1.20.4, got %q (err=%v)", sc.Value, err)
+	}
+}
+
 func TestNamespaceUserDeleteRollback(t *testing.T) {
 	db := setupSQLiteTestDB(t)
 	_, err := db.Exec(`
