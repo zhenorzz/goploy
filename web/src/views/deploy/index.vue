@@ -786,6 +786,28 @@ watch(
   { flush: 'post' }
 )
 onMounted(fillScrollbar)
+interface PendingWsUpdate {
+  deployState: number
+  liveMessage: string
+  ext?: Record<string, unknown>
+  publisherName: string
+  updateTime: string
+}
+
+let listRequestSeq = 0
+let inFlightListRequests = 0
+const pendingWsUpdates = new Map<number, PendingWsUpdate>()
+
+function applyWsUpdate(target: DeployCardItem, update: PendingWsUpdate) {
+  target.deployState = update.deployState
+  target.liveMessage = update.liveMessage
+  if (update.ext) {
+    Object.assign(target, update.ext)
+  }
+  target.publisherName = update.publisherName
+  target.updateTime = update.updateTime
+}
+
 watch(
   () => websocketStore.message,
   function (response) {
@@ -794,20 +816,30 @@ watch(
     }
     const data = response.message
     const cleanMessage = sanitizeMessage(data.message)
+    const update: PendingWsUpdate = {
+      deployState: data['state'],
+      liveMessage: data['state'] === DeployState.Deploying ? cleanMessage : '',
+      ext: data['ext'],
+      publisherName: data.username,
+      updateTime: parseTime(new Date().getTime()),
+    }
+    if (inFlightListRequests > 0) {
+      pendingWsUpdates.set(data.projectId, update)
+    }
     const projectIndex = tableData.value.findIndex(
       (element) => element.id === data.projectId
     )
     if (projectIndex !== -1) {
-      const target = tableData.value[projectIndex]
-      target.deployState = data['state']
-      target.liveMessage =
-        data['state'] === DeployState.Deploying ? cleanMessage : ''
+      applyWsUpdate(tableData.value[projectIndex], update)
+    }
+  }
+)
 
-      if (data['ext']) {
-        Object.assign(target, data['ext'])
-      }
-      target.publisherName = data.username
-      target.updateTime = parseTime(new Date().getTime())
+watch(
+  () => websocketStore.reconnectCount,
+  (count) => {
+    if (count > 0) {
+      getList()
     }
   }
 )
@@ -820,28 +852,56 @@ function refreshList() {
 }
 
 function getList() {
+  const reqSeq = ++listRequestSeq
+  inFlightListRequests += 1
   listLoading.value = true
   new DeployList()
     .request()
     .then((response) => {
+      if (reqSeq !== listRequestSeq) {
+        return
+      }
+      const existingById = new Map<number, DeployCardItem>(
+        tableData.value.map((row) => [row.id, row])
+      )
       tableData.value = response.data.list.map((item) => {
-        const element: DeployCardItem = {
+        const fresh: DeployCardItem = {
           ...item,
           liveMessage: '',
         }
-        if (element.publishExt) {
+        if (fresh.publishExt) {
           try {
-            Object.assign(element, JSON.parse(element.publishExt))
+            Object.assign(fresh, JSON.parse(fresh.publishExt))
           } catch {
             // ignore non-json publishExt for uninitialized projects
           }
         }
-        return element
+        const existing = existingById.get(item.id)
+        if (existing) {
+          for (const key of Object.keys(existing)) {
+            if (!(key in fresh)) {
+              delete (existing as Record<string, unknown>)[key]
+            }
+          }
+          Object.assign(existing, fresh)
+        }
+        const target = existing ?? fresh
+        const pending = pendingWsUpdates.get(item.id)
+        if (pending) {
+          applyWsUpdate(target, pending)
+        }
+        return target
       })
       sortChange(searchProject.value.sort)
     })
     .finally(() => {
-      listLoading.value = false
+      inFlightListRequests = Math.max(0, inFlightListRequests - 1)
+      if (inFlightListRequests === 0) {
+        pendingWsUpdates.clear()
+      }
+      if (reqSeq === listRequestSeq) {
+        listLoading.value = false
+      }
     })
 }
 

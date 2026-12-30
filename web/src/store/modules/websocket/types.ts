@@ -15,5 +15,5 @@ export type WebsocketMessage =
 export interface WebsocketState {
   ws: WebSocket | null
   message: WebsocketMessage
-  againConnectTime: number
+  reconnectCount: number
 }
