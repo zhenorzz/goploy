@@ -9,8 +9,7 @@ const maxReconnectDelay = 60000
 const maxAutoReconnectAttempts = 5
 
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-let hasOpenedOnce = false
-let hadConnectionFailure = false
+let isReconnect = false
 let manualClosed = false
 let reconnectCancelled = false
 let reconnectAttempt = 0
@@ -24,6 +23,13 @@ function clearReconnectTimer() {
   }
 }
 
+function isSocketActive(ws: WebSocket | null): ws is WebSocket {
+  return (
+    ws !== null &&
+    (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)
+  )
+}
+
 export const useWebsocketStore = defineStore('websocket', {
   state: (): WebsocketState => ({
     ws: null,
@@ -32,41 +38,31 @@ export const useWebsocketStore = defineStore('websocket', {
   }),
   actions: {
     bindLifecycleListeners() {
-      if (lifecycleBound || typeof window === 'undefined') return
+      if (lifecycleBound) return
       lifecycleBound = true
       document.addEventListener('visibilitychange', this.handleWakeup)
       window.addEventListener('online', this.handleWakeup)
     },
     unbindLifecycleListeners() {
-      if (!lifecycleBound || typeof window === 'undefined') return
+      if (!lifecycleBound) return
       lifecycleBound = false
       document.removeEventListener('visibilitychange', this.handleWakeup)
       window.removeEventListener('online', this.handleWakeup)
     },
     handleWakeup() {
       if (manualClosed || reconnectCancelled || confirmDialogOpen) return
-      if (document.visibilityState !== 'visible') return
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-      if (
-        !this.ws ||
-        this.ws.readyState === WebSocket.CLOSED ||
-        this.ws.readyState === WebSocket.CLOSING
-      ) {
-        clearReconnectTimer()
-        reconnectAttempt = 0
-        void this.init()
-      }
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return
+      if (isSocketActive(this.ws)) return
+      clearReconnectTimer()
+      reconnectAttempt = 0
+      void this.init()
     },
     init(): Promise<WebSocket> {
       manualClosed = false
       reconnectCancelled = false
       this.bindLifecycleListeners()
       clearReconnectTimer()
-      if (
-        this.ws &&
-        (this.ws.readyState === WebSocket.OPEN ||
-          this.ws.readyState === WebSocket.CONNECTING)
-      ) {
+      if (isSocketActive(this.ws)) {
         return Promise.resolve(this.ws)
       }
       return new Promise((resolve) => {
@@ -79,13 +75,11 @@ export const useWebsocketStore = defineStore('websocket', {
         websocket.onopen = () => {
           if (this.ws !== websocket) return
           console.log('websocket连接成功, 时间：' + parseTime(Date.now()))
-          if (hasOpenedOnce || hadConnectionFailure) {
+          if (isReconnect) {
             this.reconnectCount += 1
           }
-          hasOpenedOnce = true
-          hadConnectionFailure = false
+          isReconnect = true
           reconnectAttempt = 0
-          reconnectCancelled = false
           resolve(websocket)
         }
         websocket.onerror = () => {
@@ -106,17 +100,16 @@ export const useWebsocketStore = defineStore('websocket', {
             }, 时间：${parseTime(Date.now())}`
           )
           if (manualClosed) return
-          hadConnectionFailure = true
+          isReconnect = true
           if (reconnectAttempt < maxAutoReconnectAttempts) {
             const delay = Math.min(
               baseReconnectDelay * 2 ** reconnectAttempt,
               maxReconnectDelay
             )
             reconnectAttempt += 1
-            clearReconnectTimer()
             reconnectTimer = setTimeout(() => {
               reconnectTimer = null
-              if (!manualClosed && !reconnectCancelled && !this.ws) {
+              if (!manualClosed) {
                 void this.init()
               }
             }, delay)
@@ -133,9 +126,8 @@ export const useWebsocketStore = defineStore('websocket', {
             )
               .then(() => {
                 confirmDialogOpen = false
-                reconnectCancelled = false
                 reconnectAttempt = 0
-                if (!manualClosed && !this.ws) void this.init()
+                if (!manualClosed) void this.init()
               })
               .catch(() => {
                 confirmDialogOpen = false
@@ -151,8 +143,7 @@ export const useWebsocketStore = defineStore('websocket', {
     },
     close() {
       manualClosed = true
-      hasOpenedOnce = false
-      hadConnectionFailure = false
+      isReconnect = false
       reconnectCancelled = false
       reconnectAttempt = 0
       confirmDialogOpen = false

@@ -795,7 +795,7 @@ interface PendingWsUpdate {
 }
 
 let listRequestSeq = 0
-let inFlightListRequests = 0
+let listRequestInFlight = false
 const pendingWsUpdates = new Map<number, PendingWsUpdate>()
 
 function applyWsUpdate(target: DeployCardItem, update: PendingWsUpdate) {
@@ -823,7 +823,7 @@ watch(
       publisherName: data.username,
       updateTime: parseTime(new Date().getTime()),
     }
-    if (inFlightListRequests > 0) {
+    if (listRequestInFlight) {
       pendingWsUpdates.set(data.projectId, update)
     }
     const projectIndex = tableData.value.findIndex(
@@ -853,7 +853,8 @@ function refreshList() {
 
 function getList() {
   const reqSeq = ++listRequestSeq
-  inFlightListRequests += 1
+  listRequestInFlight = true
+  pendingWsUpdates.clear()
   listLoading.value = true
   new DeployList()
     .request()
@@ -895,11 +896,9 @@ function getList() {
       sortChange(searchProject.value.sort)
     })
     .finally(() => {
-      inFlightListRequests = Math.max(0, inFlightListRequests - 1)
-      if (inFlightListRequests === 0) {
-        pendingWsUpdates.clear()
-      }
       if (reqSeq === listRequestSeq) {
+        listRequestInFlight = false
+        pendingWsUpdates.clear()
         listLoading.value = false
       }
     })
