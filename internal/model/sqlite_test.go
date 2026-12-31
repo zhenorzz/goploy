@@ -365,6 +365,88 @@ func TestSQLiteCoreQueries(t *testing.T) {
 	}
 }
 
+func TestNamespaceUserDeleteProjectBindings(t *testing.T) {
+	db := setupSQLiteTestDB(t)
+	_, err := db.Exec(`
+		INSERT INTO namespace_user (id, namespace_id, user_id) VALUES (5, 1, 2), (6, 2, 2);
+		INSERT INTO project (id, namespace_id, script) VALUES (1, 1, '{}'), (2, 1, '{}'), (3, 2, '{}');
+		INSERT INTO project_user (project_id, user_id) VALUES (1, 1), (1, 2), (2, 2), (3, 2);
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (NamespaceUser{ID: 5}).DeleteRow(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := (NamespaceUser{ID: 5}).GetData(); err != sql.ErrNoRows {
+		t.Fatalf("expected membership to be removed, got %v", err)
+	}
+	if _, err := (NamespaceUser{ID: 6}).GetData(); err != nil {
+		t.Fatalf("other namespace membership missing: %v", err)
+	}
+	for _, tc := range []struct {
+		projectID, userID int64
+		want              bool
+	}{{1, 1, true}, {1, 2, false}, {2, 2, false}, {3, 2, true}} {
+		var got bool
+		err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_user WHERE project_id = ? AND user_id = ?)", tc.projectID, tc.userID).Scan(&got)
+		if err != nil || got != tc.want {
+			t.Errorf("project %d user %d: bound=%v, want %v (err=%v)", tc.projectID, tc.userID, got, tc.want, err)
+		}
+	}
+}
+
+func TestStaleProjectUserMigration(t *testing.T) {
+	db := setupSQLiteTestDB(t)
+	_, err := db.Exec(`
+		INSERT INTO namespace_user (namespace_id, user_id) VALUES (2, 2);
+		INSERT INTO project (id, namespace_id, script) VALUES (1, 1, '{}'), (2, 2, '{}');
+		INSERT INTO project_user (project_id, user_id) VALUES (1, 1), (1, 2), (2, 2), (999, 1);
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Update("1.20.4"); err != nil {
+		t.Fatalf("Update(1.20.4) failed: %v", err)
+	}
+	for _, tc := range []struct {
+		projectID, userID int64
+		want              bool
+	}{{1, 1, true}, {1, 2, false}, {2, 2, true}, {999, 1, false}} {
+		var got bool
+		err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_user WHERE project_id = ? AND user_id = ?)", tc.projectID, tc.userID).Scan(&got)
+		if err != nil || got != tc.want {
+			t.Errorf("project %d user %d: bound=%v, want %v (err=%v)", tc.projectID, tc.userID, got, tc.want, err)
+		}
+	}
+	sc, err := (SystemConfig{Key: "version"}).GetDataByKey()
+	if err != nil || sc.Value != "1.20.4" {
+		t.Fatalf("expected system_config version 1.20.4, got %q (err=%v)", sc.Value, err)
+	}
+}
+
+func TestNamespaceUserDeleteRollback(t *testing.T) {
+	db := setupSQLiteTestDB(t)
+	_, err := db.Exec(`
+		INSERT INTO project (id, namespace_id, script) VALUES (1, 1, '{}');
+		INSERT INTO project_user (project_id, user_id) VALUES (1, 1);
+		CREATE TRIGGER fail_delete BEFORE DELETE ON namespace_user
+		BEGIN SELECT RAISE(ABORT, 'failed to remove membership'); END;
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (NamespaceUser{ID: 1}).DeleteRow(); err == nil {
+		t.Fatal("expected membership deletion to fail")
+	}
+	var bound bool
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM project_user WHERE project_id = 1 AND user_id = 1)").Scan(&bound)
+	if err != nil || !bound {
+		t.Fatalf("expected project binding to survive rollback, got bound=%v, err=%v", bound, err)
+	}
+}
+
 func TestSQLiteConcurrentReadsAndWrites(t *testing.T) {
 	setupSQLiteTestDB(t)
 
