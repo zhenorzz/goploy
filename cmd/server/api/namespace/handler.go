@@ -267,6 +267,9 @@ func (Namespace) RemoveUser(gp *server.Goploy) server.Response {
 		if targetNU.NamespaceID != gp.Namespace.ID {
 			return response.JSON{Code: response.Deny, Message: "no permission"}
 		}
+		if targetUser, err := (model.User{ID: targetNU.UserID}).GetData(); err == nil && targetUser.SuperManager == model.SuperManager {
+			return response.JSON{Code: response.Deny, Message: "Only super manager can remove a super manager"}
+		}
 	}
 
 	if err := (model.NamespaceUser{ID: reqData.NamespaceUserID}).DeleteRow(); err != nil {

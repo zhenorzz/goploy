@@ -496,10 +496,6 @@ INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 1
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 16);
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 17);
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 18);
-INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 19);
-INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 20);
-INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 21);
-INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 22);
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 24);
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 25);
 INSERT OR IGNORE INTO `role_permission`(`role_id`, `permission_id`) VALUES (1, 26);

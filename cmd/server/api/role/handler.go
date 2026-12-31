@@ -130,6 +130,9 @@ func (Role) GetPermissionBindings(gp *server.Goploy) server.Response {
 // @Success 200 {object} response.JSON{data=role.Add.RespData}
 // @Router /role/add [post]
 func (Role) Add(gp *server.Goploy) server.Response {
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can manage roles"}
+	}
 	type ReqData struct {
 		Name        string `json:"name" validate:"required"`
 		Description string `json:"description" validate:"max=255"`
@@ -161,6 +164,9 @@ func (Role) Add(gp *server.Goploy) server.Response {
 // @Success 200 {object} response.JSON
 // @Router /role/edit [put]
 func (Role) Edit(gp *server.Goploy) server.Response {
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can manage roles"}
+	}
 	type ReqData struct {
 		ID          int64  `json:"id" validate:"required,gt=0"`
 		Name        string `json:"name" validate:"required"`
@@ -188,6 +194,9 @@ func (Role) Edit(gp *server.Goploy) server.Response {
 // @Success 200 {object} response.JSON
 // @Router /role/remove [delete]
 func (Role) Remove(gp *server.Goploy) server.Response {
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can manage roles"}
+	}
 	type ReqData struct {
 		ID int64 `json:"id" validate:"required,gt=0"`
 	}
@@ -220,6 +229,9 @@ func (Role) Remove(gp *server.Goploy) server.Response {
 // @Success 200 {object} response.JSON
 // @Router /role/changePermission [put]
 func (Role) ChangePermission(gp *server.Goploy) server.Response {
+	if gp.UserInfo.SuperManager != model.SuperManager {
+		return response.JSON{Code: response.Deny, Message: "Only super manager can manage roles"}
+	}
 	type ReqData struct {
 		PermissionIDs []int64 `json:"permissionIds" validate:"required"`
 		RoleID        int64   `json:"roleId" validate:"required,gt=0"`
@@ -227,14 +239,6 @@ func (Role) ChangePermission(gp *server.Goploy) server.Response {
 	var reqData ReqData
 	if err := gp.Decode(&reqData); err != nil {
 		return response.JSON{Code: response.Error, Message: err.Error()}
-	}
-
-	if gp.UserInfo.SuperManager != model.SuperManager {
-		for _, permissionID := range reqData.PermissionIDs {
-			if _, ok := gp.Namespace.PermissionIDs[permissionID]; !ok {
-				return response.JSON{Code: response.Deny, Message: "Cannot grant permissions you do not hold"}
-			}
-		}
 	}
 
 	if err := (model.RolePermission{RoleID: reqData.RoleID}).DeleteByRoleID(); err != nil {
